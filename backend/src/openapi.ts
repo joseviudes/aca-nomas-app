@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { createDocument, type ZodOpenApiPathsObject } from 'zod-openapi';
-import { errorResponseSchema } from './shared/openapi/common.schemas.js';
 import { authPaths } from './modules/auth/routes/auth.openapi.js';
+import { businessesPaths } from './modules/businesses/routes/businesses.openapi.js';
+import { errorResponseSchema } from './shared/openapi/common.schemas.js';
 
 // Registro central de la documentación (D-34), igual que routes.ts para las rutas (D-23).
 // Cada módulo exporta sus paths desde routes/<módulo>.openapi.ts y se suman acá.
@@ -37,8 +38,9 @@ export function createOpenApiDocument() {
     paths: {
       ...healthPaths,
       ...authPaths,
+      ...businessesPaths,
     },
-    // Se registra siempre, aunque todavía ningún endpoint devuelva errores documentados.
+    // Se registra una vez y cada respuesta de error lo referencia.
     components: { schemas: { ErrorResponse: errorResponseSchema } },
   });
 }

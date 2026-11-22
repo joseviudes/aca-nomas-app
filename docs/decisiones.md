@@ -25,6 +25,13 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.17 | 06/11/2026 | Tobias | Agrega D-38: estilos con Tailwind y los tokens del mockup (06/11/2026). El equipo pasa a ser de 5 (D-37) |
 | 0.18 | 07/11/2026 | Tobias | Agrega D-39 (ramas `develop` y `main`, una rama y un PR por historia) y D-40 (reparto por área y frontend con datos de ejemplo). Actualiza D-16 y D-17. Cierra la rama `develop` en D-20 |
 | 0.19 | 07/11/2026 | Tobias | D-39 suma las protecciones de las ramas en GitHub (`develop` sin aprobaciones, CI no obligatoria). D-16 remite a D-39 |
+| 0.20 | 17/11/2026 | Josi | Agrega D-41: Luxon como librería de fechas. Completa D-12. Suma "turno" y "próxima apertura" a la tabla de D-08 |
+| 0.21 | 10/11/2026 | José | Agrega D-42 como pendiente: si Swagger declara en cada endpoint los errores comunes. Se escribió como D-41 en la rama de US-01 y se renumeró al traer D-41 de `develop` |
+| 0.22 | 10/11/2026 | José | Agrega D-43: mensajes de validación de Zod en español. Se escribió como D-42 y se renumeró por lo mismo |
+| 0.23 | 17/11/2026 | Tobias | Agrega D-44 y D-45 como pendientes: parámetros de la URL de la web en español y `pages/` con componentes de servidor en la web. Se escribieron como D-43 y D-44 y se renumeraron al traer las decisiones de `develop` |
+| 0.24 | 21/11/2026 | Tobias | Agrega D-46 como pendiente: código HTTP de la página 404 de la ficha. La nota de D-45 suma la ficha de US-08 |
+| 0.25 | 21/11/2026 | Tobias | Acepta D-45 (opción A: `pages/` con componentes de servidor en la web) y D-46 (opción A: la 404 de la ficha responde 200 con `noindex`) |
+| 0.26 | 21/11/2026 | Tobias | Agrega y acepta D-47: carpeta `metadata/` en los módulos de la web, para la vista previa de cada pantalla |
 
 ## Índice
 
@@ -41,7 +48,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-09 | Validación con Zod y middlewares | Aceptada |
 | D-10 | Autenticación propia con bcrypt y JWT en cookie | Aceptada |
 | D-11 | Convenciones de la API | Aceptada |
-| D-12 | Zona horaria por localidad y `isOpenNow` como función pura | Aceptada |
+| D-12 | Zona horaria por localidad y `isOpenNow` como función pura | Aceptada (librería de fechas elegida en D-41) |
 | D-13 | Mapas con Leaflet y OpenStreetMap | Aceptada |
 | D-14 | Fotos mediante un puerto de almacenamiento | Aceptada |
 | D-15 | Herramientas de calidad y pruebas | Aceptada |
@@ -70,6 +77,13 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-38 | Estilos con Tailwind CSS y los tokens del mockup | Aceptada |
 | D-39 | Ramas `develop` y `main`, con una rama y un PR por historia | Aceptada |
 | D-40 | Reparto por área y frontend en paralelo con datos de ejemplo | Aceptada |
+| D-41 | Luxon como librería de fechas | Aceptada |
+| D-42 | Errores comunes en Swagger | Pendiente |
+| D-43 | Mensajes de validación de Zod en español | Aceptada |
+| D-44 | Parámetros de la URL de la web en español | Pendiente |
+| D-45 | `pages/` con componentes de servidor en los módulos de la web | Aceptada |
+| D-46 | Código HTTP de la página 404 de la ficha | Aceptada |
+| D-47 | Carpeta `metadata/` en los módulos de la web | Aceptada |
 
 ---
 
@@ -140,6 +154,8 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | abierto ahora | `isOpenNow` |
 | hoy no abro | `closedToday` |
 | pausa | `isPaused` |
+| turno | `shift` |
+| próxima apertura | `nextOpeningAt` |
 
 ## D-09 Validación con Zod y middlewares
 - **Decisión:** los esquemas de Zod cumplen el rol de DTO. Un middleware `validate(schema)` valida cuerpo, parámetros y consulta. Los tipos se obtienen con `z.infer`. Las variables de entorno también se validan con Zod al arrancar.
@@ -163,6 +179,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Decisión:** cada localidad guarda su zona horaria IANA (`America/Argentina/Buenos_Aires`). `isOpenNow(hours, now, timezone)` recibe la hora actual como parámetro. Se usa una librería de fechas (Luxon o date-fns-tz).
 - **Motivo:** se puede probar con cualquier fecha y evita los errores típicos de horarios.
 - **Casos a probar:** turnos partidos, cierre pasada la medianoche, días sin turnos, "hoy no abro", pausa.
+- **Nota:** la librería elegida es Luxon (D-41).
 
 ## D-13 Mapas con Leaflet y OpenStreetMap
 - **Decisión:** el dueño marca la ubicación con un clic en el mapa (sin convertir direcciones en coordenadas). La ubicación del visitante se pide con la geolocalización del navegador.
@@ -441,3 +458,59 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Motivo:** la épica y el código no coinciden (EP-01, EP-02 y EP-04 usan `businesses`), así que repartir por épica hace que dos personas toquen la misma carpeta. Repartir por área evita pisarse. Con el contrato acordado el primer día, el frontend avanza en paralelo, y conectar es un cambio chico en un solo archivo porque los datos de ejemplo ya tienen la forma real.
 - **Descartado:** repartir por épica, por lo anterior; un dueño por módulo de punta a punta, porque `businesses` tiene casi la mitad de las historias y `categories` una sola, y porque obliga a cada uno a manejar Next y Vite; MSW para simular la API, porque suma una herramienta (D-37); que el frontend espere al backend terminado, porque frena a dos personas.
 - **Nota:** el área va en la descripción y no como etiqueta, para que se lea junto a la épica al abrir la tarjeta. Actualiza las etiquetas por área de D-17.
+
+## D-41 Luxon como librería de fechas
+- **Decisión:**
+  - El backend usa **Luxon** para las fechas con zona horaria. D-12 dejaba abierta la elección entre Luxon y date-fns-tz.
+  - La configuración está en `backend/src/config/luxon.ts` y la cargan el servidor (`server.ts`) y las pruebas (`vitest.config.ts`). Hace dos cosas:
+    - Una zona horaria inválida lanza un error (`throwOnInvalid`), en lugar de dar un estado inventado.
+    - Una fecha sin zona explícita se arma en UTC (`defaultZone`), nunca en la zona de la máquina. Así el resultado es el mismo en la compu de cada uno, en la CI y en el servidor.
+  - El dominio (`isOpenNow`) recibe y devuelve tipos simples: horas `HH:mm`, fechas `AAAA-MM-DD` y `Date`. Luxon queda adentro de la función y no se filtra a los servicios ni a la API.
+- **Motivo:** Luxon trae las zonas horarias IANA integradas: "este instante en `America/Argentina/Buenos_Aires`" es una sola llamada (`setZone`). Numera los días de 1 (lunes) a 7 (domingo), igual que `opening_hours.day_of_week`, y sus fechas son inmutables: sumar un día devuelve una fecha nueva y no cambia la original.
+- **Descartado:** date-fns-tz, porque trabaja sobre `Date`, que siempre se muestra en la zona de la máquina, y es fácil mezclar la hora local con la de UTC. Además necesita date-fns y numera el domingo como 0. La API `Temporal` de JavaScript, porque Node 24 todavía no la trae sin una opción experimental.
+- **Nota:** `npm install` en Windows puede borrar del `package-lock.json` los binarios opcionales de otras plataformas (los de `@rolldown/binding-*` y `lightningcss-*`). Sin ellos, la CI en Linux no puede correr las pruebas. Antes de subir un cambio de dependencias, revisar con `git diff package-lock.json` que solo cambien los paquetes agregados.
+
+## D-42 Errores comunes en Swagger
+- **Decisión:** pendiente. Falta definir si cada endpoint declara en Swagger los errores comunes que vienen de los middlewares globales (`500 INTERNAL_ERROR` y `400 INVALID_JSON`) o solo sus errores propios. Las opciones son:
+  - **A. Solo los errores propios.** Los comunes quedan documentados una sola vez, en la sección 3 de `docs/api.md`.
+  - **B. Todos, sumados desde `src/openapi.ts`.** El registro central los agrega a cada endpoint, así ningún módulo los repite ni se olvida.
+- **Motivo:** cualquier endpoint puede devolver esos errores. Por ejemplo, un `GET /api/businesses` con un cuerpo JSON mal formado responde `INVALID_JSON`. Pero `docs/api.md` solo pide declarar los errores propios (sección 5), y la regla afecta a todos los módulos, así que no se resuelve desde una sola historia.
+- **Nota:** mientras no se decida, rige la opción A. Surgió al documentar el listado de negocios (US-01).
+
+## D-43 Mensajes de validación de Zod en español
+- **Decisión:**
+  - Cada app configura una sola vez el idioma español de Zod (`z.config(z.locales.es())`). En el backend está en `backend/src/config/zod.ts`: lo importa `app.ts` antes que cualquier esquema y Vitest lo carga en `setupFiles`.
+  - Ese idioma es la base: ningún mensaje de validación sale en inglés. Cuando el mensaje que arma Zod no se entiende bien, el esquema trae uno propio. Pasa sobre todo en los campos que la persona completa en un formulario.
+  - `web/` y `panel/` hacen lo mismo en su propia configuración cuando sumen el primer formulario.
+- **Motivo:** los mensajes de Zod llegan a la persona en el `details` de `VALIDATION_ERROR` y en los formularios, y los mensajes van en español (`docs/api.md`). Sin configurar nada, Zod los arma en inglés (`Too big: expected number to be <=100`).
+- **Descartado:** escribir un mensaje propio en cada regla de cada esquema, porque el que se olvida sale en inglés; traducir los mensajes en el middleware `validate`, porque repite lo que Zod ya trae.
+- **Nota:** algunos mensajes del idioma de Zod suenan forzados (`Inválido dirección de correo electrónico`). Por eso quedan permitidos los mensajes propios.
+
+## D-44 Parámetros de la URL de la web en español
+- **Decisión:** pendiente. Falta definir en qué idioma van los parámetros de la URL de la web pública (lo que va después del `?`). D-29 cubre las rutas, pero no los parámetros. Las opciones son:
+  - **A. En español.** `/?pagina=2`, `/?q=pan&rubro=panaderia`. La web los traduce a los nombres de la API (`page`, `category`) al pedir los datos.
+  - **B. En inglés, iguales a la API.** `/?page=2&category=panaderia`. No hay traducción, pero la URL que ve el vecino mezcla idiomas.
+- **Motivo:** el vecino ve y comparte esas URLs, igual que las rutas (D-29). La regla afecta a los filtros de US-02 a US-06 (`q`, rubro, abierto ahora, distancia), así que conviene fijarla antes de que cada historia elija la suya.
+- **Nota:** mientras no se decida, rige la opción A. El listado de US-01 ya usa `?pagina=`.
+
+## D-45 `pages/` con componentes de servidor en los módulos de la web
+- **Decisión:** opción A. Un módulo de `web/` tiene una carpeta `pages/` con componentes de servidor asíncronos (componentes que piden los datos en el servidor con `await`). La ruta de `app/` queda fina: lee `params` o `searchParams` dentro de un `<Suspense>` y le pasa los valores al componente de `pages/`, que pide los datos y arma la pantalla. La skill `estructura-del-frontend` suma `pages/` al árbol de la web.
+- **Descartado:** B, que la ruta de `app/` pida los datos y arme la pantalla, y el módulo solo aporte `api`, `components` y `schemas`. Llena `app/` de lógica, cuando D-29 y la skill la dejan solo para rutas, y deja a la web sin la capa `pages` que D-31 da a todos los módulos.
+- **Motivo:** la web tiene `cacheComponents: true` y no hay un `loading.tsx` global. Con esa configuración, leer `searchParams` fuera de un `<Suspense>` bloquea el prerender (que Next arme la página antes de que alguien la pida). D-31 lista `pages` como capa de los módulos, pero el árbol de la web en `estructura-del-frontend` no la incluye, y dice que en la web esa capa es `app/`.
+- **Nota:** el listado de US-01 la usa: `app/page.tsx` y `modules/businesses/pages/BusinessListPage.tsx`. La ficha de US-08 también: `app/negocios/[slug]/page.tsx` lee `params` dentro del `<Suspense>` y usa `modules/businesses/pages/BusinessDetailPage.tsx`. Con `params` pasa lo mismo que con `searchParams`.
+
+## D-46 Código HTTP de la página 404 de la ficha
+- **Decisión:** opción A. La página 404 de una ficha que no existe (`/negocios/[slug]`, US-08) responde con código HTTP 200 y lleva `<meta name="robots" content="noindex">`. El visitante ve la página 404 y los buscadores no la guardan.
+- **Descartado:**
+  - Responder 404 a todos. Obliga a pedir el negocio antes de empezar a mandar la página: sacar el `<Suspense>` (se pierde el esqueleto de carga y se bloquea el prerender, D-45) o consultar la API desde el proxy, con dos pedidos por visita.
+  - Llamar a `notFound()` también en `generateMetadata`. Se probó: solo da 404 a los bots que leen el HTML sin JavaScript (WhatsApp); Chrome y Googlebot siguen recibiendo 200, porque a ellos Next les manda la metadata después de empezar la página. No cambia nada importante y suma un caso más.
+- **Motivo:** la web tiene `cacheComponents: true`, y la ficha se pide dentro de un `<Suspense>` (D-45). Cuando `notFound()` se llama ahí, Next ya empezó a mandar la página con código 200, así que no lo puede cambiar: muestra `not-found.tsx` y agrega el `noindex`. El criterio de US-08 se cumple para el visitante, y la API sí responde 404 (RF-08). Lo que cambia es lo que ven los buscadores y las herramientas que miran el código HTTP.
+- **Nota:** surgió al armar la ficha de US-08. Googlebot respeta el `noindex`, así que una ficha que no existe no queda en el buscador. Si más adelante hace falta el 404 HTTP en la web (por ejemplo, para un monitor de enlaces rotos), se revisa con esta decisión.
+
+## D-47 Carpeta `metadata/` en los módulos de la web
+- **Decisión:** un módulo de `web/` tiene una carpeta `metadata/` con las funciones que arman la metadata de una pantalla (título y vista previa al compartir, D-27). Cada archivo se llama `<pantalla>.metadata.ts` y exporta una función `<pantalla>Metadata`, que la ruta de `app/` llama desde `generateMetadata`. Puede usar `api/` y `domain/`, y nunca lanza un `ApiError`. La metadata fija de una ruta, que no depende de datos, se escribe directo en la ruta con `export const metadata`, sin archivo aparte. La skill `estructura-del-frontend` suma `metadata/` al árbol de la web.
+- **Descartado:**
+  - Dejarla en `pages/`, junto al componente de la pantalla. Funcionaba, pero esa carpeta es para componentes que arman la pantalla, y la metadata no lo es.
+  - Escribirla dentro de `app/<ruta>/page.tsx`. Es lo que muestra la documentación de Next, pero engorda la ruta, que D-45 deja fina.
+- **Motivo:** la metadata de una pantalla pide datos a la API, así que no puede ir en `domain/` (funciones puras). Se espera más de una (por ejemplo, otras pantallas públicas), y una carpeta propia evita mezclarlas con los componentes.
+- **Nota:** surgió al revisar la ficha de US-08, donde `business-detail.metadata.ts` estaba en `pages/`. Hoy hay una sola; si queda como la única, se sigue pudiendo escribir directo en la ruta.

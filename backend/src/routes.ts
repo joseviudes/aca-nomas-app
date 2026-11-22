@@ -1,7 +1,9 @@
-import type { AuthController } from './modules/auth/controllers/auth.controller.js';
-import { createAuthRouter } from './modules/auth/routes/auth.routes.js';
 import { Router } from 'express';
 import swaggerUi from 'swagger-ui-express';
+import { container } from './container.js';
+import type { AuthController } from './modules/auth/controllers/auth.controller.js';
+import { createAuthRouter } from './modules/auth/routes/auth.routes.js';
+import { createBusinessesRouter } from './modules/businesses/routes/businesses.routes.js';
 import { createOpenApiDocument } from './openapi.js';
 
 export interface ApiRouterOptions {
@@ -10,17 +12,20 @@ export interface ApiRouterOptions {
   // Los arma container.ts. Son opcionales para poder armar la app en pruebas que no usan la base.
   authController?: AuthController;
 }
+
 // Registro central de rutas (D-23): cada módulo suma su router acá y app.ts lo monta bajo /api.
-export function createApiRouter({ apiDocs, authController }: ApiRouterOptions): Router {
+export function createApiRouter({
+  apiDocs,
+  authController = container.authController,
+}: ApiRouterOptions): Router {
   const router = Router();
 
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
 
-  if (authController) {
-    router.use('/auth', createAuthRouter(authController));
-  }
+  router.use('/auth', createAuthRouter(authController));
+  router.use('/businesses', createBusinessesRouter(container.businessController));
 
   if (apiDocs) {
     // Se arma una sola vez al levantar el servidor, no en cada request.
