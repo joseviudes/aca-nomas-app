@@ -1,4 +1,4 @@
-import { ApiError } from '../../../shared/http';
+import { ApiError } from '../../../shared/api/api-error';
 
 // Traduce el error a un mensaje para el usuario según `error.code`, nunca usando `error.message` (D-30).
 export function getRegisterErrorMessage(error: unknown): string {

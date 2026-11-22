@@ -1,4 +1,4 @@
-import { http } from '../../../shared/http';
+import { http } from '../../../shared/api/http-client';
 import {
   registerResponseSchema,
   type RegisterFormValues,

@@ -43,7 +43,7 @@ export default tseslint.config(
             },
             {
               // De un módulo a otro: '../../businesses/components/BusinessCard'.
-              regex: '^(\\.\\./){2,}[^./][^/]*/(api|hooks|components|pages|schemas|domain)(/|$)',
+              regex: '^(\\.\\./){2,}(?!shared/)[^./][^/]*/(api|hooks|components|pages|schemas|domain)(/|$)',
               message:
                 'Un módulo usa a otro solo por su index.ts (por ejemplo, ../../businesses), no sus carpetas internas (D-31).',
             },

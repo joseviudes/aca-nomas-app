@@ -1,8 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { registerOwnerFixture } from '../../../../src/modules/auth/api/auth.fixtures';
-import { useRegister } from '../../../../src/modules/auth/hooks/use-register';
+import { registerOwnerFixture } from '../../../../../src/modules/auth/api/auth.fixtures';
+import { useRegister } from '../../../../../src/modules/auth/hooks/use-register';
 
 function mockFetch(response: Response | Error) {
   const fetchMock = vi.fn(() =>

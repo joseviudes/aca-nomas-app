@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getRegisterErrorMessage } from '../../../../src/modules/auth/domain/auth-error-message';
-import { ApiError } from '../../../../src/shared/http';
+import { getRegisterErrorMessage } from '../../../../../src/modules/auth/domain/auth-error-message';
+import { ApiError } from '../../../../../src/shared/api/api-error';
 
 describe('getRegisterErrorMessage', () => {
   it('traduce EMAIL_TAKEN a un mensaje claro en español', () => {

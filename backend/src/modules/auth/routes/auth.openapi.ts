@@ -15,8 +15,25 @@ export const authPaths: ZodOpenApiPathsObject = {
           description: 'Cuenta creada',
           content: { 'application/json': { schema: registerResponseSchema } },
         },
-        '400': errorResponse('VALIDATION_ERROR: los datos enviados no son válidos'),
-        '409': errorResponse('EMAIL_TAKEN: ya existe una cuenta con ese email'),
+        '400': errorResponse('Los datos enviados no son válidos (VALIDATION_ERROR)', {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Los datos enviados no son válidos',
+            details: [
+              {
+                path: 'body.password',
+                message: 'Demasiado pequeño: se esperaba que string tuviera >=8 caracteres',
+              },
+            ],
+          },
+        }),
+        '409': errorResponse('Ya existe una cuenta con ese email (EMAIL_TAKEN)', {
+          error: {
+            code: 'EMAIL_TAKEN',
+            message: 'Ya existe una cuenta con ese email',
+            details: [],
+          },
+        }),
       },
     },
   },

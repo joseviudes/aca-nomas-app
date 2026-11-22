@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { registerOwner } from '../../../../src/modules/auth/api/auth.api';
-import { registerOwnerFixture } from '../../../../src/modules/auth/api/auth.fixtures';
-import { ApiError } from '../../../../src/shared/http';
+import { registerOwner } from '../../../../../src/modules/auth/api/auth.api';
+import { registerOwnerFixture } from '../../../../../src/modules/auth/api/auth.fixtures';
+import { ApiError } from '../../../../../src/shared/api/api-error';
 
 const API_URL = 'http://localhost:3000/api';
 

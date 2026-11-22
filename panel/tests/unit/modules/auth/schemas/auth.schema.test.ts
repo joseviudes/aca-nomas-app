@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   registerFormSchema,
   registerResponseSchema,
-} from '../../../../src/modules/auth/schemas/auth.schema';
+} from '../../../../../src/modules/auth/schemas/auth.schema';
 
 describe('registerFormSchema', () => {
   it('valida datos correctos y pasa el email a minúsculas sin espacios', () => {
