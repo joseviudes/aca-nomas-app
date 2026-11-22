@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 // Cuerpo de POST /api/auth/register (US-12).
 export const registerBodySchema = z.object({
-  // Se guarda siempre en minúsculas (lo pide el modelo User de schema.prisma).
-  email: z.email().toLowerCase().meta({ example: 'duena@ejemplo.com' }),
+  // Se guarda siempre en minúsculas y sin espacios alrededor (lo pide el modelo User de schema.prisma).
+  email: z.string().trim().pipe(z.email().toLowerCase()).meta({ example: 'duena@ejemplo.com' }),
   // bcrypt ignora lo que pase de 72 bytes, por eso el tope.
   password: z.string().min(8).max(72).meta({ example: 'una-clave-segura' }),
 });

@@ -1,8 +1,24 @@
 import bcrypt from 'bcrypt';
 import { describe, expect, it } from 'vitest';
 import { EmailTakenError } from '../../../src/modules/auth/domain/auth.errors.js';
+import { registerBodySchema } from '../../../src/modules/auth/schemas/auth.schema.js';
 import { AuthService } from '../../../src/modules/auth/services/auth.service.js';
-import type { NewUser, UserRecord, UserRepository } from '../../../src/shared/ports/user.repository.js';
+import type {
+  NewUser,
+  UserRecord,
+  UserRepository,
+} from '../../../src/shared/ports/user.repository.js';
+
+describe('registerBodySchema', () => {
+  it('quita espacios alrededor y pasa el email a minúsculas', () => {
+    const parsed = registerBodySchema.parse({
+      email: '  Duena@Ejemplo.com  ',
+      password: 'una-clave-segura',
+    });
+
+    expect(parsed.email).toBe('duena@ejemplo.com');
+  });
+});
 
 // Repositorio falso: guarda en memoria, así la prueba no necesita base de datos.
 class InMemoryUserRepository implements UserRepository {

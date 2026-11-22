@@ -34,10 +34,10 @@ export function createOpenApiDocument() {
         'API del directorio de negocios locales. Las reglas comunes (paginación, errores, fechas) están en docs/api.md.',
     },
     servers: [{ url: '/api' }],
-  paths: {
-    ...healthPaths,
-    ...authPaths,
-  },
+    paths: {
+      ...healthPaths,
+      ...authPaths,
+    },
     // Se registra siempre, aunque todavía ningún endpoint devuelva errores documentados.
     components: { schemas: { ErrorResponse: errorResponseSchema } },
   });

@@ -4,7 +4,6 @@ import { Router } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { createOpenApiDocument } from './openapi.js';
 
-
 export interface ApiRouterOptions {
   // Swagger UI en /api/docs y la especificación en /api/openapi.json (D-34).
   apiDocs: boolean;
@@ -15,7 +14,7 @@ export interface ApiRouterOptions {
 export function createApiRouter({ apiDocs, authController }: ApiRouterOptions): Router {
   const router = Router();
 
-   router.get('/health', (_req, res) => {
+  router.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
 

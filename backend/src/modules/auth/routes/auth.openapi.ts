@@ -1,5 +1,5 @@
 import type { ZodOpenApiPathsObject } from 'zod-openapi';
-import { errorResponseSchema } from '../../../shared/openapi/common.schemas.js';
+import { errorResponse } from '../../../shared/openapi/common.schemas.js';
 import { registerBodySchema, registerResponseSchema } from '../schemas/auth.schema.js';
 
 export const authPaths: ZodOpenApiPathsObject = {
@@ -15,21 +15,8 @@ export const authPaths: ZodOpenApiPathsObject = {
           description: 'Cuenta creada',
           content: { 'application/json': { schema: registerResponseSchema } },
         },
-        '409': {
-          description: 'EMAIL_TAKEN: ya existe una cuenta con ese email',
-          content: {
-            'application/json': {
-              schema: errorResponseSchema,
-              example: {
-                error: {
-                  code: 'EMAIL_TAKEN',
-                  message: 'Ya existe una cuenta con ese email',
-                  details: [],
-                },
-              },
-            },
-          },
-        },
+        '400': errorResponse('VALIDATION_ERROR: los datos enviados no son válidos'),
+        '409': errorResponse('EMAIL_TAKEN: ya existe una cuenta con ese email'),
       },
     },
   },
