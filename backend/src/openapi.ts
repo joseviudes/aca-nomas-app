@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createDocument, type ZodOpenApiPathsObject } from 'zod-openapi';
+import { authPaths } from './modules/auth/routes/auth.openapi.js';
 import { businessesPaths } from './modules/businesses/routes/businesses.openapi.js';
 import { categoriesPaths } from './modules/businesses/routes/categories.openapi.js';
 import { errorResponseSchema } from './shared/openapi/common.schemas.js';
@@ -37,6 +38,7 @@ export function createOpenApiDocument() {
     servers: [{ url: '/api' }],
     paths: {
       ...healthPaths,
+      ...authPaths,
       ...businessesPaths,
       ...categoriesPaths,
     },
