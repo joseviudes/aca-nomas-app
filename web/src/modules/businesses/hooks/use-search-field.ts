@@ -47,11 +47,13 @@ export function useSearchField({ search, category }: { search?: string; category
   // Lo pedido no sobrevive a la navegación. Si otra le ganó (un clic en un rubro mientras llegaba
   // la búsqueda), la URL vuelve con la búsqueda de antes y la pedida queda sin llegar: guardarla
   // haría creer que ya se busca lo del campo, y "Buscar" no haría nada. Al terminar la transición,
-  // o con un rubro nuevo desde afuera, manda la URL.
+  // o con un rubro nuevo desde afuera, manda la URL. Con un rubro nuevo, el campo también muestra la
+  // búsqueda de la URL: si dijera "pan" sobre una lista sin filtrar, el vecino creería que buscó.
   if (category !== previousCategory || isPending !== wasPending) {
     setPreviousCategory(category);
     setWasPending(isPending);
     if ((category !== previousCategory || !isPending) && requested.length > 0) setRequested([]);
+    if (category !== previousCategory) setValue(search ?? '');
   }
 
   const current = requested.length > 0 ? requested[requested.length - 1] : search;

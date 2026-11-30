@@ -167,6 +167,16 @@ describe('useSearchField', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it('shows the search of the URL when the category changes from outside', () => {
+    const { result, rerender } = renderSearchField({ search: 'pan', category: 'kiosco' });
+
+    type(result, 'panes');
+    // La pestaña "Panadería" conserva la búsqueda de la URL, no lo que quedó sin buscar.
+    rerender({ search: 'pan', category: 'panaderia' });
+
+    expect(result.current.value).toBe('pan');
+  });
+
   it('is pending while the navigation it asked for has not arrived', () => {
     const { result, rerender } = renderSearchField();
 
@@ -189,6 +199,11 @@ describe('useSearchField', () => {
     submit(result);
     // Un clic en la pestaña "Kiosco" le gana a la búsqueda: la URL llega sin q.
     finishNavigation(rerender, { category: 'kiosco' });
+
+    // El campo muestra lo que dice la URL, no una búsqueda que no se hizo.
+    expect(result.current.value).toBe('');
+
+    type(result, 'pan');
     submit(result);
 
     expect(replace).toHaveBeenCalledTimes(2);
@@ -201,6 +216,10 @@ describe('useSearchField', () => {
     type(result, 'pan');
     wait();
     finishNavigation(rerender, { category: 'kiosco' });
+
+    expect(result.current.value).toBe('');
+
+    type(result, 'pan');
     submit(result);
 
     expect(replace).toHaveBeenCalledTimes(2);
