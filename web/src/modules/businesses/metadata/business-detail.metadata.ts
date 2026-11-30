@@ -8,9 +8,19 @@ import { businessShareTexts } from '../domain/business-display';
 // dispara la página, no la metadata.
 export async function businessDetailMetadata(slug: string): Promise<Metadata> {
   try {
-    const { title, description } = businessShareTexts(await getBusiness(slug));
+    const business = await getBusiness(slug);
+    const { title, description } = businessShareTexts(business);
 
-    return { title, description, openGraph: { title, description, type: 'website' } };
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        type: 'website',
+        ...(business.photoUrl ? { images: [{ url: business.photoUrl, alt: business.name }] } : {}),
+      },
+    };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
 
