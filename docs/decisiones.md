@@ -44,6 +44,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.36 | 30/11/2026 | Tobias | Agrega y acepta D-56: pruebas de punta a punta de la web con Playwright, en local y en la CI |
 | 0.37 | 30/11/2026 | Tobias | Agrega y acepta D-57: contrato de la API compartido mediante OpenAPI, tipos y constantes generadas |
 | 0.38 | 30/11/2026 | Tobias | Agrega y acepta D-58: foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto`, de US-11 |
+| 0.39 | 30/11/2026 | José | Agrega y acepta D-59: el filtro `openNow` calcula el estado de los negocios con `isOpenNow` y pagina el resultado en el servicio, de US-04 |
 
 ## Índice
 
@@ -107,6 +108,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-56 | Pruebas de punta a punta de la web con Playwright | Aceptada |
 | D-57 | Contrato de la API compartido entre backend, web y panel | Aceptada |
 | D-58 | Foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto` | Aceptada |
+| D-59 | Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio | Aceptada |
 
 ---
 
@@ -699,3 +701,23 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **`next/image` con `remotePatterns` fijos o `unoptimized: true`.** Obliga a adivinar hosts que aún no están cerrados (D-20, US-19) o anula la optimización igual que `<img>` agregando indirección innecesaria.
   - **Renderizar `<img>` sin manejo de error.** Una URL rota dejaría el ícono roto del navegador en lugar del marcador por defecto de `docs/diseno.md`.
 - **Nota:** surgió en US-11. Cuando se defina el hosting y el dominio definitivo de almacenamiento de imágenes (D-14, D-20, US-19), se puede evaluar pasar `BusinessPhoto` a `next/image` con `remotePatterns` cerrados sin tocar `BusinessCard` ni `BusinessDetail`.
+
+## D-59 Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio
+- **Decisión:**
+  - `GET /api/businesses?openNow=true` devuelve solo los negocios cuyo `status.state` es `open` en el momento de la consulta. Con `openNow=false` o sin el parámetro no se filtra: `false` no devuelve "solo los cerrados".
+  - El repositorio no conoce el estado (D-22). Con `openNow=true`, `BusinessService.list` hace esto:
+    1. Pide al repositorio todos los negocios que cumplen `q` y `category`, sin paginar (`findAll`, con el mismo orden por nombre y slug que `findPage`).
+    2. Calcula el estado de cada uno con `OpeningHoursService.currentStatus` (el mismo cálculo que usa el listado, RN-01) y se queda con los que están `open`.
+    3. Pagina ese resultado en memoria con `page` y `limit`. El `total` es la cantidad de negocios abiertos, no la de la localidad.
+  - Sin `openNow=true`, el listado sigue como hasta ahora: `findPage` pagina en la base.
+  - Un negocio en pausa o con "hoy no abro" nunca queda en la lista, porque `isOpenNow` los resuelve antes que el horario semanal.
+- **Motivo:** el estado "abierto ahora" depende de la hora, de la zona horaria de la localidad y de la pausa (RN-01 y RN-10), y no se guarda en la base (D-22). Calcularlo en un solo lugar, `isOpenNow`, evita que la lista y la tarjeta digan cosas distintas. Una localidad tiene decenas de negocios, así que traerlos todos para filtrar y paginar en memoria alcanza. El `total` y las páginas salen del mismo resultado y son siempre coherentes.
+- **Descartado:**
+  - **Repetir la regla en SQL** para filtrar y paginar en la base. Es más rápido, pero duplica RN-01 (turnos que cruzan la medianoche, zona horaria, "hoy no abro") en dos lenguajes, y la copia en SQL se desfasa sin que ninguna prueba del dominio lo note.
+  - **Guardar una columna `is_open`** que se actualice con un proceso programado. Es lo que D-22 ya descartó: el dato queda viejo entre una ejecución y otra.
+  - **Filtrar solo la página pedida.** Las páginas quedarían con cantidades distintas y el `total` no respetaría el filtro, contra el criterio de aceptación de US-04.
+- **Nota:**
+  - Con `openNow=true`, el costo crece con la cantidad de negocios de la localidad que cumplen `q` y `category`. Si el catálogo crece mucho, se revisa esta decisión, igual que la de D-55.
+  - US-05 (abiertos primero) también necesita el estado de todos los negocios antes de ordenar, así que es probable que reutilice este camino.
+  - Surgió en US-04.
+
