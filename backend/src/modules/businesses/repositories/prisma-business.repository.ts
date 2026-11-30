@@ -45,7 +45,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   // US-02: ids de los negocios que tienen el texto en el nombre o en la descripción, sin importar
-  // mayúsculas ni tildes (D-51). Prisma no tiene unaccent, por eso va en SQL. strpos busca el texto
+  // mayúsculas ni tildes (D-55). Prisma no tiene unaccent, por eso va en SQL. strpos busca el texto
   // tal cual: con ILIKE, un q con % o _ funcionaría como comodín. unaccent no es inmutable, así que
   // no usa índices: alcanza para los negocios de una localidad.
   private async findIdsMatching(text: string): Promise<string[]> {

@@ -56,7 +56,7 @@ export const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 // sin búsqueda. Uno de más de MAX_SEARCH_LENGTH caracteres, con caracteres de control o que no es
 // texto se ignora: es un enlace que alguien escribió o copió mal, y así la API nunca recibe un q
 // que respondería con un 400 o un 500. No se pasa a minúsculas ni se le sacan las tildes: eso lo
-// hace la API (D-51), y el campo muestra el texto como lo escribió el vecino.
+// hace la API (D-55), y el campo muestra el texto como lo escribió el vecino.
 // Si llega repetido (?q=a&q=b), Next lo entrega como lista y vale el primero.
 export const listSearchParamSchema = z
   .preprocess(

@@ -34,12 +34,13 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.26 | 21/11/2026 | Tobias | Agrega y acepta D-47: carpeta `metadata/` en los módulos de la web, para la vista previa de cada pantalla |
 | 0.27 | 22/11/2026 | Tobias | Agrega y acepta D-48 (zona horaria y hora actual en la ficha) y D-49 (texto de estado y horario de la semana en la ficha), de US-09 |
 | 0.28 | 23/11/2026 | Tobias | Agrega y acepta D-50: caché de los datos fijos de la API en la web, de US-03. La nota de D-44 suma `?rubro=` y cómo se trata un parámetro inválido |
-| 0.29 | 23/11/2026 | José | Agrega y acepta D-51: la búsqueda de texto ignora mayúsculas y tildes con la extensión `unaccent` de PostgreSQL, de US-02 |
+| 0.29 | 23/11/2026 | Josi | Agrega y acepta D-51: una zona horaria inválida en la base responde 500 y se registra, de la duda de la PR #19 |
 | 0.30 | 30/11/2026 | Tobias | Agrega y acepta D-52: contraseña de 8 a 72 caracteres y costo de bcrypt, de US-12 |
 | 0.31 | 30/11/2026 | Tobias | La nota de D-44 suma `?q=`, el parámetro de la búsqueda de US-02, y cómo se trata un `q` vacío o demasiado largo |
 | 0.32 | 30/11/2026 | Tobias | Acepta D-44 (opción A: parámetros de la URL en español, con `?q=` como excepción para la búsqueda). Agrega y acepta D-53: pruebas de hooks y componentes en la web con jsdom y Testing Library, de US-02 |
 | 0.33 | 30/11/2026 | Tobias | Agrega D-54 como pendiente: qué pasa con el listado de la web cuando el navegador no corre JavaScript, de la revisión de US-02 |
 | 0.34 | 30/11/2026 | Tobias | Acepta D-54 (opción A: la web necesita JavaScript y lo avisa con `<noscript>`) |
+| 0.35 | 30/11/2026 | José | Agrega y acepta D-55: la búsqueda de texto ignora mayúsculas y tildes con la extensión `unaccent` de PostgreSQL, de US-02 |
 
 ## Índice
 
@@ -95,10 +96,11 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-48 | Zona horaria y hora actual en la ficha | Aceptada |
 | D-49 | Texto de estado y horario de la semana de la ficha | Aceptada |
 | D-50 | Caché de datos fijos de la API en la web | Aceptada |
-| D-51 | Búsqueda de texto sin mayúsculas ni tildes con `unaccent` | Aceptada |
+| D-51 | Zona horaria inválida en una localidad | Aceptada |
 | D-52 | Contraseña de 8 a 72 caracteres y costo de bcrypt | Aceptada |
 | D-53 | Pruebas de hooks y componentes en la web con jsdom y Testing Library | Aceptada |
 | D-54 | Listado de la web sin JavaScript | Aceptada |
+| D-55 | Búsqueda de texto sin mayúsculas ni tildes con `unaccent` | Aceptada |
 
 ---
 
@@ -580,23 +582,17 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Pedir los rubros junto con el listado. Se perderían la caché y la precarga.
 - **Nota:** complementa a D-30 y a D-45. Si aparece otro dato fijo (por ejemplo, las localidades), se usa el mismo patrón. Surgió en US-03.
 
-## D-51 Búsqueda de texto sin mayúsculas ni tildes con `unaccent`
+## D-51 Zona horaria inválida en una localidad
 - **Decisión:**
-  - `GET /api/businesses?q=` busca el texto en el nombre y en la descripción, sin distinguir mayúsculas ni tildes: "cafe" encuentra "Café del Puerto".
-  - Se usa la extensión `unaccent` de PostgreSQL (una extensión que saca las tildes de un texto). La activa una migración (`CREATE EXTENSION IF NOT EXISTS unaccent`).
-  - El repositorio (`PrismaBusinessRepository.findIdsMatching`) arma la lista de negocios que coinciden con una consulta SQL propia, porque Prisma no trae `unaccent`. Después la combina con el resto de los filtros (por ejemplo, el rubro) en el `where` de Prisma, así que la página y el total cuentan lo mismo.
-  - La comparación es `strpos(lower(unaccent(campo)), lower(unaccent(q))) > 0`: busca el texto escrito tal cual, en cualquier parte del campo (`pan` encuentra "Panadería" y "Empanadas").
-  - `q` llega sin espacios en los bordes y de hasta 100 caracteres (`MAX_SEARCH_LENGTH`); uno vacío cuenta como ausente. El repositorio no lo vuelve a validar.
-- **Motivo:** no hay nada que mantener: ni columnas extra ni código que normalice el texto en cada alta o edición de un negocio (US-15). Funciona igual con los negocios que ya existen, y los datos guardados quedan como los escribió el dueño. La extensión viene con la imagen `postgres:17` de Docker (D-04) y Supabase la ofrece.
+  - Si `localities.timezone` trae una zona que no existe, la API responde 500 con el código `INVALID_LOCALITY_TIMEZONE` y el mensaje genérico "Error interno del servidor". No muestra la zona al cliente.
+  - `OpeningHoursService` valida la zona antes de calcular el estado (`isOpenNow`) y el horario de la semana (`weeklySchedule`), con `assertValidTimezone`. Así el listado y la ficha fallan igual: ninguno muestra un estado ni un día inventados.
+  - El manejador de errores registra en el log todo `AppError` de código 5xx, con la zona dentro del error. Antes solo registraba los errores inesperados.
+  - El seed valida la zona con la misma función antes de crear la localidad.
+- **Motivo:** una zona inválida es un dato roto del servidor, no un error del cliente. `luxon.ts` ya pide que una zona mal escrita falle y no dé un estado inventado (D-41). Hoy no hay un endpoint que escriba localidades: la zona entra solo por el seed, así que validar ahí y al calcular cubre todos los caminos. La web ya no muestra el texto de estado cuando la API falla.
 - **Descartado:**
-  - Guardar columnas con el texto ya normalizado (sin tildes y en minúsculas), calculadas en la aplicación. Hay que mantenerlas en cada escritura y en el seed, y alcanza con olvidarse una vez para que la búsqueda falle sin avisar.
-  - Una columna generada con `unaccent` dentro de la base. `unaccent` no está marcada como inmutable, así que PostgreSQL no la acepta en una columna generada sin una función envoltorio propia.
-  - `ILIKE '%texto%'`. Ignora mayúsculas, pero no tildes, y un `q` con `%` o `_` funcionaría como comodín.
-- **Nota:**
-  - `unaccent` también iguala la `ñ` con la `n`: "nino" encuentra "Niño".
-  - Como `unaccent` no es inmutable, la búsqueda no usa índices y recorre todos los negocios. Alcanza para los de una localidad (D-22). Si el catálogo crece mucho, se revisa esta decisión.
-  - En Supabase, la extensión se crea en el esquema `extensions`. Antes del primer despliegue hay que comprobar que la API la encuentra (tarea de EP-06 sobre Supabase). Si no, se llama como `extensions.unaccent`.
-  - Surgió en US-02.
+  - Degradar: responder el negocio con `status` y `schedule` en `null`. El listado seguiría andando, pero el dato roto pasaría inadvertido.
+  - Validar solo al escribir. Hoy basta con el seed, pero una zona cargada a mano en la base llegaría igual al cálculo.
+- **Nota:** surgió en la PR #19 (US-09). Cuando exista un endpoint para crear o editar localidades, su esquema de Zod tiene que validar la zona con `assertValidTimezone`. Una localidad mal cargada rompe el listado entero mientras no se corrija el dato.
 
 ## D-52 Contraseña de 8 a 72 caracteres y costo de bcrypt
 - **Decisión:**
@@ -632,3 +628,21 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:**
   - Surgió al revisar US-02 como pendiente (versión 0.33). Le pasa a toda la página, no solo a US-02: el listado (US-01), el rubro elegido en el filtro (US-03) y la ficha (`/negocios/[slug]`, que lee `params` dentro de un `<Suspense>`) tenían el mismo comportamiento.
   - Los formularios del listado (el buscador y el desplegable de rubros) siguen mandando sus datos con un GET a `/`, así la URL es válida aunque falle el JavaScript de la página.
+
+## D-55 Búsqueda de texto sin mayúsculas ni tildes con `unaccent`
+- **Decisión:**
+  - `GET /api/businesses?q=` busca el texto en el nombre y en la descripción, sin distinguir mayúsculas ni tildes: "cafe" encuentra "Café del Puerto".
+  - Se usa la extensión `unaccent` de PostgreSQL (una extensión que saca las tildes de un texto). La activa una migración (`CREATE EXTENSION IF NOT EXISTS unaccent`).
+  - El repositorio (`PrismaBusinessRepository.findIdsMatching`) arma la lista de negocios que coinciden con una consulta SQL propia, porque Prisma no trae `unaccent`. Después la combina con el resto de los filtros (por ejemplo, el rubro) en el `where` de Prisma, así que la página y el total cuentan lo mismo.
+  - La comparación es `strpos(lower(unaccent(campo)), lower(unaccent(q))) > 0`: busca el texto escrito tal cual, en cualquier parte del campo (`pan` encuentra "Panadería" y "Empanadas").
+  - `q` llega sin espacios en los bordes y de hasta 100 caracteres (`MAX_SEARCH_LENGTH`); uno vacío cuenta como ausente. El repositorio no lo vuelve a validar.
+- **Motivo:** no hay nada que mantener: ni columnas extra ni código que normalice el texto en cada alta o edición de un negocio (US-15). Funciona igual con los negocios que ya existen, y los datos guardados quedan como los escribió el dueño. La extensión viene con la imagen `postgres:17` de Docker (D-04) y Supabase la ofrece.
+- **Descartado:**
+  - Guardar columnas con el texto ya normalizado (sin tildes y en minúsculas), calculadas en la aplicación. Hay que mantenerlas en cada escritura y en el seed, y alcanza con olvidarse una vez para que la búsqueda falle sin avisar.
+  - Una columna generada con `unaccent` dentro de la base. `unaccent` no está marcada como inmutable, así que PostgreSQL no la acepta en una columna generada sin una función envoltorio propia.
+  - `ILIKE '%texto%'`. Ignora mayúsculas, pero no tildes, y un `q` con `%` o `_` funcionaría como comodín.
+- **Nota:**
+  - `unaccent` también iguala la `ñ` con la `n`: "nino" encuentra "Niño".
+  - Como `unaccent` no es inmutable, la búsqueda no usa índices y recorre todos los negocios. Alcanza para los de una localidad (D-22). Si el catálogo crece mucho, se revisa esta decisión.
+  - En Supabase, la extensión se crea en el esquema `extensions`. Antes del primer despliegue hay que comprobar que la API la encuentra (tarea de EP-06 sobre Supabase). Si no, se llama como `extensions.unaccent`.
+  - Surgió en US-02.

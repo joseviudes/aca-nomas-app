@@ -139,7 +139,7 @@ Un rubro bien escrito que no existe (`/?rubro=heladeria`) se marca como "Todo" e
 
 ### Qué hace US-02
 
-US-02 suma el buscador arriba del filtro por rubro: un campo con la lupa, el texto de ayuda "Buscá por nombre o lo que vende" y el botón "Buscar". La API busca el texto en el nombre y en la descripción de cada negocio, sin distinguir mayúsculas ni tildes (D-51): "cafe" encuentra "Café del Puerto".
+US-02 suma el buscador arriba del filtro por rubro: un campo con la lupa, el texto de ayuda "Buscá por nombre o lo que vende" y el botón "Buscar". La API busca el texto en el nombre y en la descripción de cada negocio, sin distinguir mayúsculas ni tildes (D-55): "cafe" encuentra "Café del Puerto".
 
 El texto va en la URL como `?q=` (`/?q=pan&rubro=panaderia&pagina=2`), así una búsqueda se puede compartir. Buscar vuelve a la primera página y conserva el rubro; cambiar de rubro o de página conserva la búsqueda. Un `?q=` vacío o de más de 100 caracteres se ignora, igual que un `?rubro=` mal escrito (D-44).
 
@@ -153,7 +153,7 @@ Diferencias con el mockup:
 |---|---|---|
 | El buscador va en la portada `brand`, con "¿Qué está abierto ahora, acá nomás?" | Va bajo el título "Negocios de Mantilla" y arriba de los rubros, sin portada | La portada no entra en US-02: el buscador se suma a la pantalla que ya existe |
 | El botón "Buscar" | Busca también al dejar de escribir, después de una pausa de 300 ms | El vecino ve los resultados sin otro paso. "Buscar" busca enseguida, sin esperar la pausa |
-| Otro texto de ayuda en el campo | "Buscá por nombre o lo que vende" | La búsqueda mira el nombre y la descripción, no el rubro (RF-02, D-51). El rubro se elige con las pestañas o el desplegable |
+| Otro texto de ayuda en el campo | "Buscá por nombre o lo que vende" | La búsqueda mira el nombre y la descripción, no el rubro (RF-02, D-55). El rubro se elige con las pestañas o el desplegable |
 | Estado vacío de una búsqueda: no lo muestra | Bloque `mint` con "No encontramos negocios para «…»." y "Borrar la búsqueda". Con rubro, "No encontramos «…» en este rubro." con "Buscar en todos los rubros" y "Borrar la búsqueda" | Una búsqueda puede no tener resultados. Mismo estilo que el estado vacío de un rubro |
 | La URL de una búsqueda: no la muestra | `?q=` | Es el nombre que se usa en casi todos los sitios para la búsqueda (D-44) |
 

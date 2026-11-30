@@ -231,7 +231,7 @@ describe('BusinessService.list', () => {
   });
 
   // El repositorio falso solo busca el texto en el nombre, sin mayúsculas. Las tildes y la
-  // descripción las resuelve la base (D-51), así que se prueban contra la base con el seed.
+  // descripción las resuelve la base (D-55), así que se prueban contra la base con el seed.
   describe('búsqueda por texto (US-02)', () => {
     const hardware2 = { ...hardware, slug: 'ferreteria-don-jose', name: 'Ferretería Don José' };
     const bakery2 = { ...bakery, slug: 'panaderia-don-jose', name: 'Panadería Don José' };

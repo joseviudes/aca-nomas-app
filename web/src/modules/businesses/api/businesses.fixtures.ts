@@ -56,7 +56,7 @@ const BUSINESSES: Array<[slug: string, name: string, category: CategorySlug, pau
   ['cafe-de-la-estacion', 'Café de la Estación', 'cafeteria'],
 ];
 
-// Descripción de algunos negocios, para imitar que la API también busca en ella (US-02, D-51).
+// Descripción de algunos negocios, para imitar que la API también busca en ella (US-02, D-55).
 // El ítem del listado no la trae: queda solo acá adentro.
 const DESCRIPTIONS: Partial<Record<string, string>> = {
   'panaderia-el-horno': 'Pan casero, facturas y tortas por encargo.',
@@ -74,7 +74,7 @@ const businessListItemsFixture: BusinessListItem[] = BUSINESSES.map(
   }),
 );
 
-// Como unaccent de PostgreSQL (D-51): sin mayúsculas ni tildes, y la ñ pasa a n.
+// Como unaccent de PostgreSQL (D-55): sin mayúsculas ni tildes, y la ñ pasa a n.
 function normalizeText(value: string): string {
   return value
     .normalize('NFD')
