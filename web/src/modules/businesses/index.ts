@@ -2,6 +2,7 @@
 export { BusinessDetailSkeleton } from './components/BusinessDetailSkeleton';
 export { BusinessListSkeleton } from './components/BusinessListSkeleton';
 export { BusinessNotFound } from './components/BusinessNotFound';
+export { BusinessSearch } from './components/BusinessSearch';
 export { CategoryFilterSkeleton } from './components/CategoryFilterSkeleton';
 export { businessDetailMetadata } from './metadata/business-detail.metadata';
 export { BusinessDetailPage } from './pages/BusinessDetailPage';
