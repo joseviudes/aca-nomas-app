@@ -15,6 +15,7 @@ Qué muestra cada pantalla de la web pública en el mockup, con el detalle del l
 | 0.7 | 23/11/2026 | Tobias | Sección 1: las pestañas de rubros usan una letra más chica que el mockup, para que desde 640 px siempre entren en dos filas |
 | 0.8 | 30/11/2026 | Tobias | Sección 1: qué arma US-02 en el buscador del listado y en qué se aparta del mockup |
 | 0.9 | 30/11/2026 | Tobias | Sección 1: cuándo se ve la carga al buscar y qué pasa sin JavaScript (D-54) |
+| 0.10 | 30/11/2026 | Tobias | Sección 1: `?rubro=` ya no dice que D-44 está pendiente, porque se aceptó |
 
 ## Índice
 
@@ -117,7 +118,7 @@ US-01 arma el listado: encabezado del listado con la cantidad, la grilla o las f
 
 US-03 suma el filtro por rubro arriba del listado: "Todo" y los rubros que devuelve la API (`GET /api/categories`), ordenados por nombre. Elegir uno muestra solo sus negocios y vuelve a la primera página; "Todo" vuelve a `/`.
 
-El rubro va en la URL como `?rubro=` (`/?rubro=panaderia&pagina=2`), en español, como `?pagina=`. Es la opción A de D-44, que rige mientras esa decisión esté pendiente. La web lo traduce a `category` al pedir los datos, y la paginación, "Reintentar" y los estados vacíos lo conservan.
+El rubro va en la URL como `?rubro=` (`/?rubro=panaderia&pagina=2`), en español, como `?pagina=`. Es la opción A de D-44. La web lo traduce a `category` al pedir los datos, y la paginación, "Reintentar" y los estados vacíos lo conservan.
 
 Diferencias con el mockup:
 

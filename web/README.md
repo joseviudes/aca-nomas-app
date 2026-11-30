@@ -4,7 +4,7 @@ Web pública de AcáNomás, hecha con [Next.js](https://nextjs.org) (App Router,
 
 ## Cómo levantarla
 
-Requiere Node 24 (ver `.nvmrc` en la raíz del repo) y la API corriendo (ver el README de la raíz).
+Requiere Node 24, desde la 24.15 (ver `.nvmrc` en la raíz del repo) y la API corriendo (ver el README de la raíz).
 
 ```bash
 npm install
