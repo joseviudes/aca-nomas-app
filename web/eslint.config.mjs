@@ -43,6 +43,8 @@ const eslintConfig = defineConfig([
     // Salida de Playwright (D-55): el reporte HTML trae su propio JavaScript.
     'playwright-report/**',
     'test-results/**',
+    // Contrato generado desde backend (D-57).
+    'src/shared/api/contract/*.generated.ts',
   ]),
 ]);
 

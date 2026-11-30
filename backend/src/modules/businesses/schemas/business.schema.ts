@@ -1,8 +1,15 @@
 import { z } from 'zod';
+import {
+  BUSINESS_STATES,
+  LOCAL_TIME_PATTERN_SOURCE,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_SEARCH_LENGTH,
+  PAYMENT_METHODS,
+  SLUG_PATTERN_SOURCE,
+} from '../../../shared/contract/constants.js';
 import { MAX_PAGE_SIZE, paginationQuerySchema } from '../../../shared/pagination/pagination.js';
 
-// Medios de pago permitidos (RF-18). La base guarda la lista en JSONB y no valida los valores (D-22).
-export const PAYMENT_METHODS = ['cash', 'transfer', 'card', 'mercado_pago'] as const;
+export { BUSINESS_STATES, MAX_SEARCH_LENGTH, PAYMENT_METHODS };
 
 export const paymentMethodsSchema = z
   .array(z.enum(PAYMENT_METHODS))
@@ -14,7 +21,6 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 // Estado actual del negocio (RN-01). Lo calcula isOpenNow (HT-01) y no se guarda en la base (D-22).
 // Es la misma forma que devuelve isOpenNow, con los momentos en texto ISO en lugar de Date.
-export const BUSINESS_STATES = ['open', 'closed', 'closed_today', 'paused'] as const;
 
 export const businessStatusSchema = z
   .object({
@@ -49,12 +55,8 @@ export const businessListItemSchema = z
 
 export type BusinessListItem = z.infer<typeof businessListItemSchema>;
 
-// Tope del texto de búsqueda, para que no llegue a la base una consulta enorme. Con 100 caracteres
-// sobra para un nombre de negocio (la descripción admite 80).
-export const MAX_SEARCH_LENGTH = 100;
-
 // Mismo formato que los slugs del seed: minúsculas, números y guiones (panaderia, mercado-central).
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SLUG_PATTERN = new RegExp(SLUG_PATTERN_SOURCE);
 
 // Un parámetro vacío o con solo espacios cuenta como ausente: el formulario de la web puede mandar
 // ?q= o ?category= al borrar el campo, y z.coerce convertiría ?lat= en 0, un punto válido del mapa.
@@ -158,7 +160,7 @@ export type BusinessSlugParams = z.infer<typeof businessSlugParamsSchema>;
 
 // Hora local de la localidad en `HH:mm` (D-11). Un turno cuyo fin es menor o igual al inicio cruza
 // la medianoche (RN-02): 19:00–01:00 cierra a la 1:00 del día siguiente.
-const localTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, {
+const localTimeSchema = z.string().regex(new RegExp(LOCAL_TIME_PATTERN_SOURCE), {
   message: 'Tiene que ser una hora HH:mm, por ejemplo 08:30',
 });
 
@@ -199,7 +201,11 @@ export const businessDetailSchema = z
   .object({
     slug: z.string(),
     name: z.string(),
-    description: z.string().max(80).nullable().meta({ description: 'Hasta 80 caracteres (RF-16)' }),
+    description: z
+      .string()
+      .max(MAX_DESCRIPTION_LENGTH)
+      .nullable()
+      .meta({ description: `Hasta ${MAX_DESCRIPTION_LENGTH} caracteres (RF-16)` }),
     category: z.object({ slug: z.string(), name: z.string() }),
     // Como en el listado: hasta US-19 no hay almacenamiento, así que viene siempre en null (D-14).
     photoUrl: z.url().nullable(),
