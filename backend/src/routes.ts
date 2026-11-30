@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { container } from './container.js';
+import type { AuthController } from './modules/auth/controllers/auth.controller.js';
+import { createAuthRouter } from './modules/auth/routes/auth.routes.js';
 import { createBusinessesRouter } from './modules/businesses/routes/businesses.routes.js';
 import { createCategoriesRouter } from './modules/businesses/routes/categories.routes.js';
 import { createOpenApiDocument } from './openapi.js';
@@ -8,16 +10,22 @@ import { createOpenApiDocument } from './openapi.js';
 export interface ApiRouterOptions {
   // Swagger UI en /api/docs y la especificación en /api/openapi.json (D-34).
   apiDocs: boolean;
+  // Los arma container.ts. Son opcionales para poder armar la app en pruebas que no usan la base.
+  authController?: AuthController;
 }
 
 // Registro central de rutas (D-23): cada módulo suma su router acá y app.ts lo monta bajo /api.
-export function createApiRouter({ apiDocs }: ApiRouterOptions): Router {
+export function createApiRouter({
+  apiDocs,
+  authController = container.authController,
+}: ApiRouterOptions): Router {
   const router = Router();
 
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
 
+  router.use('/auth', createAuthRouter(authController));
   router.use('/businesses', createBusinessesRouter(container.businessController));
   router.use('/categories', createCategoriesRouter(container.categoryController));
 
