@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { MIN_PASSWORD_LENGTH } from '../../../shared/api/contract/api-constants.generated';
 import { Button } from '../../../shared/ui/Button';
 import { Input } from '../../../shared/ui/Input';
 import { registerFormSchema, type RegisterFormValues } from '../schemas/auth.schema';
@@ -66,8 +67,8 @@ export function RegisterForm({ onSubmit, isSubmitting, apiError }: RegisterFormP
         type="password"
         name="password"
         autoComplete="new-password"
-        placeholder="Al menos 8 caracteres"
-        hint="Usá al menos 8 caracteres."
+        placeholder={`Al menos ${MIN_PASSWORD_LENGTH} caracteres`}
+        hint={`Usá al menos ${MIN_PASSWORD_LENGTH} caracteres.`}
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         error={fieldErrors.password}
