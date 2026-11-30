@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   businessListResponseSchema,
   listPageParamSchema,
+  listSearchParamSchema,
+  MAX_SEARCH_LENGTH,
 } from '@/modules/businesses/schemas/business-list.schema';
 
 // El ejemplo de GET /businesses en Swagger (backend/src/modules/businesses/schemas/business.schema.ts).
@@ -85,5 +87,38 @@ describe('listPageParamSchema', () => {
 
   it.each([undefined, '', '0', '-1', '1.5', 'abc'])('falls back to page 1 for %s', (value) => {
     expect(listPageParamSchema.parse(value)).toBe(1);
+  });
+});
+
+describe('listSearchParamSchema', () => {
+  it('leaves a missing param as no search', () => {
+    expect(listSearchParamSchema.parse(undefined)).toBeUndefined();
+  });
+
+  it('trims the text', () => {
+    expect(listSearchParamSchema.parse('  cafe  ')).toBe('cafe');
+  });
+
+  it.each(['', '   '])('treats %j as no search', (value) => {
+    expect(listSearchParamSchema.parse(value)).toBeUndefined();
+  });
+
+  it('takes the first value when the param is repeated', () => {
+    expect(listSearchParamSchema.parse(['pan', 'cafe'])).toBe('pan');
+  });
+
+  it(`accepts up to ${MAX_SEARCH_LENGTH} characters and ignores a longer text`, () => {
+    expect(listSearchParamSchema.parse('a'.repeat(MAX_SEARCH_LENGTH))).toBe(
+      'a'.repeat(MAX_SEARCH_LENGTH),
+    );
+    expect(listSearchParamSchema.parse('a'.repeat(MAX_SEARCH_LENGTH + 1))).toBeUndefined();
+  });
+
+  it('ignores a value that is not text', () => {
+    expect(listSearchParamSchema.parse(3)).toBeUndefined();
+  });
+
+  it('keeps the case and the accents, which the API handles', () => {
+    expect(listSearchParamSchema.parse('Café')).toBe('Café');
   });
 });
