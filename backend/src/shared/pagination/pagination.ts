@@ -1,8 +1,7 @@
 import { z } from 'zod';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '../contract/constants.js';
 
-export const DEFAULT_PAGE_SIZE = 20;
-// Tope para que nadie pida la base entera en una sola request. A confirmar en el diseño de la API (D-20).
-export const MAX_PAGE_SIZE = 100;
+export { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE };
 
 // Cada módulo lo extiende con sus filtros: paginationQuerySchema.extend({ category: ... }).
 export const paginationQuerySchema = z.object({

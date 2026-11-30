@@ -1,0 +1,34 @@
+// Reglas y valores compartidos entre el backend, la web y el panel (D-57).
+// El script `npm run contract:export` exporta estas constantes a `web/` y `panel/`.
+
+export const DEFAULT_PAGE_SIZE = 20;
+// Tope para que nadie pida la base entera en una sola request. A confirmar en el diseño de la API (D-20).
+export const MAX_PAGE_SIZE = 100;
+
+// Tope del texto de búsqueda, para que no llegue a la base una consulta enorme. Con 100 caracteres
+// sobra para un nombre de negocio (la descripción admite 80).
+export const MAX_SEARCH_LENGTH = 100;
+
+// Tope de la descripción de un negocio (RF-16).
+export const MAX_DESCRIPTION_LENGTH = 80;
+
+// Límites de contraseña para registro y login (US-12). bcrypt ignora lo que pase de 72 bytes.
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 72;
+
+// Estado actual del negocio (RN-01). Lo calcula isOpenNow (HT-01) y no se guarda en la base (D-22).
+export const BUSINESS_STATES = ['open', 'closed', 'closed_today', 'paused'] as const;
+
+// Medios de pago permitidos (RF-18). La base guarda la lista en JSONB y no valida los valores (D-22).
+export const PAYMENT_METHODS = ['cash', 'transfer', 'card', 'mercado_pago'] as const;
+
+// Mismo formato que los slugs del seed: minúsculas, números y guiones (panaderia, mercado-central).
+export const SLUG_PATTERN_SOURCE = '^[a-z0-9]+(?:-[a-z0-9]+)*$';
+
+// Hora local de la localidad en `HH:mm` (D-11).
+export const LOCAL_TIME_PATTERN_SOURCE = '^([01]\\d|2[0-3]):[0-5]\\d$';
+
+// Caracteres de control ASCII (0x00–0x1F y 0x7F). PostgreSQL rechaza \0 en texto UTF-8 y
+// ninguno tiene sentido en parámetros o textos de entrada de la API.
+export const CONTROL_CHARACTERS_PATTERN = '[\\u0000-\\u001f\\u007f]';
+export const CONTROL_CHARACTERS = new RegExp(CONTROL_CHARACTERS_PATTERN);

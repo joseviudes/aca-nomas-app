@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from '../../../shared/api/contract/api-constants.generated';
 
 // Esquema del formulario de registro del dueño (US-12).
 export const registerFormSchema = z.object({
@@ -9,8 +13,11 @@ export const registerFormSchema = z.object({
     .pipe(z.email('Ingresá un correo electrónico válido').toLowerCase()),
   password: z
     .string()
-    .min(8, 'La contraseña debe tener al menos 8 caracteres')
-    .max(72, 'La contraseña no puede superar los 72 caracteres'),
+    .min(MIN_PASSWORD_LENGTH, `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`)
+    .max(
+      MAX_PASSWORD_LENGTH,
+      `La contraseña no puede superar los ${MAX_PASSWORD_LENGTH} caracteres`,
+    ),
 });
 
 // Respuesta 201 de POST /api/auth/register.

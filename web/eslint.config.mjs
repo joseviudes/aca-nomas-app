@@ -23,7 +23,8 @@ const eslintConfig = defineConfig([
             },
             {
               // De un módulo a otro: '../../categories/api/categories.api'.
-              regex: '^(\\.\\./){2,}[^./][^/]*/(api|hooks|components|pages|schemas|domain)(/|$)',
+              regex:
+                '^(\\.\\./){2,}(?!shared/)[^./][^/]*/(api|hooks|components|pages|schemas|domain)(/|$)',
               message:
                 'Un módulo usa a otro solo por su index.ts (por ejemplo, @/modules/categories), no sus carpetas internas (D-31).',
             },
@@ -39,6 +40,11 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'next-env.d.ts',
+    // Salida de Playwright (D-55): el reporte HTML trae su propio JavaScript.
+    'playwright-report/**',
+    'test-results/**',
+    // Contrato generado desde backend (D-57).
+    'src/shared/api/contract/*.generated.ts',
   ]),
 ]);
 

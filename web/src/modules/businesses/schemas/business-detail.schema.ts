@@ -1,14 +1,17 @@
 import { z } from 'zod';
+import {
+  LOCAL_TIME_PATTERN_SOURCE,
+  MAX_DESCRIPTION_LENGTH,
+} from '@/shared/api/contract/api-constants.generated';
 import { businessStatusSchema } from './business-list.schema';
 
-// Copia de la respuesta de GET /businesses/:slug (backend/src/modules/businesses/schemas/business.schema.ts).
-// Si el backend cambia la forma, se cambia acá en el mismo PR: el http-client falla con
-// INVALID_RESPONSE si no coinciden. Sin .strict(): los campos que sumen US-10 y US-17 se
-// descartan hasta que la web los use, en lugar de romper la ficha.
+// Respuesta de GET /businesses/:slug. Las constantes salen del contrato generado por backend (D-57).
+// Sin .strict(): los campos que sumen US-10 y US-17 se descartan hasta que la web los use, en lugar
+// de romper la ficha.
 
 // Hora local de la localidad en HH:mm (D-11). Un turno cuyo fin es menor o igual al inicio cruza
 // la medianoche (RN-02) y queda en el día en que empieza: 19:00–01:00 es del día de las 19:00.
-const localTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const localTimeSchema = z.string().regex(new RegExp(LOCAL_TIME_PATTERN_SOURCE));
 
 export const shiftSchema = z.object({ opensAt: localTimeSchema, closesAt: localTimeSchema });
 
@@ -37,7 +40,7 @@ export type WeeklySchedule = z.infer<typeof weeklyScheduleSchema>;
 export const businessDetailSchema = z.object({
   slug: z.string(),
   name: z.string(),
-  description: z.string().max(80).nullable(),
+  description: z.string().max(MAX_DESCRIPTION_LENGTH).nullable(),
   category: z.object({ slug: z.string(), name: z.string() }),
   // Hasta US-19 no hay fotos: viene siempre en null.
   photoUrl: z.url().nullable(),

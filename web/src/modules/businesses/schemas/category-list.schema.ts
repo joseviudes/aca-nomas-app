@@ -1,8 +1,7 @@
 import { z } from 'zod';
+import { MAX_PAGE_SIZE, SLUG_PATTERN_SOURCE } from '@/shared/api/contract/api-constants.generated';
 
-// Copia de la respuesta de GET /categories (backend/src/modules/businesses/schemas/category.schema.ts).
-// Si el backend cambia la forma, se cambia acá en el mismo PR: el http-client falla con
-// INVALID_RESPONSE si no coinciden.
+// Respuesta de GET /categories. Las constantes salen del contrato generado por backend (D-57).
 export const categorySchema = z.object({
   // El valor que se manda como ?category= a GET /businesses.
   slug: z.string(),
@@ -16,14 +15,14 @@ export type Category = z.infer<typeof categorySchema>;
 export const categoryListResponseSchema = z.object({
   data: z.array(categorySchema),
   page: z.number().int().min(1),
-  limit: z.number().int().min(1).max(100),
+  limit: z.number().int().min(1).max(MAX_PAGE_SIZE),
   total: z.number().int().min(0),
 });
 
 export type CategoryListResponse = z.infer<typeof categoryListResponseSchema>;
 
 // Mismo formato que valida la API para ?category= (minúsculas, números y guiones).
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SLUG_PATTERN = new RegExp(SLUG_PATTERN_SOURCE);
 
 // El parámetro ?rubro= de la URL (D-44, opción A). Igual que la API, se recorta y se pasa a
 // minúsculas. Un valor mal formado cuenta como "Todo": es un enlace que alguien escribió o copió
