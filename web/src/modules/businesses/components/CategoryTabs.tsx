@@ -12,14 +12,16 @@ import type { Category } from '../schemas/category-list.schema';
 export const CATEGORY_TABS_GAP_CLASSES = 'gap-x-6 gap-y-2 lg:gap-x-8';
 
 // Son enlaces y no botones: cada rubro tiene su URL, que se puede compartir y abre sin JavaScript.
-// Al elegir otro rubro se vuelve a la primera página.
+// Al elegir otro rubro se vuelve a la primera página y se mantiene el texto buscado.
 export function CategoryTabs({
   categories,
   category,
+  search,
 }: {
   categories: Category[];
   // undefined marca "Todo"; null, ninguna (mientras se lee la URL).
   category?: string | null;
+  search?: string;
 }) {
   const tabs = [{ slug: undefined, name: 'Todo' }, ...categories];
 
@@ -33,7 +35,7 @@ export function CategoryTabs({
           return (
             <li key={slug ?? ''}>
               <Link
-                href={listHref({ category: slug })}
+                href={listHref({ category: slug, search })}
                 aria-current={isActive ? 'page' : undefined}
                 className="flex h-12 flex-col items-center justify-center gap-1 font-display text-lg whitespace-nowrap hover:text-brand md:text-xl lg:text-2xl"
               >
