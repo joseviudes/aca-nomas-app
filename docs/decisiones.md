@@ -36,6 +36,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.28 | 23/11/2026 | Tobias | Agrega y acepta D-50: caché de los datos fijos de la API en la web, de US-03. La nota de D-44 suma `?rubro=` y cómo se trata un parámetro inválido |
 | 0.29 | 23/11/2026 | José | Agrega y acepta D-51: la búsqueda de texto ignora mayúsculas y tildes con la extensión `unaccent` de PostgreSQL, de US-02 |
 | 0.30 | 30/11/2026 | Tobias | Agrega y acepta D-52: contraseña de 8 a 72 caracteres y costo de bcrypt, de US-12 |
+| 0.31 | 30/11/2026 | Tobias | La nota de D-44 suma `?q=`, el parámetro de la búsqueda de US-02, y cómo se trata un `q` vacío o demasiado largo |
 
 ## Índice
 
@@ -502,6 +503,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Motivo:** el vecino ve y comparte esas URLs, igual que las rutas (D-29). La regla afecta a los filtros de US-02 a US-06 (`q`, rubro, abierto ahora, distancia), así que conviene fijarla antes de que cada historia elija la suya.
 - **Nota:** mientras no se decida, rige la opción A. El listado de US-01 ya usa `?pagina=`.
   - El filtro de US-03 también usa la opción A: `?rubro=`, como `?pagina=`.
+  - La búsqueda de US-02 usa `?q=`, el ejemplo de la opción A: `/?q=pan&rubro=panaderia&pagina=2`. La web lo traduce a `q` de la API. Un `q` vacío o de más de 100 caracteres (`MAX_SEARCH_LENGTH`) se ignora y el listado se muestra sin búsqueda: así la API nunca recibe un `q` que respondería con un 400.
   - Regla aplicada en US-01 y US-03: un parámetro de la URL mal formado o que no existe se ignora, sin mostrar un error. Un rubro inválido se muestra como "Todo", igual que una `?pagina=` inválida vuelve a la 1. Un rubro bien formado que no existe (`?rubro=heladeria`) muestra el estado vacío del listado con "Ver todos".
   - Conviene decidir D-44 antes de US-02, US-04 y US-06, que suman parámetros.
 

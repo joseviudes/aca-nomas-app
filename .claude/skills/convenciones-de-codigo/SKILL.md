@@ -16,6 +16,7 @@ Las **URLs que ve el usuario** en la web y el panel van en español (`/negocios/
 | negocio | `business` |
 | ficha | `listing` |
 | rubro | `category` |
+| búsqueda (texto que escribe el vecino) | `search` (`?q=` en la URL y en la API) |
 | localidad | `locality` |
 | dueño | `owner` |
 | horario | `openingHours` |
