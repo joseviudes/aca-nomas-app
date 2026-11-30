@@ -17,6 +17,7 @@ Qué muestra cada pantalla de la web pública en el mockup, con el detalle del l
 | 0.9 | 30/11/2026 | Tobias | Sección 1: cuándo se ve la carga al buscar y qué pasa sin JavaScript (D-54) |
 | 0.10 | 30/11/2026 | Tobias | Sección 1: `?rubro=` ya no dice que D-44 está pendiente, porque se aceptó |
 | 0.11 | 30/11/2026 | Tobias | Sección 1: sin JavaScript se muestra el aviso de D-54, que se aceptó |
+| 0.12 | 30/11/2026 | Tobias | Secciones 1 y 5: qué arma US-11 para la foto del negocio y el marcador por defecto (D-58) |
 
 ## Índice
 
@@ -109,7 +110,7 @@ US-01 arma el listado: encabezado del listado con la cantidad, la grilla o las f
 | Distancia ("· 350 m") | US-06 |
 | Mapa (no está en el mockup) | US-07 |
 | "Ver ficha" y el enlace de la fila | US-08 |
-| Foto del negocio | US-11 (la sube el dueño en US-19) |
+| Foto del negocio | US-11 (implementada; la subida por el dueño entra en US-19) |
 | Texto de estado ("Cierra a las…", "Vuelve mañana…") | Fuera de US-01. HT-01 calcula la hora de cierre o la próxima apertura. US-09 define el texto de la ficha (D-49); el del listado, con el texto corto de la fila, queda para una historia propia |
 | Carrusel "Abiertos ahora cerca tuyo" | Sin historia propia: muestra los primeros resultados del listado (sección 2 de `diseno.md`) |
 
@@ -156,6 +157,10 @@ Diferencias con el mockup:
 | Otro texto de ayuda en el campo | "Buscá por nombre o lo que vende" | La búsqueda mira el nombre y la descripción, no el rubro (RF-02, D-55). El rubro se elige con las pestañas o el desplegable |
 | Estado vacío de una búsqueda: no lo muestra | Bloque `mint` con "No encontramos negocios para «…»." y "Borrar la búsqueda". Con rubro, "No encontramos «…» en este rubro." con "Buscar en todos los rubros" y "Borrar la búsqueda" | Una búsqueda puede no tener resultados. Mismo estilo que el estado vacío de un rubro |
 | La URL de una búsqueda: no la muestra | `?q=` | Es el nombre que se usa en casi todos los sitios para la búsqueda (D-44) |
+
+### Qué hace US-11
+
+US-11 muestra la foto del negocio (`photoUrl`) en la miniatura de celular y en la tarjeta de escritorio usando `BusinessPhoto` (D-58), recortada con `object-cover` dentro del contenedor redondeado (`rounded-card`). La carga es diferida (`loading="lazy"`) y la imagen lleva `alt=""` porque el enlace de la tarjeta ya se anuncia por el nombre del negocio. Si `photoUrl` es `null` o la imagen falla al cargar, cae al marcador por defecto (`bg-mint`, inicial en `brand` y "Sin foto" desde `sm`).
 
 ### Qué no entra en el MVP
 
@@ -238,7 +243,7 @@ US-08 arma la ficha en `/negocios/[slug]`: "Volver al listado" y el bloque `sand
 | "Copiar el enlace" | US-08. Mientras no exista el bloque de contacto, va en el bloque de datos, debajo de la descripción |
 | Etiqueta de estado, texto de estado y horario de la semana | US-09. Ver abajo |
 | Bloque de contacto: WhatsApp, Instagram y "Cómo llegar" | US-10. Al armarlo, "Copiar el enlace" pasa a ese bloque, como en el mockup |
-| Foto del negocio | US-11 (la sube el dueño en US-19). Hasta entonces, la inicial sobre `mint` y "Sin foto" |
+| Foto del negocio | US-11 (implementada; la subida por el dueño entra en US-19). Ver abajo |
 | Pagos y entregas | US-17 |
 | Distancia | Sin historia: US-06 la pide solo para el listado |
 
@@ -257,6 +262,10 @@ Diferencias con el mockup:
 | Horario en escritorio: banda `mint` de borde a borde | Bloque `mint` con esquinas redondeadas, dentro del ancho del contenido | Sigue el resto de los bloques de la ficha, que son tarjetas dentro de `max-w-page` |
 | "HOY" al final de la fila en escritorio | "HOY" al lado del nombre del día en todos los anchos | Igual que el celular del mockup: una sola distribución para todos los anchos |
 | Turnos en columna, alineados a la izquierda, en escritorio | Turnos alineados a la derecha en todos los anchos | Igual que el celular del mockup. Si no entran al lado del día, pasan al renglón de abajo sin desplazarse de costado |
+
+### Qué hace US-11
+
+US-11 muestra la foto del negocio (`photoUrl`) en el bloque principal de la ficha mediante `BusinessPhoto` (D-58), con relación `aspect-4/3`, `object-cover`, `loading="eager"` y `alt="Foto de <nombre>"`. La etiqueta de estado se mantiene superpuesta arriba a la izquierda en todos los anchos. Si `photoUrl` es `null` o falla al cargar, cae al marcador por defecto (`bg-mint`, inicial en `brand` y "Sin foto"). Además, `businessDetailMetadata` incluye la foto en `openGraph.images` cuando existe (D-27).
 
 ## 6. Explorar — Oficios y Eventos (fase 2)
 

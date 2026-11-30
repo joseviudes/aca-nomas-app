@@ -43,6 +43,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.35 | 30/11/2026 | José | Agrega y acepta D-55: la búsqueda de texto ignora mayúsculas y tildes con la extensión `unaccent` de PostgreSQL, de US-02 |
 | 0.36 | 30/11/2026 | Tobias | Agrega y acepta D-56: pruebas de punta a punta de la web con Playwright, en local y en la CI |
 | 0.37 | 30/11/2026 | Tobias | Agrega y acepta D-57: contrato de la API compartido mediante OpenAPI, tipos y constantes generadas |
+| 0.38 | 30/11/2026 | Tobias | Agrega y acepta D-58: foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto`, de US-11 |
 
 ## Índice
 
@@ -105,6 +106,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-55 | Búsqueda de texto sin mayúsculas ni tildes con `unaccent` | Aceptada |
 | D-56 | Pruebas de punta a punta de la web con Playwright | Aceptada |
 | D-57 | Contrato de la API compartido entre backend, web y panel | Aceptada |
+| D-58 | Foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto` | Aceptada |
 
 ---
 
@@ -685,3 +687,15 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Monorepo con `npm workspaces` y un paquete compartido (`packages/shared`).** Contradice D-31 y D-37 (evitar complejidad extra de monorepo) y obliga a cambiar los `Dockerfile` de cada app (D-26, D-33), que hoy copian solo su propia carpeta.
   - **Solo pruebas de contrato sin generar tipos ni constantes.** Detecta desfasajes en las respuestas, pero deja constantes duplicadas a mano entre `backend/`, `web/` y `panel/`.
 - **Nota:** cuando cambia un esquema o una constante compartida en `backend/`, hay que correr `npm run contract:export` en `backend/` y subir los archivos actualizados en el mismo PR. Los archivos generados usan saltos de línea LF (`\n`) para que la comprobación de la CI sea idéntica en Windows y Linux.
+
+## D-58 Foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto`
+- **Decisión:**
+  - El listado y la ficha pública muestran la foto del negocio mediante el componente cliente `BusinessPhoto` (`web/src/modules/businesses/components/BusinessPhoto.tsx`), que usa el elemento `<img>` nativo de HTML en lugar de `next/image`.
+  - Cuando `photoUrl` es `null` o falla la carga de la imagen (`onError`, o `img.complete && img.naturalWidth === 0` al montar/hidratar), `BusinessPhoto` cae automáticamente al marcador por defecto (`bg-mint`, inicial del negocio y etiqueta "Sin foto").
+  - En el listado (`variant="card"`), la imagen lleva `alt=""` (el enlace ya se anuncia por el nombre del negocio) y `loading="lazy"`; en la ficha (`variant="detail"`), lleva `alt="Foto de <nombre>"` y `loading="eager"`.
+  - Se deshabilita localmente `@next/next/no-img-element` en esa única etiqueta `<img>` referenciando esta decisión.
+- **Motivo:** en el MVP las URLs de las fotos pueden provenir de hosts dinámicos o locales según el entorno (Docker local en D-33, almacenamiento local o Supabase Storage en US-19 / D-14, y hosting todavía abierto en D-20). `next/image` exige declarar `images.remotePatterns` fijos en `next.config.ts`, rechaza hosts no registrados en tiempo de ejecución y complica SSR, Docker y pruebas unitarias. Encapsular `<img>` en un único componente `BusinessPhoto` evita acoplar la configuración ahora y permite migrar a `next/image` en un solo lugar cuando el hosting y el origen de las fotos queden fijos.
+- **Descartado:**
+  - **`next/image` con `remotePatterns` fijos o `unoptimized: true`.** Obliga a adivinar hosts que aún no están cerrados (D-20, US-19) o anula la optimización igual que `<img>` agregando indirección innecesaria.
+  - **Renderizar `<img>` sin manejo de error.** Una URL rota dejaría el ícono roto del navegador en lugar del marcador por defecto de `docs/diseno.md`.
+- **Nota:** surgió en US-11. Cuando se defina el hosting y el dominio definitivo de almacenamiento de imágenes (D-14, D-20, US-19), se puede evaluar pasar `BusinessPhoto` a `next/image` con `remotePatterns` cerrados sin tocar `BusinessCard` ni `BusinessDetail`.
