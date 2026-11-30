@@ -42,6 +42,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.34 | 30/11/2026 | Tobias | Acepta D-54 (opción A: la web necesita JavaScript y lo avisa con `<noscript>`) |
 | 0.35 | 30/11/2026 | José | Agrega y acepta D-55: la búsqueda de texto ignora mayúsculas y tildes con la extensión `unaccent` de PostgreSQL, de US-02 |
 | 0.36 | 30/11/2026 | Tobias | Agrega y acepta D-56: pruebas de punta a punta de la web con Playwright, en local y en la CI |
+| 0.37 | 30/11/2026 | Tobias | Agrega y acepta D-57: contrato de la API compartido mediante OpenAPI, tipos y constantes generadas |
 
 ## Índice
 
@@ -103,6 +104,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-54 | Listado de la web sin JavaScript | Aceptada |
 | D-55 | Búsqueda de texto sin mayúsculas ni tildes con `unaccent` | Aceptada |
 | D-56 | Pruebas de punta a punta de la web con Playwright | Aceptada |
+| D-57 | Contrato de la API compartido entre backend, web y panel | Aceptada |
 
 ---
 
@@ -668,3 +670,18 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - En local la web corre con `next dev`, que compila cada ruta la primera vez que se abre. Por eso el tiempo máximo por prueba es de 60 segundos, y el buscador se vuelve a escribir si se escribió antes de que la página estuviera lista.
   - El job `web-e2e` no se pudo probar antes de subir la rama: hay que mirarlo en la primera corrida del PR.
   - Junto con estas pruebas, `web/tests/unit/shared/panel-copies.test.ts` compara con el panel las copias de `api-error.ts`, `http-client.ts` y las regex de `no-restricted-imports` (D-30, D-31). La regex de la web no excluía `shared/` como la del panel y se corrigió. El `http-client` solo cambia en la URL base (D-33) y en los comentarios, que explican lo propio de cada app: la prueba compara el código sin esas dos partes. El panel no tiene todavía la prueba espejo.
+
+## D-57 Contrato de la API compartido entre backend, web y panel
+- **Decisión:**
+  - El backend es la única fuente de verdad del contrato de la API: los esquemas Zod (D-34) y las constantes compartidas (`backend/src/shared/contract/constants.ts`: tamaños de página, longitudes máximas, estados de negocio, medios de pago, patrones y caracteres de control).
+  - El comando `npm run contract:export` en `backend/` (script `backend/scripts/export-contract.ts`) genera, sin levantar el servidor ni necesitar la base de datos:
+    - `backend/openapi.json` (el documento OpenAPI 3.1 que ya construye `createOpenApiDocument`).
+    - `web/src/shared/api/contract/api-types.generated.ts` y `panel/src/shared/api/contract/api-types.generated.ts` (tipos TypeScript generados desde OpenAPI con `openapi-typescript`).
+    - `web/src/shared/api/contract/api-constants.generated.ts` y `panel/src/shared/api/contract/api-constants.generated.ts` (constantes generadas desde `constants.ts`).
+  - La web y el panel siguen validando en tiempo de ejecución con sus propios esquemas Zod y consumen las constantes generadas. Pruebas de contrato en `web/tests/unit/shared/api/api-contract.test.ts` y `panel/tests/unit/shared/api/api-contract.test.ts` comprueban que los tipos inferidos por Zod coincidan con los tipos generados (`expectTypeOf`) y que los ejemplos de `backend/openapi.json` pasen esos esquemas.
+  - Un job `contract` en `.github/workflows/ci.yml` corre `npm run contract:export` y falla si alguno de los archivos generados difiere de lo subido al repositorio.
+- **Motivo:** evita que el backend, la web y el panel se desfasen cuando cambia un campo, un estado o un límite (como `MAX_PAGE_SIZE`, `MAX_SEARCH_LENGTH` o `MAX_PASSWORD_LENGTH`), sin romper la independencia de las tres carpetas ni sus `Dockerfile` aislados (D-26, D-31, D-33). Los archivos generados viven dentro de cada app, así `web/` y `panel/` se construyen sin acceder a `backend/`.
+- **Descartado:**
+  - **Monorepo con `npm workspaces` y un paquete compartido (`packages/shared`).** Contradice D-31 y D-37 (evitar complejidad extra de monorepo) y obliga a cambiar los `Dockerfile` de cada app (D-26, D-33), que hoy copian solo su propia carpeta.
+  - **Solo pruebas de contrato sin generar tipos ni constantes.** Detecta desfasajes en las respuestas, pero deja constantes duplicadas a mano entre `backend/`, `web/` y `panel/`.
+- **Nota:** cuando cambia un esquema o una constante compartida en `backend/`, hay que correr `npm run contract:export` en `backend/` y subir los archivos actualizados en el mismo PR. Los archivos generados usan saltos de línea LF (`\n`) para que la comprobación de la CI sea idéntica en Windows y Linux.
