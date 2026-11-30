@@ -29,7 +29,7 @@ docs/      ERS, decisiones, épicas e historias, modelo de datos, diseño de la 
 
 | Herramienta | Versión | Para qué |
 |---|---|---|
-| [Node.js](https://nodejs.org) | 24 (está en `.nvmrc`), desde la 24.15 | Correr el backend, la web y el panel. Con `nvm` o `fnm`, `nvm use` elige la versión correcta. Las pruebas de la web usan jsdom, que pide la 24.15 o una posterior: si tenés una 24 anterior, `nvm install 24` trae la última. Cada app instala sus propias dependencias con `npm install`: no hace falta nada global |
+| [Node.js](https://nodejs.org) | 24.15 o posterior (está en `.nvmrc`) | Correr el backend, la web y el panel. Con `nvm` o `fnm`, `nvm install` instala la versión de `.nvmrc` y `nvm use` la elige. La web pide la 24.15 porque sus pruebas usan jsdom. Cada app instala sus propias dependencias con `npm install`: no hace falta nada global |
 | [Docker](https://www.docker.com) | Docker Desktop, o Docker Engine con Compose v2 o superior | Levantar PostgreSQL (y las apps, si no se instala Node). El comando es `docker compose` (con espacio); el viejo `docker-compose` (con guion) no está soportado |
 | [Git](https://git-scm.com) | cualquier versión reciente | Clonar el repositorio |
 
