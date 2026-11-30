@@ -104,7 +104,7 @@ En la web hay una decisión más por componente: **servidor o cliente**.
 - Van en `tests/` de cada app, replicando la ruta de `src/`, igual que el backend: `panel/tests/unit/shared/api/http-client.test.ts` prueba `panel/src/shared/api/http-client.ts`.
 - Vitest, con `npm test`. Se prueba lo que tiene lógica: `api/`, `hooks/`, `domain/`, `schemas/` y `config/env.ts`.
 - Las llamadas a la API se prueban reemplazando `fetch` con `vi.stubGlobal('fetch', ...)`: no hace falta la API prendida.
-- Los componentes se prueban cuando existan, con un entorno de navegador (jsdom y Testing Library). Los flujos completos, con Playwright (D-15).
+- En la web, los hooks y los componentes se prueban con jsdom y Testing Library (D-53). El entorno por defecto es `node`: el archivo de pruebas pide el navegador simulado con `// @vitest-environment jsdom` en su primera línea. Las esperas se prueban con `vi.useFakeTimers()` y `next/navigation` se simula con `vi.mock`. Ejemplo: `web/tests/unit/modules/businesses/hooks/use-search-field.test.ts`. Los flujos completos, con Playwright (D-15).
 
 ## Un ejemplo: el login del panel
 
