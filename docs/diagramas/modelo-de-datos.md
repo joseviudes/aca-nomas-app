@@ -11,6 +11,7 @@ Este documento muestra cómo se organiza la base de datos de AcáNomás: qué ta
 | 0.3 | 04/11/2026 | Tobias | Aplica la revisión: enums en lugar de texto libre, `photo_key` en lugar de `photo_url`, restricciones `CHECK`, comportamiento al borrar, índices, `slug` en rubros, UUID v7 y fechas de auditoría en todas las tablas |
 | 1.0 | 05/11/2026 | Tobias | El equipo aprueba el modelo: D-22 pasa a `Aceptada` |
 | 1.1 | 06/11/2026 | Tobias | La localidad del MVP pasa a ser Mantilla, Corrientes |
+| 1.2 | 30/11/2026 | Tobias | Sección 4: la contraseña tiene un máximo de 72 caracteres (D-52) y el email se guarda sin espacios alrededor, de US-12 |
 
 ## Índice
 
@@ -181,8 +182,8 @@ Las valida el servicio o el esquema Zod antes de guardar:
 | Regla | Dónde se valida |
 |---|---|
 | Hasta dos turnos por día y sin superposición (RF-22) | Servicio de horarios |
-| Contraseña de al menos 8 caracteres (RF-13) | Esquema Zod de registro |
-| Email en minúsculas antes de guardar o buscar, para que `Juan@mail.com` y `juan@mail.com` sean la misma cuenta (RF-13) | Esquema Zod de registro y de login |
+| Contraseña de 8 a 72 caracteres (RF-13 y D-52) | Esquema Zod de registro |
+| Email sin espacios alrededor y en minúsculas antes de guardar o buscar, para que `Juan@mail.com` y `juan@mail.com` sean la misma cuenta (RF-13) | Esquema Zod de registro y de login |
 | Descripción de hasta 80 caracteres (RF-16) | Esquema Zod, y `varchar(80)` en la base |
 | Medios de pago solo de la lista permitida, sin repetidos (RF-18) | Esquema Zod de la ficha |
 | WhatsApp en formato internacional (`5493794123456`) e Instagram sin `@` (RF-17) | Esquema Zod de contacto |

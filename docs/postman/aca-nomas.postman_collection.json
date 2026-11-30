@@ -57,7 +57,7 @@
       "name": "Cuenta",
       "item": [
         {
-          "name": "[Pendiente] Registrarse",
+          "name": "Registrarse",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],

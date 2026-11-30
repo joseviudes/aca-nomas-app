@@ -35,6 +35,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.27 | 22/11/2026 | Tobias | Agrega y acepta D-48 (zona horaria y hora actual en la ficha) y D-49 (texto de estado y horario de la semana en la ficha), de US-09 |
 | 0.28 | 23/11/2026 | Tobias | Agrega y acepta D-50: caché de los datos fijos de la API en la web, de US-03. La nota de D-44 suma `?rubro=` y cómo se trata un parámetro inválido |
 | 0.29 | 23/11/2026 | José | Agrega y acepta D-51: la búsqueda de texto ignora mayúsculas y tildes con la extensión `unaccent` de PostgreSQL, de US-02 |
+| 0.30 | 30/11/2026 | Tobias | Agrega y acepta D-52: contraseña de 8 a 72 caracteres y costo de bcrypt, de US-12 |
 
 ## Índice
 
@@ -91,6 +92,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-49 | Texto de estado y horario de la semana de la ficha | Aceptada |
 | D-50 | Caché de datos fijos de la API en la web | Aceptada |
 | D-51 | Búsqueda de texto sin mayúsculas ni tildes con `unaccent` | Aceptada |
+| D-52 | Contraseña de 8 a 72 caracteres y costo de bcrypt | Aceptada |
 
 ---
 
@@ -590,3 +592,13 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Como `unaccent` no es inmutable, la búsqueda no usa índices y recorre todos los negocios. Alcanza para los de una localidad (D-22). Si el catálogo crece mucho, se revisa esta decisión.
   - En Supabase, la extensión se crea en el esquema `extensions`. Antes del primer despliegue hay que comprobar que la API la encuentra (tarea de EP-06 sobre Supabase). Si no, se llama como `extensions.unaccent`.
   - Surgió en US-02.
+
+## D-52 Contraseña de 8 a 72 caracteres y costo de bcrypt
+- **Decisión:**
+  - La contraseña del registro tiene entre 8 y 72 caracteres. El mínimo es el de RF-13; el máximo lo validan el esquema Zod del backend y el del formulario del panel, con el mismo valor.
+  - El hash se calcula con bcrypt y un costo de 10 (`BCRYPT_ROUNDS` en `backend/src/modules/auth/services/auth.service.ts`). El costo es la cantidad de rondas: cada punto más duplica el tiempo de cálculo.
+  - El email se guarda sin espacios alrededor y en minúsculas, para que `Juan@mail.com` y `juan@mail.com` sean la misma cuenta.
+- **Motivo:** bcrypt solo usa los primeros 72 bytes de la contraseña e ignora el resto sin avisar. Con el tope, el dueño no elige una contraseña larga creyendo que cuenta entera.
+- **Descartado:**
+  - Sin máximo. Dos contraseñas que comparten los primeros 72 bytes quedarían como la misma, sin que nadie lo sepa.
+- **Nota:** Zod cuenta caracteres, no bytes. Una letra con tilde o una `ñ` ocupa 2 bytes, así que una contraseña de 72 caracteres con tildes puede pasar los 72 bytes y bcrypt ignora el final. **Pendiente:** decidir si el tope pasa a contarse en bytes. Surgió en US-12.
