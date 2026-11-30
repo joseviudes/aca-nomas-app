@@ -40,6 +40,9 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'next-env.d.ts',
+    // Salida de Playwright (D-55): el reporte HTML trae su propio JavaScript.
+    'playwright-report/**',
+    'test-results/**',
   ]),
 ]);
 
