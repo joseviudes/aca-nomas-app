@@ -1,9 +1,13 @@
 import { z } from 'zod';
+import {
+  BUSINESS_STATES,
+  CONTROL_CHARACTERS_PATTERN,
+  MAX_PAGE_SIZE,
+  MAX_SEARCH_LENGTH,
+} from '@/shared/api/contract/api-constants.generated';
 
-// Copia de la respuesta de GET /businesses (backend/src/modules/businesses/schemas/business.schema.ts).
-// Si el backend cambia la forma, se cambia acá en el mismo PR: el http-client falla con
-// INVALID_RESPONSE si no coinciden.
-export const BUSINESS_STATES = ['open', 'closed', 'closed_today', 'paused'] as const;
+// Respuesta de GET /businesses. Las constantes salen del contrato generado por backend (D-57).
+export { BUSINESS_STATES, MAX_SEARCH_LENGTH };
 
 export type BusinessState = (typeof BUSINESS_STATES)[number];
 
@@ -31,7 +35,7 @@ export type BusinessListItem = z.infer<typeof businessListItemSchema>;
 export const businessListResponseSchema = z.object({
   data: z.array(businessListItemSchema),
   page: z.number().int().min(1),
-  limit: z.number().int().min(1).max(100),
+  limit: z.number().int().min(1).max(MAX_PAGE_SIZE),
   total: z.number().int().min(0),
 });
 
@@ -44,13 +48,9 @@ export const listPageParamSchema = z
   .preprocess((value) => (Array.isArray(value) ? value[0] : value), z.coerce.number().int().min(1))
   .catch(1);
 
-// Copia del tope del texto de búsqueda de la API (MAX_SEARCH_LENGTH en
-// backend/src/modules/businesses/schemas/business.schema.ts). Si cambia allá, se cambia acá.
-export const MAX_SEARCH_LENGTH = 100;
-
 // Caracteres de control (el byte 0, saltos de línea, tabulaciones). Nadie los escribe en una
-// búsqueda, y la API responde con un 500 si q trae el byte 0: PostgreSQL no lo acepta en un texto.
-export const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
+// búsqueda, y la API los rechaza con 400 VALIDATION_ERROR.
+export const CONTROL_CHARACTERS = new RegExp(CONTROL_CHARACTERS_PATTERN);
 
 // El parámetro ?q= de la URL (US-02, D-44). Se recorta como hace la API, y uno vacío cuenta como
 // sin búsqueda. Uno de más de MAX_SEARCH_LENGTH caracteres, con caracteres de control o que no es

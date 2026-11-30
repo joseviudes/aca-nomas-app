@@ -1,5 +1,6 @@
 import { cacheLife } from 'next/cache';
 import { ApiError } from '@/shared/api/api-error';
+import { MAX_PAGE_SIZE } from '@/shared/api/contract/api-constants.generated';
 import { http } from '@/shared/api/http-client';
 import { businessDetailSchema } from '../schemas/business-detail.schema';
 import { businessListResponseSchema } from '../schemas/business-list.schema';
@@ -62,7 +63,7 @@ async function fetchCategoriesCached(): Promise<CachedCategories> {
   'use cache';
 
   try {
-    const response = await http.get('/categories?limit=100', {
+    const response = await http.get(`/categories?limit=${MAX_PAGE_SIZE}`, {
       schema: categoryListResponseSchema,
     });
     cacheLife('hours');
