@@ -8,6 +8,25 @@ const replace = vi.fn();
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 
+// En la app, la transición sigue pendiente hasta que llega la página nueva. Con replace simulado no
+// llega nada, así que la prueba decide cuándo termina: startTransition la deja pendiente y
+// finishNavigation la cierra.
+const transition = vi.hoisted(() => ({ pending: false }));
+
+vi.mock('react', async (importOriginal) => {
+  const react = await importOriginal<typeof import('react')>();
+  return {
+    ...react,
+    useTransition: () => [
+      transition.pending,
+      (action: () => void) => {
+        transition.pending = true;
+        action();
+      },
+    ],
+  };
+});
+
 type Props = { search?: string; category?: string };
 
 function renderSearchField(props: Props = {}) {
@@ -26,12 +45,18 @@ function submit(result: { current: Field }) {
   return preventDefault;
 }
 
+function finishNavigation(rerender: (props: Props) => void, props: Props) {
+  transition.pending = false;
+  rerender(props);
+}
+
 function wait(ms = SEARCH_DEBOUNCE_MS) {
   act(() => vi.advanceTimersByTime(ms));
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
+  transition.pending = false;
 });
 
 afterEach(() => {
@@ -140,6 +165,57 @@ describe('useSearchField', () => {
     wait();
 
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('is pending while the navigation it asked for has not arrived', () => {
+    const { result, rerender } = renderSearchField();
+
+    expect(result.current.isPending).toBe(false);
+
+    type(result, 'pan');
+    submit(result);
+
+    expect(result.current.isPending).toBe(true);
+
+    finishNavigation(rerender, { search: 'pan' });
+
+    expect(result.current.isPending).toBe(false);
+  });
+
+  it('searches again when another navigation replaces the one it asked for', () => {
+    const { result, rerender } = renderSearchField();
+
+    type(result, 'pan');
+    submit(result);
+    // Un clic en la pestaña "Kiosco" le gana a la búsqueda: la URL llega sin q.
+    finishNavigation(rerender, { category: 'kiosco' });
+    submit(result);
+
+    expect(replace).toHaveBeenCalledTimes(2);
+    expect(replace).toHaveBeenLastCalledWith('/?q=pan&rubro=kiosco', { scroll: false });
+  });
+
+  it('searches again when the navigation it asked for after the pause is replaced', () => {
+    const { result, rerender } = renderSearchField();
+
+    type(result, 'pan');
+    wait();
+    finishNavigation(rerender, { category: 'kiosco' });
+    submit(result);
+
+    expect(replace).toHaveBeenCalledTimes(2);
+    expect(replace).toHaveBeenLastCalledWith('/?q=pan&rubro=kiosco', { scroll: false });
+  });
+
+  it('searches again when the navigation it asked for ends without changing the URL', () => {
+    const { result, rerender } = renderSearchField();
+
+    type(result, 'pan');
+    submit(result);
+    finishNavigation(rerender, {});
+    submit(result);
+
+    expect(replace).toHaveBeenCalledTimes(2);
   });
 
   it('cancels the wait when unmounted', () => {

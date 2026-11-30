@@ -23,6 +23,8 @@ export function useSearchField({ search, category }: { search?: string; category
   // Las búsquedas que el campo pidió y todavía no llegaron a la URL, en orden.
   const [requested, setRequested] = useState<Array<string | undefined>>([]);
   const [previousSearch, setPreviousSearch] = useState(search);
+  const [previousCategory, setPreviousCategory] = useState(category);
+  const [wasPending, setWasPending] = useState(isPending);
 
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Lo que leen la espera y "Buscar", siempre al día aunque cambien entre una tecla y la búsqueda.
@@ -40,6 +42,16 @@ export function useSearchField({ search, category }: { search?: string; category
       setRequested([]);
       setValue(search ?? '');
     }
+  }
+
+  // Lo pedido no sobrevive a la navegación. Si otra le ganó (un clic en un rubro mientras llegaba
+  // la búsqueda), la URL vuelve con la búsqueda de antes y la pedida queda sin llegar: guardarla
+  // haría creer que ya se busca lo del campo, y "Buscar" no haría nada. Al terminar la transición,
+  // o con un rubro nuevo desde afuera, manda la URL.
+  if (category !== previousCategory || isPending !== wasPending) {
+    setPreviousCategory(category);
+    setWasPending(isPending);
+    if ((category !== previousCategory || !isPending) && requested.length > 0) setRequested([]);
   }
 
   const current = requested.length > 0 ? requested[requested.length - 1] : search;
