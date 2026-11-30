@@ -26,15 +26,41 @@ describe('businessListQuerySchema', () => {
     expect(businessListQuerySchema.safeParse(query).success).toBe(false);
   });
 
-  it('acepta q (US-02) y category (US-03), y descarta los filtros que el repositorio todavía no aplica', () => {
+  it('acepta q (US-02), category (US-03) y openNow (US-04), y descarta los filtros que el listado todavía no aplica', () => {
     expect(
-      businessListQuerySchema.parse({ q: ' Café ', category: 'Panaderia', openNow: 'true' }),
+      businessListQuerySchema.parse({
+        q: ' Café ',
+        category: 'Panaderia',
+        openNow: 'true',
+        lat: '-27.4512',
+        lng: '-58.9867',
+      }),
     ).toEqual({
       page: 1,
       limit: 20,
       q: 'Café',
       category: 'panaderia',
+      openNow: true,
     });
+  });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+  ])('lee openNow=%s como %s', (openNow, expected) => {
+    expect(businessListQuerySchema.parse({ openNow })).toEqual({
+      page: 1,
+      limit: 20,
+      openNow: expected,
+    });
+  });
+
+  it.each(['1', 'si', 'abierto'])('rechaza un openNow que no es true ni false (%s)', (openNow) => {
+    expect(businessListQuerySchema.safeParse({ openNow }).success).toBe(false);
+  });
+
+  it('toma openNow vacío como ausente', () => {
+    expect(businessListQuerySchema.parse({ openNow: '' })).toEqual({ page: 1, limit: 20 });
   });
 
   it.each([{ q: '' }, { q: '   ' }])('toma q %o como ausente', (query) => {

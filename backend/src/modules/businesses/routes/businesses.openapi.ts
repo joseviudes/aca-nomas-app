@@ -23,8 +23,11 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         'existe da una lista vacía, no un error. q (US-02) es el texto a buscar, hasta 100 ' +
         'caracteres: busca en el nombre y en la descripción, sin distinguir mayúsculas ni tildes ' +
         '("cafe" encuentra "Café"). Un q vacío cuenta como ausente, y se combina con category: ' +
-        'devuelve los negocios que cumplen los dos. total y la paginación cuentan solo los ' +
-        'negocios encontrados, y si no hay ninguno, data viene vacía.',
+        'devuelve los negocios que cumplen los dos. openNow (US-04) es true o false: con true ' +
+        'devuelve solo los negocios con status.state open en el momento de la consulta; un negocio ' +
+        'pausado o con "hoy no abro" nunca figura abierto (RN-01). Con false, o sin openNow, no ' +
+        'filtra: no devuelve "solo los cerrados". Se combina con q y category. total y la ' +
+        'paginación cuentan solo los negocios encontrados, y si no hay ninguno, data viene vacía.',
       requestParams: { query: businessListQuerySchema },
       responses: {
         '200': {
