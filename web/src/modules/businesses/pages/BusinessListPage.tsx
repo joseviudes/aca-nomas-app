@@ -21,7 +21,7 @@ export async function BusinessListPage({
   let result;
 
   try {
-    result = await listBusinesses({ page, category });
+    result = await listBusinesses({ page, category, search });
   } catch (error) {
     // Un ApiError es un caso previsto (sin conexión, respuesta inválida). Lo demás es un error
     // de programación y tiene que llegar al manejador de errores de Next.
