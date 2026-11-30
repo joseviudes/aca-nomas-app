@@ -35,8 +35,10 @@ export interface BusinessDetailEntry {
   timezone: string;
 }
 
-// Qué página del listado pedir y con qué filtros. Cada filtro nuevo (US-04, US-06) se suma acá.
-export interface BusinessListCriteria extends PaginationQuery {
+// Los filtros que el repositorio resuelve en la base. El estado "abierto ahora" no está acá: no se
+// guarda (D-22), así que lo calcula el servicio con isOpenNow (D-59). Cada filtro de la base que se
+// sume (US-06) va acá y lo comparten findPage y findAll.
+export interface BusinessListFilters {
   // US-02: texto a buscar en el nombre y en la descripción, ya sin espacios en los bordes. Ignora
   // mayúsculas y tildes ("cafe" encuentra "Café"). Sin él, no se filtra por texto. Se combina con
   // category: el negocio tiene que cumplir los dos.
@@ -46,10 +48,16 @@ export interface BusinessListCriteria extends PaginationQuery {
   category?: string | undefined;
 }
 
+// Qué página del listado pedir y con qué filtros.
+export interface BusinessListCriteria extends PaginationQuery, BusinessListFilters {}
+
 export interface BusinessRepository {
   // Ordenados por nombre. Una página fuera de rango devuelve items vacío, no un error.
   // El total cuenta solo los negocios que cumplen los filtros.
   findPage(criteria: BusinessListCriteria): Promise<BusinessListPage>;
+  // US-04: todos los negocios que cumplen los filtros, sin paginar y en el mismo orden que findPage.
+  // Lo usa el servicio cuando tiene que mirar el estado de cada negocio antes de paginar (D-59).
+  findAll(filters: BusinessListFilters): Promise<BusinessListEntry[]>;
   // null si ningún negocio tiene ese slug.
   findBySlug(slug: string): Promise<BusinessDetailEntry | null>;
 }

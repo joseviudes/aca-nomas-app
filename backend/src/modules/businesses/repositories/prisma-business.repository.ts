@@ -4,6 +4,8 @@ import { toOffset } from '../../../shared/pagination/pagination.js';
 import type {
   BusinessDetailEntry,
   BusinessListCriteria,
+  BusinessListEntry,
+  BusinessListFilters,
   BusinessListPage,
   BusinessRepository,
 } from '../../../shared/ports/business.repository.js';
@@ -28,6 +30,23 @@ interface OpeningHoursRow {
   openingHours: { dayOfWeek: number; opensAt: Date; closesAt: Date }[];
 }
 
+// Lo que lee el listado de cada negocio. Lo comparten findPage y findAll.
+const LIST_SELECT = {
+  slug: true,
+  name: true,
+  photoKey: true,
+  category: { select: { slug: true, name: true } },
+  ...OPENING_HOURS_SELECT,
+} as const;
+
+// RF-05: sin ubicación del visitante, el orden es por nombre. El slug es único y desempata dos
+// negocios con el mismo nombre, así ninguno se repite ni se pierde entre páginas. "Abiertos
+// primero" se suma con US-05.
+const LIST_ORDER_BY = [
+  { name: 'asc' },
+  { slug: 'asc' },
+] as const satisfies Prisma.BusinessOrderByWithRelationInput[];
+
 function toOpeningHours(row: OpeningHoursRow): OpeningHours {
   return {
     isPaused: row.isPaused,
@@ -38,6 +57,25 @@ function toOpeningHours(row: OpeningHoursRow): OpeningHours {
       opensAt: toTime(shift.opensAt),
       closesAt: toTime(shift.closesAt),
     })),
+  };
+}
+
+interface ListRow extends OpeningHoursRow {
+  slug: string;
+  name: string;
+  photoKey: string | null;
+  category: { slug: string; name: string };
+  locality: { timezone: string };
+}
+
+function toListEntry(row: ListRow): BusinessListEntry {
+  return {
+    slug: row.slug,
+    name: row.name,
+    photoKey: row.photoKey,
+    category: row.category,
+    timezone: row.locality.timezone,
+    openingHours: toOpeningHours(row),
   };
 }
 
@@ -56,47 +94,44 @@ export class PrismaBusinessRepository implements BusinessRepository {
     return rows.map((row) => row.id);
   }
 
-  async findPage(criteria: BusinessListCriteria): Promise<BusinessListPage> {
-    // Cada filtro suma una condición y el negocio tiene que cumplirlas todas. El mismo where sirve
-    // para la página y para el total, así el total cuenta lo que se filtró.
+  // Cada filtro suma una condición y el negocio tiene que cumplirlas todas. El mismo where sirve
+  // para la página y para el total, así el total cuenta lo que se filtró.
+  private async toWhere(filters: BusinessListFilters): Promise<Prisma.BusinessWhereInput> {
     const conditions: Prisma.BusinessWhereInput[] = [];
-    if (criteria.category) conditions.push({ category: { slug: criteria.category } });
-    if (criteria.q !== undefined) {
-      conditions.push({ id: { in: await this.findIdsMatching(criteria.q) } });
+    if (filters.category) conditions.push({ category: { slug: filters.category } });
+    if (filters.q !== undefined) {
+      conditions.push({ id: { in: await this.findIdsMatching(filters.q) } });
     }
-    const where: Prisma.BusinessWhereInput = { AND: conditions };
+    return { AND: conditions };
+  }
+
+  async findPage(criteria: BusinessListCriteria): Promise<BusinessListPage> {
+    const where = await this.toWhere(criteria);
 
     // En una transacción, para que el total y la página se lean de la misma foto de la base.
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.business.findMany({
         where,
-        select: {
-          slug: true,
-          name: true,
-          photoKey: true,
-          category: { select: { slug: true, name: true } },
-          ...OPENING_HOURS_SELECT,
-        },
-        // RF-05: sin ubicación del visitante, el orden es por nombre. El slug es único y desempata
-        // dos negocios con el mismo nombre, así ninguno se repite ni se pierde entre páginas.
-        // "Abiertos primero" se suma con US-05.
-        orderBy: [{ name: 'asc' }, { slug: 'asc' }],
+        select: LIST_SELECT,
+        orderBy: LIST_ORDER_BY,
         skip: toOffset(criteria),
         take: criteria.limit,
       }),
       this.prisma.business.count({ where }),
     ]);
 
-    const items = rows.map((row) => ({
-      slug: row.slug,
-      name: row.name,
-      photoKey: row.photoKey,
-      category: row.category,
-      timezone: row.locality.timezone,
-      openingHours: toOpeningHours(row),
-    }));
+    return { items: rows.map(toListEntry), total };
+  }
 
-    return { items, total };
+  // US-04: sin paginar, porque el servicio tiene que calcular el estado de cada negocio antes de
+  // elegir la página (D-59). Alcanza para los negocios de una localidad (D-22).
+  async findAll(filters: BusinessListFilters): Promise<BusinessListEntry[]> {
+    const rows = await this.prisma.business.findMany({
+      where: await this.toWhere(filters),
+      select: LIST_SELECT,
+      orderBy: LIST_ORDER_BY,
+    });
+    return rows.map(toListEntry);
   }
 
   async findBySlug(slug: string): Promise<BusinessDetailEntry | null> {
