@@ -16,6 +16,7 @@ Qué hacer con la base de datos, el backend y el frontend después de levantar e
 | 0.8 | 07/11/2026 | Tobias | Una migración no se edita desde que está en `develop` (D-39) |
 | 0.9 | 07/11/2026 | Tobias | Agrega cuándo instalar dependencias después de un `pull`. `postcss.config.mjs` reinicia la web en Docker (D-38) |
 | 0.10 | 07/11/2026 | Tobias | `http://localhost:3000` redirige a Swagger en desarrollo. Agrega el problema de `localhost:3001` que muestra otra app |
+| 0.11 | 30/11/2026 | Tobias | Agrega cómo correr las pruebas de punta a punta de la web (D-56) |
 
 ## Índice
 
@@ -24,6 +25,7 @@ Qué hacer con la base de datos, el backend y el frontend después de levantar e
 - [Apagar y prender la base](#apagar-y-prender-la-base)
 - [Cuándo correr las migraciones y el seed](#cuándo-correr-las-migraciones-y-el-seed)
 - [Ver los datos](#ver-los-datos)
+- [Pruebas de punta a punta de la web](#pruebas-de-punta-a-punta-de-la-web)
 - [Problemas comunes](#problemas-comunes)
 
 ## Cómo está armado el entorno
@@ -160,6 +162,28 @@ npx prisma studio
 ```
 
 También se puede usar un cliente como DBeaver o pgAdmin. Los datos de conexión están en `DATABASE_URL`, en `backend/.env.example`.
+
+## Pruebas de punta a punta de la web
+
+Abren la web en Chromium y la usan como un vecino: buscan, filtran y abren una ficha (D-56). Usan los negocios del seed, así que necesitan prendidas la base (con migraciones y seed), la API y la web.
+
+1. La primera vez, instalar el navegador. Queda en tu máquina, fuera del repo:
+
+   ```
+   cd web
+   npx playwright install chromium
+   ```
+
+2. Prender la base, la API y la web, con Docker o con `npm run dev` en `backend/` y en `web/`.
+3. En `web/`, correr las pruebas:
+
+   ```
+   npm run test:e2e
+   ```
+
+Corren desde tu máquina, no dentro del contenedor de la web. Apuntan a `http://localhost:3001`; para probar otra dirección, definir `E2E_BASE_URL`. El reporte queda en `web/playwright-report/` (`npx playwright show-report` lo abre) y las capturas de las pantallas a 390 px y a 1440 px, en `web/test-results/screenshots/`: sirven para el PR.
+
+La primera corrida tarda más: `next dev` compila cada ruta la primera vez que se abre.
 
 ## Problemas comunes
 

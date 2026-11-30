@@ -133,7 +133,7 @@ Se corren dentro de `backend/`.
 | `npm run db:seed` | Borra los datos y vuelve a cargar los ficticios |
 | `npm run db:generate` | Regenera el cliente de Prisma |
 
-Cada PR corre en GitHub Actions `lint`, `format:check`, `typecheck`, `test` y `build` del backend, y los mismos pasos para la web y el panel.
+Cada PR corre en GitHub Actions `lint`, `format:check`, `typecheck`, `test` y `build` del backend, y los mismos pasos para la web y el panel. Además, corre las pruebas de punta a punta de la web con la base, la API y la web prendidas (D-56). Cómo correrlas en tu máquina: [Entorno local](docs/entorno-local.md#pruebas-de-punta-a-punta-de-la-web).
 
 ## Web pública
 
