@@ -16,6 +16,7 @@ Qué muestra cada pantalla de la web pública en el mockup, con el detalle del l
 | 0.8 | 30/11/2026 | Tobias | Sección 1: qué arma US-02 en el buscador del listado y en qué se aparta del mockup |
 | 0.9 | 30/11/2026 | Tobias | Sección 1: cuándo se ve la carga al buscar y qué pasa sin JavaScript (D-54) |
 | 0.10 | 30/11/2026 | Tobias | Sección 1: `?rubro=` ya no dice que D-44 está pendiente, porque se aceptó |
+| 0.11 | 30/11/2026 | Tobias | Sección 1: sin JavaScript se muestra el aviso de D-54, que se aceptó |
 
 ## Índice
 
@@ -144,7 +145,7 @@ El texto va en la URL como `?q=` (`/?q=pan&rubro=panaderia&pagina=2`), así una 
 
 Al buscar desde la primera página, la lista anterior sigue a la vista mientras llega la nueva, sin el esqueleto de carga: el botón "Buscar" se atenúa y el lector de pantalla anuncia "Buscando…". Desde otra página, buscar vuelve a la primera y se ve la carga, igual que al cambiar de página o de rubro. Si se entra directo con `?q=` en la URL, también se ve la carga de siempre.
 
-Sin JavaScript, el listado no se muestra y el campo no conserva el texto ni el rubro de la URL. No es de US-02: le pasa a toda la página desde US-01 y US-03, y está registrado como pendiente en D-54.
+Sin JavaScript, el listado no se muestra y el campo no conserva el texto ni el rubro de la URL. No es de US-02: le pasa a toda la página desde US-01 y US-03, y D-54 lo resuelve: la web necesita JavaScript y, sin él, muestra arriba de todo el aviso "Para ver los negocios, activá JavaScript en tu navegador."
 
 Diferencias con el mockup:
 

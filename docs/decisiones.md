@@ -39,6 +39,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.31 | 30/11/2026 | Tobias | La nota de D-44 suma `?q=`, el parámetro de la búsqueda de US-02, y cómo se trata un `q` vacío o demasiado largo |
 | 0.32 | 30/11/2026 | Tobias | Acepta D-44 (opción A: parámetros de la URL en español, con `?q=` como excepción para la búsqueda). Agrega y acepta D-53: pruebas de hooks y componentes en la web con jsdom y Testing Library, de US-02 |
 | 0.33 | 30/11/2026 | Tobias | Agrega D-54 como pendiente: qué pasa con el listado de la web cuando el navegador no corre JavaScript, de la revisión de US-02 |
+| 0.34 | 30/11/2026 | Tobias | Acepta D-54 (opción A: la web necesita JavaScript y lo avisa con `<noscript>`) |
 
 ## Índice
 
@@ -97,7 +98,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-51 | Búsqueda de texto sin mayúsculas ni tildes con `unaccent` | Aceptada |
 | D-52 | Contraseña de 8 a 72 caracteres y costo de bcrypt | Aceptada |
 | D-53 | Pruebas de hooks y componentes en la web con jsdom y Testing Library | Aceptada |
-| D-54 | Listado de la web sin JavaScript | Pendiente |
+| D-54 | Listado de la web sin JavaScript | Aceptada |
 
 ---
 
@@ -622,12 +623,12 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** el panel todavía no lo suma. Cuando lo haga, usa la misma configuración. Surgió en US-02.
 
 ## D-54 Listado de la web sin JavaScript
-- **Decisión:** pendiente. Falta definir qué tiene que pasar en el inicio de la web cuando el navegador no corre JavaScript. Hoy:
-  - La página llega con la parte estática y los fallbacks de cada `<Suspense>` (el esqueleto del listado y el campo de búsqueda vacío). El contenido de verdad llega después en la misma respuesta, pero lo pone en su lugar un script de React. Sin JavaScript, ese reemplazo no ocurre.
-  - Por eso el listado no se muestra y el campo de búsqueda no conserva el texto ni el rubro de la URL: al enviarlo, la búsqueda se hace en todos los rubros.
-  - Le pasa a toda la página, no solo a US-02: el listado (US-01) y el rubro elegido en el filtro (US-03) ya tenían el mismo problema. La ficha (`/negocios/[slug]`) también lee `params` dentro de un `<Suspense>` (D-45).
-  - Las opciones son:
-    - **A. Aceptar que la web necesita JavaScript.** Se suma un aviso con `<noscript>` que explique por qué no se ve el listado. No cambia nada más.
-    - **B. Armar el inicio sin `<Suspense>` para lo que depende de la URL.** La página entera espera los datos y llega completa, también sin JavaScript. Se pierde la parte estática (los rubros, que hoy llegan antes) y va contra el motivo de D-45 y D-50.
-- **Motivo:** la web tiene `cacheComponents: true` (D-45). Con esa configuración, lo que lee `searchParams` o `params` tiene que ir dentro de un `<Suspense>`, y Next manda ese contenido por streaming (en partes, dentro de la misma respuesta). El streaming necesita JavaScript para ubicar cada parte en su lugar.
-- **Nota:** surgió al revisar US-02. Los formularios del listado (el buscador y el desplegable de rubros) ya mandan sus datos con un GET a `/`, así que cualquiera de las dos opciones los aprovecha.
+- **Decisión:** opción A. La web pública necesita JavaScript. Cuando el navegador no lo corre, `app/layout.tsx` muestra un aviso con `<noscript>` arriba de todo: "Para ver los negocios, activá JavaScript en tu navegador." No cambia nada más.
+- **Motivo:**
+  - La web tiene `cacheComponents: true` (D-45). Con esa configuración, lo que lee `searchParams` o `params` tiene que ir dentro de un `<Suspense>`, y Next manda ese contenido por streaming (en partes, dentro de la misma respuesta). El streaming necesita JavaScript para ubicar cada parte en su lugar: sin JavaScript, la página queda con los fallbacks (el esqueleto del listado y el campo de búsqueda vacío).
+  - Es como funciona cualquier web hecha con React y streaming. Lo que tiene que andar sin JavaScript sí anda: la vista previa al compartir por WhatsApp sale de la metadata (D-27, D-47), que llega en el HTML, y los buscadores como Google corren JavaScript al indexar.
+  - El aviso evita que el vecino vea una página que carga para siempre sin saber por qué.
+- **Descartado:** B, armar el inicio sin `<Suspense>` para lo que depende de la URL, para que la página llegue completa también sin JavaScript. La página entera esperaría los datos, se perdería la parte estática (los rubros, que hoy llegan antes) y va contra el motivo de D-45 y D-50, para un caso que casi nadie tiene.
+- **Nota:**
+  - Surgió al revisar US-02 como pendiente (versión 0.33). Le pasa a toda la página, no solo a US-02: el listado (US-01), el rubro elegido en el filtro (US-03) y la ficha (`/negocios/[slug]`, que lee `params` dentro de un `<Suspense>`) tenían el mismo comportamiento.
+  - Los formularios del listado (el buscador y el desplegable de rubros) siguen mandando sus datos con un GET a `/`, así la URL es válida aunque falle el JavaScript de la página.
