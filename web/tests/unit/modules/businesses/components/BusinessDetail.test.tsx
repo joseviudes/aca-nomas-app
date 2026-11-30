@@ -1,0 +1,35 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { businessDetailFixture } from '@/modules/businesses/api/businesses.fixtures';
+import { BusinessDetail } from '@/modules/businesses/components/BusinessDetail';
+
+afterEach(() => {
+  cleanup();
+});
+
+const baseBusiness = businessDetailFixture('panaderia-la-espiga')!;
+const NOW = new Date('2026-11-17T13:00:00.000Z');
+
+describe('BusinessDetail', () => {
+  it('shows the placeholder when photoUrl is null', () => {
+    const { container } = render(
+      <BusinessDetail business={{ ...baseBusiness, photoUrl: null }} now={NOW} />,
+    );
+
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('Sin foto')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: baseBusiness.name })).toBeTruthy();
+  });
+
+  it('shows the business photo when photoUrl is set', () => {
+    const photoUrl = 'https://cdn.example.com/businesses/panaderia-la-espiga.jpg';
+    render(<BusinessDetail business={{ ...baseBusiness, photoUrl }} now={NOW} />);
+
+    const img = screen.getByRole<HTMLImageElement>('img', {
+      name: `Foto de ${baseBusiness.name}`,
+    });
+    expect(img.getAttribute('src')).toBe(photoUrl);
+    expect(screen.queryByText('Sin foto')).toBeNull();
+  });
+});

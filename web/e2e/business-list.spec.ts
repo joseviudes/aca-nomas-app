@@ -9,7 +9,7 @@ import {
   searchBox,
 } from './helpers';
 
-// Listado de la web (US-01), búsqueda por texto (US-02) y filtro por rubro (US-03).
+// Listado de la web (US-01), búsqueda por texto (US-02), filtro por rubro (US-03) y foto (US-11).
 test.describe('listado', () => {
   test('el inicio muestra el listado de negocios', async ({ page }) => {
     await page.goto('/');
@@ -17,6 +17,9 @@ test.describe('listado', () => {
     await expect(page.getByRole('heading', { level: 2, name: /^\d+ negocios?$/ })).toBeVisible();
     await expect(businessCard(page, CAFE.name)).toBeVisible();
     await expect(businessCard(page, BAKERY.name)).toBeVisible();
+    // Los negocios del seed no tienen foto: en escritorio muestran el marcador "Sin foto".
+    await expect(page.getByText('Sin foto').first()).toBeVisible();
+    await expectNoHorizontalScroll(page);
   });
 
   test('escribir en el buscador filtra el listado y pasa la búsqueda a la URL', async ({
