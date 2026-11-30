@@ -11,7 +11,7 @@ test.describe('ficha', () => {
     await expect(page.getByRole('heading', { level: 1, name: CAFE.name })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Horario' })).toBeVisible();
     // Los negocios del seed no tienen foto: la ficha muestra el marcador "Sin foto".
-    await expect(page.getByText('Sin foto')).toBeVisible();
+    await expect(page.getByRole('article').getByText('Sin foto')).toBeVisible();
     await expectNoHorizontalScroll(page);
   });
 
