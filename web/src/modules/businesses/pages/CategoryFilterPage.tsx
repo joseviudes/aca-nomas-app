@@ -6,11 +6,15 @@ import { CategoryTabs } from '../components/CategoryTabs';
 import { activeCategory } from '../domain/active-category';
 import type { Category } from '../schemas/category-list.schema';
 
+// Lo que la ruta lee de la URL: el rubro (?rubro=) y el texto buscado (?q=), ya validados.
+type ListFilters = { category?: string; search?: string };
+
 // Filtro por rubro del inicio (US-03): desplegable en el celular y pestañas desde sm.
 // Los rubros salen de la caché (listCategories) y no dependen de la URL, así que el filtro entra en
-// la parte estática de la página. Lo único que depende de la URL es cuál está elegido: llega como
-// promesa y se resuelve dentro de un <Suspense> propio, el único hueco dinámico del filtro.
-export async function CategoryFilterPage({ category }: { category: Promise<string | undefined> }) {
+// la parte estática de la página. Lo único que depende de la URL es cuál está elegido y el texto
+// buscado, que las pestañas y el desplegable conservan: llegan como promesa y se resuelven dentro de
+// un <Suspense> propio, el único hueco dinámico del filtro.
+export async function CategoryFilterPage({ filters }: { filters: Promise<ListFilters> }) {
   let categories;
 
   try {
@@ -31,21 +35,27 @@ export async function CategoryFilterPage({ category }: { category: Promise<strin
   return (
     // Mientras se lee la URL, el filtro ya se ve con todos los rubros y ninguno marcado.
     <Suspense fallback={<CategoryFilter categories={categories} active={null} />}>
-      <CategoryFilterWithActive categories={categories} category={category} />
+      <CategoryFilterWithActive categories={categories} filters={filters} />
     </Suspense>
   );
 }
 
 async function CategoryFilterWithActive({
   categories,
-  category,
+  filters,
 }: {
   categories: Category[];
-  category: Promise<string | undefined>;
+  filters: Promise<ListFilters>;
 }) {
+  const { category, search } = await filters;
+
   // Se calcula una vez para las dos vistas, así nunca marcan rubros distintos.
   return (
-    <CategoryFilter categories={categories} active={activeCategory(categories, await category)} />
+    <CategoryFilter
+      categories={categories}
+      active={activeCategory(categories, category)}
+      search={search}
+    />
   );
 }
 
@@ -53,14 +63,16 @@ async function CategoryFilterWithActive({
 function CategoryFilter({
   categories,
   active,
+  search,
 }: {
   categories: Category[];
   active: string | undefined | null;
+  search?: string;
 }) {
   return (
     <>
-      <CategorySelect categories={categories} category={active ?? undefined} />
-      <CategoryTabs categories={categories} category={active} />
+      <CategorySelect categories={categories} category={active ?? undefined} search={search} />
+      <CategoryTabs categories={categories} category={active} search={search} />
     </>
   );
 }

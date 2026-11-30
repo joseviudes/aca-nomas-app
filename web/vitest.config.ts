@@ -10,8 +10,9 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup.ts'],
-    // Por ahora solo se prueba lógica sin pantalla (http-client, env). Cuando haya componentes,
-    // se suma un entorno de navegador (jsdom) para esas pruebas.
+    // La mayoría de las pruebas son de lógica sin pantalla (api, domain, schemas) y corren en Node,
+    // que es más rápido. Las de hooks y componentes piden un navegador simulado con
+    // `// @vitest-environment jsdom` en la primera línea del archivo (D-53).
     environment: 'node',
   },
 });

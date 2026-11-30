@@ -43,3 +43,33 @@ export type BusinessListResponse = z.infer<typeof businessListResponseSchema>;
 export const listPageParamSchema = z
   .preprocess((value) => (Array.isArray(value) ? value[0] : value), z.coerce.number().int().min(1))
   .catch(1);
+
+// Copia del tope del texto de búsqueda de la API (MAX_SEARCH_LENGTH en
+// backend/src/modules/businesses/schemas/business.schema.ts). Si cambia allá, se cambia acá.
+export const MAX_SEARCH_LENGTH = 100;
+
+// Caracteres de control (el byte 0, saltos de línea, tabulaciones). Nadie los escribe en una
+// búsqueda, y la API responde con un 500 si q trae el byte 0: PostgreSQL no lo acepta en un texto.
+export const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
+
+// El parámetro ?q= de la URL (US-02, D-44). Se recorta como hace la API, y uno vacío cuenta como
+// sin búsqueda. Uno de más de MAX_SEARCH_LENGTH caracteres, con caracteres de control o que no es
+// texto se ignora: es un enlace que alguien escribió o copió mal, y así la API nunca recibe un q
+// que respondería con un 400 o un 500. No se pasa a minúsculas ni se le sacan las tildes: eso lo
+// hace la API (D-55), y el campo muestra el texto como lo escribió el vecino.
+// Si llega repetido (?q=a&q=b), Next lo entrega como lista y vale el primero.
+export const listSearchParamSchema = z
+  .preprocess(
+    (value) => {
+      const first = Array.isArray(value) ? value[0] : value;
+      if (typeof first !== 'string') return first;
+      const trimmed = first.trim();
+      return trimmed === '' ? undefined : trimmed;
+    },
+    z
+      .string()
+      .max(MAX_SEARCH_LENGTH)
+      .refine((text) => !CONTROL_CHARACTERS.test(text))
+      .optional(),
+  )
+  .catch(undefined);

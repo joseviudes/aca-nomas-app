@@ -56,6 +56,14 @@ const BUSINESSES: Array<[slug: string, name: string, category: CategorySlug, pau
   ['cafe-de-la-estacion', 'Café de la Estación', 'cafeteria'],
 ];
 
+// Descripción de algunos negocios, para imitar que la API también busca en ella (US-02, D-55).
+// El ítem del listado no la trae: queda solo acá adentro.
+const DESCRIPTIONS: Partial<Record<string, string>> = {
+  'panaderia-el-horno': 'Pan casero, facturas y tortas por encargo.',
+  'kiosco-24': 'Golosinas, bebidas y cargas de celular a toda hora.',
+  'rotiseria-sabores': 'Empanadas, pollo al spiedo y minutas para llevar.',
+};
+
 const businessListItemsFixture: BusinessListItem[] = BUSINESSES.map(
   ([slug, name, category, paused]) => ({
     slug,
@@ -66,20 +74,39 @@ const businessListItemsFixture: BusinessListItem[] = BUSINESSES.map(
   }),
 );
 
-// Igual que la API: una página fuera de rango o un rubro que no existe devuelven data vacía, no un
-// error. Con rubro, total cuenta solo los negocios de ese rubro.
+// Como unaccent de PostgreSQL (D-55): sin mayúsculas ni tildes, y la ñ pasa a n.
+function normalizeText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
+// Igual que la API: el texto escrito tal cual, en cualquier parte del nombre o de la descripción.
+function matchesSearch({ slug, name }: BusinessListItem, search: string): boolean {
+  const text = normalizeText(search);
+  return [name, DESCRIPTIONS[slug] ?? ''].some((field) => normalizeText(field).includes(text));
+}
+
+// Igual que la API: una página fuera de rango, un rubro que no existe o una búsqueda sin
+// coincidencias devuelven data vacía, no un error. Con rubro o búsqueda, total cuenta solo los
+// negocios que cumplen los dos.
 export function businessListFixture({
   page,
   limit,
   category,
+  search,
 }: {
   page: number;
   limit: number;
   category?: string;
+  search?: string;
 }): BusinessListResponse {
-  const items = category
-    ? businessListItemsFixture.filter((business) => business.category.slug === category)
-    : businessListItemsFixture;
+  const items = businessListItemsFixture.filter(
+    (business) =>
+      (!category || business.category.slug === category) &&
+      (!search || matchesSearch(business, search)),
+  );
   const start = (page - 1) * limit;
   return {
     data: items.slice(start, start + limit),

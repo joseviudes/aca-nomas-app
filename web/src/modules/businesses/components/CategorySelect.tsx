@@ -11,9 +11,12 @@ import type { Category } from '../schemas/category-list.schema';
 export function CategorySelect({
   categories,
   category,
+  search,
 }: {
   categories: Category[];
   category?: string;
+  // El texto buscado: cambiar de rubro lo mantiene.
+  search?: string;
 }) {
   const router = useRouter();
   const id = useId();
@@ -24,8 +27,9 @@ export function CategorySelect({
     const value = event.target.value;
     startTransition(() => {
       setSelected(value);
-      // "Todo" es el valor vacío: vuelve a "/". Cambiar de rubro vuelve a la primera página.
-      router.push(listHref({ category: value || undefined }));
+      // "Todo" es el valor vacío: vuelve a "/" (o solo a la búsqueda). Cambiar de rubro vuelve a la
+      // primera página.
+      router.push(listHref({ category: value || undefined, search }));
     });
   }
 
@@ -34,6 +38,8 @@ export function CategorySelect({
     // Con JavaScript el botón no aparece: el cambio ya navega y sería un segundo paso que no hace
     // nada. "Todo" llega como ?rubro= vacío, que la ruta trata como sin rubro.
     <form method="get" action="/" className="flex flex-col gap-1.5 sm:hidden">
+      {/* Sin JavaScript, así el formulario también conserva la búsqueda. */}
+      {search && <input type="hidden" name="q" value={search} />}
       <label htmlFor={id} className="text-sm font-bold">
         Rubro
       </label>

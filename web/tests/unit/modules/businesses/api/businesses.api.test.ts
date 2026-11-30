@@ -92,6 +92,49 @@ describe('listBusinesses', () => {
     });
   });
 
+  it('sends the search text encoded', async () => {
+    const fetchMock = mockFetch(json(businessListFixture({ page: 1, limit: 20, search: 'café' })));
+
+    await listBusinesses({ search: 'café' });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/businesses?page=1&q=caf%C3%A9`,
+      expect.objectContaining({ method: 'GET', cache: 'no-store' }),
+    );
+  });
+
+  it('sends the search text with the category', async () => {
+    const fetchMock = mockFetch(
+      json(businessListFixture({ page: 1, limit: 20, category: 'kiosco', search: 'café' })),
+    );
+
+    await listBusinesses({ category: 'kiosco', search: 'café' });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/businesses?page=1&category=kiosco&q=caf%C3%A9`,
+      expect.anything(),
+    );
+  });
+
+  it('does not send q when there is no search', async () => {
+    const fetchMock = mockFetch(json(businessListFixture({ page: 1, limit: 20 })));
+
+    await listBusinesses({ page: 1, search: undefined });
+
+    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/businesses?page=1`, expect.anything());
+  });
+
+  it('returns a validated empty list when nothing matches the search', async () => {
+    mockFetch(json(businessListFixture({ page: 1, limit: 20, search: 'zzzz' })));
+
+    await expect(listBusinesses({ search: 'zzzz' })).resolves.toEqual({
+      data: [],
+      page: 1,
+      limit: 20,
+      total: 0,
+    });
+  });
+
   it('returns the validated page', async () => {
     const body = businessListFixture({ page: 1, limit: 20 });
     mockFetch(json(body));

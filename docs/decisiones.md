@@ -36,6 +36,11 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.28 | 23/11/2026 | Tobias | Agrega y acepta D-50: caché de los datos fijos de la API en la web, de US-03. La nota de D-44 suma `?rubro=` y cómo se trata un parámetro inválido |
 | 0.29 | 23/11/2026 | Josi | Agrega y acepta D-51: una zona horaria inválida en la base responde 500 y se registra, de la duda de la PR #19 |
 | 0.30 | 30/11/2026 | Tobias | Agrega y acepta D-52: contraseña de 8 a 72 caracteres y costo de bcrypt, de US-12 |
+| 0.31 | 30/11/2026 | Tobias | La nota de D-44 suma `?q=`, el parámetro de la búsqueda de US-02, y cómo se trata un `q` vacío o demasiado largo |
+| 0.32 | 30/11/2026 | Tobias | Acepta D-44 (opción A: parámetros de la URL en español, con `?q=` como excepción para la búsqueda). Agrega y acepta D-53: pruebas de hooks y componentes en la web con jsdom y Testing Library, de US-02 |
+| 0.33 | 30/11/2026 | Tobias | Agrega D-54 como pendiente: qué pasa con el listado de la web cuando el navegador no corre JavaScript, de la revisión de US-02 |
+| 0.34 | 30/11/2026 | Tobias | Acepta D-54 (opción A: la web necesita JavaScript y lo avisa con `<noscript>`) |
+| 0.35 | 30/11/2026 | José | Agrega y acepta D-55: la búsqueda de texto ignora mayúsculas y tildes con la extensión `unaccent` de PostgreSQL, de US-02 |
 
 ## Índice
 
@@ -84,7 +89,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-41 | Luxon como librería de fechas | Aceptada |
 | D-42 | Errores comunes en Swagger | Pendiente |
 | D-43 | Mensajes de validación de Zod en español | Aceptada |
-| D-44 | Parámetros de la URL de la web en español | Pendiente |
+| D-44 | Parámetros de la URL de la web en español | Aceptada |
 | D-45 | `pages/` con componentes de servidor en los módulos de la web | Aceptada |
 | D-46 | Código HTTP de la página 404 de la ficha | Aceptada |
 | D-47 | Carpeta `metadata/` en los módulos de la web | Aceptada |
@@ -93,6 +98,9 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-50 | Caché de datos fijos de la API en la web | Aceptada |
 | D-51 | Zona horaria inválida en una localidad | Aceptada |
 | D-52 | Contraseña de 8 a 72 caracteres y costo de bcrypt | Aceptada |
+| D-53 | Pruebas de hooks y componentes en la web con jsdom y Testing Library | Aceptada |
+| D-54 | Listado de la web sin JavaScript | Aceptada |
+| D-55 | Búsqueda de texto sin mayúsculas ni tildes con `unaccent` | Aceptada |
 
 ---
 
@@ -496,14 +504,13 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** algunos mensajes del idioma de Zod suenan forzados (`Inválido dirección de correo electrónico`). Por eso quedan permitidos los mensajes propios.
 
 ## D-44 Parámetros de la URL de la web en español
-- **Decisión:** pendiente. Falta definir en qué idioma van los parámetros de la URL de la web pública (lo que va después del `?`). D-29 cubre las rutas, pero no los parámetros. Las opciones son:
-  - **A. En español.** `/?pagina=2`, `/?q=pan&rubro=panaderia`. La web los traduce a los nombres de la API (`page`, `category`) al pedir los datos.
-  - **B. En inglés, iguales a la API.** `/?page=2&category=panaderia`. No hay traducción, pero la URL que ve el vecino mezcla idiomas.
-- **Motivo:** el vecino ve y comparte esas URLs, igual que las rutas (D-29). La regla afecta a los filtros de US-02 a US-06 (`q`, rubro, abierto ahora, distancia), así que conviene fijarla antes de que cada historia elija la suya.
-- **Nota:** mientras no se decida, rige la opción A. El listado de US-01 ya usa `?pagina=`.
-  - El filtro de US-03 también usa la opción A: `?rubro=`, como `?pagina=`.
-  - Regla aplicada en US-01 y US-03: un parámetro de la URL mal formado o que no existe se ignora, sin mostrar un error. Un rubro inválido se muestra como "Todo", igual que una `?pagina=` inválida vuelve a la 1. Un rubro bien formado que no existe (`?rubro=heladeria`) muestra el estado vacío del listado con "Ver todos".
-  - Conviene decidir D-44 antes de US-02, US-04 y US-06, que suman parámetros.
+- **Decisión:** opción A. Los parámetros de la URL de la web pública (lo que va después del `?`) van en español: `/?pagina=2`, `/?rubro=panaderia`. La web los traduce a los nombres de la API (`page`, `category`) al pedir los datos. La única excepción es la búsqueda, que usa `?q=` (`/?q=pan&rubro=panaderia`), con el mismo nombre que en la API.
+- **Motivo:** el vecino ve y comparte esas URLs, igual que las rutas (D-29), y D-29 cubre las rutas, pero no los parámetros. `q` es la convención de búsqueda de casi todos los sitios (Google, YouTube y la mayoría de los demás): cualquiera la reconoce, y un nombre en español sería más largo sin ser más claro.
+- **Descartado:** B, en inglés e iguales a la API (`/?page=2&category=panaderia`). No hay traducción, pero la URL que ve el vecino mezcla idiomas.
+- **Nota:**
+  - Estuvo pendiente desde la versión 0.23 con estas dos opciones, y mientras tanto rigió la opción A: el listado de US-01 usa `?pagina=`, el filtro de US-03 usa `?rubro=` y la búsqueda de US-02 usa `?q=`. Los filtros que faltan (US-04 y US-06) siguen esta decisión.
+  - Un parámetro de la URL mal formado o que no existe se ignora, sin mostrar un error. Un rubro inválido se muestra como "Todo", igual que una `?pagina=` inválida vuelve a la 1. Un rubro bien formado que no existe (`?rubro=heladeria`) muestra el estado vacío del listado con "Ver todos".
+  - Un `q` vacío o de más de 100 caracteres (`MAX_SEARCH_LENGTH`) se ignora y el listado se muestra sin búsqueda: así la API nunca recibe un `q` que respondería con un 400.
 
 ## D-45 `pages/` con componentes de servidor en los módulos de la web
 - **Decisión:** opción A. Un módulo de `web/` tiene una carpeta `pages/` con componentes de servidor asíncronos (componentes que piden los datos en el servidor con `await`). La ruta de `app/` queda fina: lee `params` o `searchParams` dentro de un `<Suspense>` y le pasa los valores al componente de `pages/`, que pide los datos y arma la pantalla. La skill `estructura-del-frontend` suma `pages/` al árbol de la web.
@@ -596,3 +603,46 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Descartado:**
   - Sin máximo. Dos contraseñas que comparten los primeros 72 bytes quedarían como la misma, sin que nadie lo sepa.
 - **Nota:** Zod cuenta caracteres, no bytes. Una letra con tilde o una `ñ` ocupa 2 bytes, así que una contraseña de 72 caracteres con tildes puede pasar los 72 bytes y bcrypt ignora el final. **Pendiente:** decidir si el tope pasa a contarse en bytes. Surgió en US-12.
+
+## D-53 Pruebas de hooks y componentes en la web con jsdom y Testing Library
+- **Decisión:**
+  - La web prueba sus hooks y componentes con **jsdom** (un navegador simulado que corre en Node) y **Testing Library** (`@testing-library/react` y `@testing-library/dom`), con Vitest.
+  - El entorno por defecto de `web/vitest.config.ts` sigue siendo `node`. Cada archivo de pruebas de un hook o un componente pide el navegador simulado con `// @vitest-environment jsdom` en su primera línea.
+  - Las esperas (por ejemplo, la pausa de 300 ms antes de buscar) se prueban con temporizadores falsos (`vi.useFakeTimers()`), sin esperar el tiempo real.
+  - `next/navigation` se simula con `vi.mock`: `useRouter` devuelve un espía y la prueba revisa adónde navega el hook.
+  - Las pruebas van en `web/tests/unit/`, replicando la ruta de `src/`, como las demás: `tests/unit/modules/businesses/hooks/use-search-field.test.ts`.
+- **Motivo:** el hook del campo de búsqueda de US-02 (`useSearchField`) tiene lógica que una función pura no cubre: la espera que se reinicia con cada tecla, que se cancela al cambiar de rubro o al desmontar, y que una respuesta vieja no pise lo que el vecino sigue escribiendo.
+- **Descartado:**
+  - happy-dom, otro navegador simulado. Es menos fiel al navegador real y se usa menos con Testing Library.
+  - jsdom para todas las pruebas. Las de lógica (api, domain, schemas) corren más lento sin ganar nada, y se mezclan los entornos.
+  - Solo Playwright. D-15 lo deja para los flujos completos en el navegador, no para probar un hook o un componente por separado.
+- **Nota:** el panel todavía no lo suma. Cuando lo haga, usa la misma configuración. Surgió en US-02.
+
+## D-54 Listado de la web sin JavaScript
+- **Decisión:** opción A. La web pública necesita JavaScript. Cuando el navegador no lo corre, `app/layout.tsx` muestra un aviso con `<noscript>` arriba de todo: "Para ver los negocios, activá JavaScript en tu navegador." No cambia nada más.
+- **Motivo:**
+  - La web tiene `cacheComponents: true` (D-45). Con esa configuración, lo que lee `searchParams` o `params` tiene que ir dentro de un `<Suspense>`, y Next manda ese contenido por streaming (en partes, dentro de la misma respuesta). El streaming necesita JavaScript para ubicar cada parte en su lugar: sin JavaScript, la página queda con los fallbacks (el esqueleto del listado y el campo de búsqueda vacío).
+  - Es como funciona cualquier web hecha con React y streaming. Lo que tiene que andar sin JavaScript sí anda: la vista previa al compartir por WhatsApp sale de la metadata (D-27, D-47), que llega en el HTML, y los buscadores como Google corren JavaScript al indexar.
+  - El aviso evita que el vecino vea una página que carga para siempre sin saber por qué.
+- **Descartado:** B, armar el inicio sin `<Suspense>` para lo que depende de la URL, para que la página llegue completa también sin JavaScript. La página entera esperaría los datos, se perdería la parte estática (los rubros, que hoy llegan antes) y va contra el motivo de D-45 y D-50, para un caso que casi nadie tiene.
+- **Nota:**
+  - Surgió al revisar US-02 como pendiente (versión 0.33). Le pasa a toda la página, no solo a US-02: el listado (US-01), el rubro elegido en el filtro (US-03) y la ficha (`/negocios/[slug]`, que lee `params` dentro de un `<Suspense>`) tenían el mismo comportamiento.
+  - Los formularios del listado (el buscador y el desplegable de rubros) siguen mandando sus datos con un GET a `/`, así la URL es válida aunque falle el JavaScript de la página.
+
+## D-55 Búsqueda de texto sin mayúsculas ni tildes con `unaccent`
+- **Decisión:**
+  - `GET /api/businesses?q=` busca el texto en el nombre y en la descripción, sin distinguir mayúsculas ni tildes: "cafe" encuentra "Café del Puerto".
+  - Se usa la extensión `unaccent` de PostgreSQL (una extensión que saca las tildes de un texto). La activa una migración (`CREATE EXTENSION IF NOT EXISTS unaccent`).
+  - El repositorio (`PrismaBusinessRepository.findIdsMatching`) arma la lista de negocios que coinciden con una consulta SQL propia, porque Prisma no trae `unaccent`. Después la combina con el resto de los filtros (por ejemplo, el rubro) en el `where` de Prisma, así que la página y el total cuentan lo mismo.
+  - La comparación es `strpos(lower(unaccent(campo)), lower(unaccent(q))) > 0`: busca el texto escrito tal cual, en cualquier parte del campo (`pan` encuentra "Panadería" y "Empanadas").
+  - `q` llega sin espacios en los bordes y de hasta 100 caracteres (`MAX_SEARCH_LENGTH`); uno vacío cuenta como ausente. El repositorio no lo vuelve a validar.
+- **Motivo:** no hay nada que mantener: ni columnas extra ni código que normalice el texto en cada alta o edición de un negocio (US-15). Funciona igual con los negocios que ya existen, y los datos guardados quedan como los escribió el dueño. La extensión viene con la imagen `postgres:17` de Docker (D-04) y Supabase la ofrece.
+- **Descartado:**
+  - Guardar columnas con el texto ya normalizado (sin tildes y en minúsculas), calculadas en la aplicación. Hay que mantenerlas en cada escritura y en el seed, y alcanza con olvidarse una vez para que la búsqueda falle sin avisar.
+  - Una columna generada con `unaccent` dentro de la base. `unaccent` no está marcada como inmutable, así que PostgreSQL no la acepta en una columna generada sin una función envoltorio propia.
+  - `ILIKE '%texto%'`. Ignora mayúsculas, pero no tildes, y un `q` con `%` o `_` funcionaría como comodín.
+- **Nota:**
+  - `unaccent` también iguala la `ñ` con la `n`: "nino" encuentra "Niño".
+  - Como `unaccent` no es inmutable, la búsqueda no usa índices y recorre todos los negocios. Alcanza para los de una localidad (D-22). Si el catálogo crece mucho, se revisa esta decisión.
+  - En Supabase, la extensión se crea en el esquema `extensions`. Antes del primer despliegue hay que comprobar que la API la encuentra (tarea de EP-06 sobre Supabase). Si no, se llama como `extensions.unaccent`.
+  - Surgió en US-02.

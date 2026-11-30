@@ -8,14 +8,20 @@ import {
   type CategoryListResponse,
 } from '../schemas/category-list.schema';
 
-// No se manda limit: se usan los 20 por página que la API trae por defecto. El rubro va solo si
-// hay uno: sin category, la API devuelve todos los negocios.
+// No se manda limit: se usan los 20 por página que la API trae por defecto. El rubro y el texto
+// buscado van solo si hay: sin category ni q, la API devuelve todos los negocios. El texto llega
+// validado (listSearchParamSchema), así que la API no responde con un 400 por un q demasiado largo.
 // Sin caché: el estado de cada negocio (abierto, cerrado) cambia con la hora.
-export function listBusinesses({ page = 1, category }: { page?: number; category?: string } = {}) {
-  const query = new URLSearchParams({ page: String(page) });
-  if (category) query.set('category', category);
+export function listBusinesses({
+  page = 1,
+  category,
+  search,
+}: { page?: number; category?: string; search?: string } = {}) {
+  const params = new URLSearchParams({ page: String(page) });
+  if (category) params.set('category', category);
+  if (search) params.set('q', search);
 
-  return http.get(`/businesses?${query}`, {
+  return http.get(`/businesses?${params}`, {
     schema: businessListResponseSchema,
     cache: 'no-store',
   });

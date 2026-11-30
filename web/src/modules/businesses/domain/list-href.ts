@@ -1,11 +1,14 @@
-// Única forma de armar una URL del listado, así la paginación, "Reintentar" y los estados vacíos
-// conservan el rubro. Los parámetros van en español (D-44, opción A): ?rubro= y ?pagina=. La
-// primera página y "Todo" no llevan parámetro: el listado completo queda en "/".
+// Única forma de armar una URL del listado, así la paginación, "Reintentar", los estados vacíos y
+// el filtro por rubro conservan la búsqueda y el rubro. Los parámetros van como pide D-44: ?q=,
+// ?rubro= y ?pagina=. La primera página, "Todo" y una búsqueda vacía no llevan parámetro: el
+// listado completo queda en "/".
 export function listHref({
   page = 1,
   category,
-}: { page?: number; category?: string } = {}): string {
+  search,
+}: { page?: number; category?: string; search?: string } = {}): string {
   const params = new URLSearchParams();
+  if (search) params.set('q', search);
   if (category) params.set('rubro', category);
   if (page > 1) params.set('pagina', String(page));
 

@@ -27,4 +27,23 @@ describe('listHref', () => {
   it('encodes the category', () => {
     expect(listHref({ category: 'a&b' })).toBe('/?rubro=a%26b');
   });
+
+  it('puts the search in ?q=', () => {
+    expect(listHref({ search: 'pan' })).toBe('/?q=pan');
+  });
+
+  it('keeps the search with the category and the page, in that order', () => {
+    expect(listHref({ search: 'pan', category: 'panaderia', page: 2 })).toBe(
+      '/?q=pan&rubro=panaderia&pagina=2',
+    );
+  });
+
+  it('leaves an empty search without param', () => {
+    expect(listHref({ search: '' })).toBe('/');
+    expect(listHref({ search: '', category: 'kiosco' })).toBe('/?rubro=kiosco');
+  });
+
+  it('encodes the search', () => {
+    expect(listHref({ search: 'café con leche' })).toBe('/?q=caf%C3%A9+con+leche');
+  });
 });
