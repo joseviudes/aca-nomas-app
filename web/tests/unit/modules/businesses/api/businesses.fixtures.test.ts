@@ -28,6 +28,42 @@ describe('businessListFixture', () => {
       total: 0,
     });
   });
+
+  it('finds the search text without caring about accents or case', () => {
+    const result = businessListFixture({ page: 1, limit: 20, search: 'CAFE' });
+
+    expect(result.data.map(({ name }) => name)).toEqual([
+      'Café La Galería',
+      'Cafetería El Molino',
+      'Café de la Estación',
+    ]);
+  });
+
+  it('finds the search text in the description too', () => {
+    const result = businessListFixture({ page: 1, limit: 20, search: 'empanadas' });
+
+    expect(result.data.map(({ slug }) => slug)).toEqual(['rotiseria-sabores']);
+  });
+
+  it('treats ñ as n, like unaccent', () => {
+    const result = businessListFixture({ page: 1, limit: 20, search: 'dona' });
+
+    expect(result.data.map(({ name }) => name)).toEqual(['Almacén Doña Rosa']);
+  });
+
+  it('combines the search with the category and counts only what matches both', () => {
+    const result = businessListFixture({ page: 1, limit: 1, category: 'cafeteria', search: 'la' });
+
+    expect(result.total).toBe(2);
+    expect(result.data.map(({ name }) => name)).toEqual(['Café La Galería']);
+  });
+
+  it('returns an empty list with total 0 when nothing matches the search', () => {
+    expect(businessListFixture({ page: 1, limit: 20, search: 'zzzz' })).toMatchObject({
+      data: [],
+      total: 0,
+    });
+  });
 });
 
 describe('categoryListFixture', () => {
