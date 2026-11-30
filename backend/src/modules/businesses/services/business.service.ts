@@ -30,7 +30,11 @@ export class BusinessService {
   ) {}
 
   async list(query: BusinessListQuery): Promise<BusinessListResponse> {
-    const { items, total } = await this.businessRepository.findPage(query);
+    const { items, total } = await this.businessRepository.findPage({
+      page: query.page,
+      limit: query.limit,
+      category: query.category,
+    });
     return toPage(
       items.map((entry) => this.toListItem(entry)),
       total,
@@ -50,6 +54,10 @@ export class BusinessService {
       category: entry.category,
       // Como en el listado: hasta US-19 no hay adaptador que convierta photoKey en una URL (D-14).
       photoUrl: null,
+      status: toStatusResponse(
+        this.openingHoursService.currentStatus(entry.openingHours, entry.timezone),
+      ),
+      schedule: this.openingHoursService.weeklySchedule(entry.openingHours, entry.timezone),
     };
   }
 

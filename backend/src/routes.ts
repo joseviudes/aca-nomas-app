@@ -4,6 +4,7 @@ import { container } from './container.js';
 import type { AuthController } from './modules/auth/controllers/auth.controller.js';
 import { createAuthRouter } from './modules/auth/routes/auth.routes.js';
 import { createBusinessesRouter } from './modules/businesses/routes/businesses.routes.js';
+import { createCategoriesRouter } from './modules/businesses/routes/categories.routes.js';
 import { createOpenApiDocument } from './openapi.js';
 
 export interface ApiRouterOptions {
@@ -26,6 +27,7 @@ export function createApiRouter({
 
   router.use('/auth', createAuthRouter(authController));
   router.use('/businesses', createBusinessesRouter(container.businessController));
+  router.use('/categories', createCategoriesRouter(container.categoryController));
 
   if (apiDocs) {
     // Se arma una sola vez al levantar el servidor, no en cada request.

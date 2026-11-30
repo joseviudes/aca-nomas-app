@@ -9,6 +9,10 @@ Qué muestra cada pantalla de la web pública en el mockup, con el detalle del l
 | 0.1 | 17/11/2026 | Tobias | Versión inicial: pantallas de la web y detalle del listado |
 | 0.2 | 17/11/2026 | Tobias | Actualiza los enlaces a las capturas renombradas del listado y de los filtros en celular |
 | 0.3 | 21/11/2026 | Tobias | Sección 5: qué arma US-08 en la ficha, qué queda para otras historias y cómo es la página 404 |
+| 0.4 | 22/11/2026 | Tobias | US-09 define el texto de estado de la ficha (D-49). Sección 5: qué arma US-09 y en qué se aparta del mockup, incluida la distribución del horario en escritorio |
+| 0.5 | 22/11/2026 | Tobias | Sección 1: qué arma US-03 en el filtro por rubro y en qué se aparta del mockup. Sección 4: el panel de filtros no entra en US-03 |
+| 0.6 | 22/11/2026 | Tobias | Sección 1: las pestañas de rubros pasan a una segunda fila en lugar de desplazarse de costado; un rubro que no existe se marca como "Todo"; qué pasa si la API no devuelve los rubros |
+| 0.7 | 23/11/2026 | Tobias | Sección 1: las pestañas de rubros usan una letra más chica que el mockup, para que desde 640 px siempre entren en dos filas |
 
 ## Índice
 
@@ -102,10 +106,32 @@ US-01 arma el listado: encabezado del listado con la cantidad, la grilla o las f
 | Mapa (no está en el mockup) | US-07 |
 | "Ver ficha" y el enlace de la fila | US-08 |
 | Foto del negocio | US-11 (la sube el dueño en US-19) |
-| Texto de estado ("Cierra a las…", "Vuelve mañana…") | Fuera de US-01. HT-01 calcula la hora de cierre o la próxima apertura; mostrarla en el listado se define con US-09 o con una historia propia |
+| Texto de estado ("Cierra a las…", "Vuelve mañana…") | Fuera de US-01. HT-01 calcula la hora de cierre o la próxima apertura. US-09 define el texto de la ficha (D-49); el del listado, con el texto corto de la fila, queda para una historia propia |
 | Carrusel "Abiertos ahora cerca tuyo" | Sin historia propia: muestra los primeros resultados del listado (sección 2 de `diseno.md`) |
 
 **Paginación:** el mockup no la muestra, pero la API devuelve de a 20 negocios (D-25). Por eso el listado suma "Anterior" y "Siguiente" debajo de la grilla.
+
+### Qué hace US-03
+
+US-03 suma el filtro por rubro arriba del listado: "Todo" y los rubros que devuelve la API (`GET /api/categories`), ordenados por nombre. Elegir uno muestra solo sus negocios y vuelve a la primera página; "Todo" vuelve a `/`.
+
+El rubro va en la URL como `?rubro=` (`/?rubro=panaderia&pagina=2`), en español, como `?pagina=`. Es la opción A de D-44, que rige mientras esa decisión esté pendiente. La web lo traduce a `category` al pedir los datos, y la paginación, "Reintentar" y los estados vacíos lo conservan.
+
+Diferencias con el mockup:
+
+| Mockup | Listado | Por qué |
+|---|---|---|
+| Celular: pestañas que se desplazan de costado | Desplegable con la etiqueta "Rubro" y las opciones "Todo" y los rubros | Decisión del equipo: a 390 px solo entran tres pestañas y el resto queda escondido. Al elegir una opción, el listado cambia sin otro botón. Sin JavaScript aparece el botón "Ver" |
+| Escritorio: cinco rubros en las pestañas | "Todo" y los diez rubros del seed | Se muestran todos los que devuelve la API. No entran en una fila y pasan a la de abajo: con el seed ocupan dos filas desde 640 px. No hay barra de desplazamiento ni rubros escondidos |
+| Pestañas con letra de unos 26 px | 18 px desde 640 px, 20 px desde 768 px y 24 px desde 1024 px (`text-lg`, `text-xl` y `text-2xl`) | Con la letra del mockup, a 640 px las pestañas ocuparían tres filas. La letra sigue siendo `font-display` |
+| "Filtros" a la derecha de las pestañas | No está | Abre el panel de filtros de la sección 4, que no entra en US-03 |
+| Estado vacío de un rubro: no lo muestra | Bloque `mint` con "No hay negocios de este rubro todavía." y el botón "Ver todos", que lleva a `/` | Un rubro puede no tener negocios. Lo mismo se muestra si el enlace trae un rubro que no existe. En ese caso las pestañas y el desplegable marcan "Todo" |
+
+Un `?rubro=` mal escrito (con espacios en el medio, tildes o símbolos) se trata como "Todo", igual que un `?pagina=` inválido vuelve a la primera página: es un enlace mal copiado, no un error para mostrar. Las mayúsculas se pasan a minúsculas, como hace la API.
+
+Si la API no devuelve los rubros, o no hay ninguno cargado, el filtro no se muestra y el listado sigue funcionando. El listado sube y ocupa el lugar del filtro: es un salto que se acepta porque es un caso raro. En la próxima visita se vuelven a pedir.
+
+Un rubro bien escrito que no existe (`/?rubro=heladeria`) se marca como "Todo" en las pestañas y en el desplegable, así las dos vistas dicen lo mismo. En el celular, "Todo" ya está elegido y elegirlo de nuevo no cambia nada: para volver al listado completo está el botón "Ver todos" del estado vacío.
 
 ### Qué no entra en el MVP
 
@@ -155,6 +181,8 @@ Panel con ancho de celular que se abre desde "Filtros" (US-03 y US-04).
 
 Los filtros de entregas y medios de pago y la elección del orden no entran (sección 2 de `diseno.md`) y ya no están.
 
+**No entra en US-03.** El botón "Ver 4 negocios" necesita contar los resultados antes de aplicar los filtros, y el panel junta el rubro con "Solo los abiertos ahora" de US-04. Mientras tanto, en el celular el rubro se elige con el desplegable de la sección 1.
+
 ## 5. Ficha del negocio
 
 ![Ficha del negocio en escritorio](capturas/ficha.jpg)
@@ -184,13 +212,27 @@ US-08 arma la ficha en `/negocios/[slug]`: "Volver al listado" y el bloque `sand
 |---|---|
 | "Volver al listado", rubro, nombre y descripción | US-08 |
 | "Copiar el enlace" | US-08. Mientras no exista el bloque de contacto, va en el bloque de datos, debajo de la descripción |
-| Etiqueta de estado, texto de estado y horario de la semana | US-09 |
+| Etiqueta de estado, texto de estado y horario de la semana | US-09. Ver abajo |
 | Bloque de contacto: WhatsApp, Instagram y "Cómo llegar" | US-10. Al armarlo, "Copiar el enlace" pasa a ese bloque, como en el mockup |
 | Foto del negocio | US-11 (la sube el dueño en US-19). Hasta entonces, la inicial sobre `mint` y "Sin foto" |
 | Pagos y entregas | US-17 |
 | Distancia | Sin historia: US-06 la pide solo para el listado |
 
 **Página 404:** el mockup no la muestra. Es un bloque `mint` con "Error 404", el título "No encontramos este negocio", un texto corto y el botón "Ver todos los negocios", que lleva al listado. Ver D-46 en `docs/decisiones.md` sobre el código HTTP que devuelve.
+
+### Qué hace US-09
+
+US-09 suma a la ficha la etiqueta de estado, el texto de estado y el horario de la semana. Las reglas del texto y del horario están en D-49 de `docs/decisiones.md`; de dónde salen la zona horaria y la hora, en D-48.
+
+Diferencias con el mockup:
+
+| Mockup | Ficha | Por qué |
+|---|---|---|
+| Turnos "08–13 y 16:30–21:30" | "08:00 – 13:00 · 17:00 – 21:30" | Todas las horas con minutos, iguales en todos los días |
+| "Cierra a las 02:00" pasada la medianoche | "Cierra mañana a las 02:00" | Sin "mañana" se leería como de hoy (D-49) |
+| Horario en escritorio: banda `mint` de borde a borde | Bloque `mint` con esquinas redondeadas, dentro del ancho del contenido | Sigue el resto de los bloques de la ficha, que son tarjetas dentro de `max-w-page` |
+| "HOY" al final de la fila en escritorio | "HOY" al lado del nombre del día en todos los anchos | Igual que el celular del mockup: una sola distribución para todos los anchos |
+| Turnos en columna, alineados a la izquierda, en escritorio | Turnos alineados a la derecha en todos los anchos | Igual que el celular del mockup. Si no entran al lado del día, pasan al renglón de abajo sin desplazarse de costado |
 
 ## 6. Explorar — Oficios y Eventos (fase 2)
 
