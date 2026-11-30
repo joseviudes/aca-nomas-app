@@ -35,7 +35,7 @@ export async function BusinessListPage({
   }
 
   if (result.data.length === 0) {
-    return <BusinessListEmpty total={result.total} category={category} />;
+    return <BusinessListEmpty total={result.total} category={category} search={search} />;
   }
 
   return (
