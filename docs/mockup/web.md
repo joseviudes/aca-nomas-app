@@ -14,6 +14,7 @@ Qué muestra cada pantalla de la web pública en el mockup, con el detalle del l
 | 0.6 | 22/11/2026 | Tobias | Sección 1: las pestañas de rubros pasan a una segunda fila en lugar de desplazarse de costado; un rubro que no existe se marca como "Todo"; qué pasa si la API no devuelve los rubros |
 | 0.7 | 23/11/2026 | Tobias | Sección 1: las pestañas de rubros usan una letra más chica que el mockup, para que desde 640 px siempre entren en dos filas |
 | 0.8 | 30/11/2026 | Tobias | Sección 1: qué arma US-02 en el buscador del listado y en qué se aparta del mockup |
+| 0.9 | 30/11/2026 | Tobias | Sección 1: cuándo se ve la carga al buscar y qué pasa sin JavaScript (D-54) |
 
 ## Índice
 
@@ -140,14 +141,16 @@ US-02 suma el buscador arriba del filtro por rubro: un campo con la lupa, el tex
 
 El texto va en la URL como `?q=` (`/?q=pan&rubro=panaderia&pagina=2`), así una búsqueda se puede compartir. Buscar vuelve a la primera página y conserva el rubro; cambiar de rubro o de página conserva la búsqueda. Un `?q=` vacío o de más de 100 caracteres se ignora, igual que un `?rubro=` mal escrito (D-44).
 
-Mientras llega la lista nueva, la anterior sigue a la vista, sin el esqueleto de carga: el botón "Buscar" se atenúa y el lector de pantalla anuncia "Buscando…". Si se entra directo con `?q=` en la URL, se ve la carga de siempre.
+Al buscar desde la primera página, la lista anterior sigue a la vista mientras llega la nueva, sin el esqueleto de carga: el botón "Buscar" se atenúa y el lector de pantalla anuncia "Buscando…". Desde otra página, buscar vuelve a la primera y se ve la carga, igual que al cambiar de página o de rubro. Si se entra directo con `?q=` en la URL, también se ve la carga de siempre.
+
+Sin JavaScript, el listado no se muestra y el campo no conserva el texto ni el rubro de la URL. No es de US-02: le pasa a toda la página desde US-01 y US-03, y está registrado como pendiente en D-54.
 
 Diferencias con el mockup:
 
 | Mockup | Listado | Por qué |
 |---|---|---|
 | El buscador va en la portada `brand`, con "¿Qué está abierto ahora, acá nomás?" | Va bajo el título "Negocios de Mantilla" y arriba de los rubros, sin portada | La portada no entra en US-02: el buscador se suma a la pantalla que ya existe |
-| El botón "Buscar" | Busca también al dejar de escribir, después de una pausa de 300 ms | El vecino ve los resultados sin otro paso. "Buscar" busca enseguida, y sin JavaScript el formulario funciona igual |
+| El botón "Buscar" | Busca también al dejar de escribir, después de una pausa de 300 ms | El vecino ve los resultados sin otro paso. "Buscar" busca enseguida, sin esperar la pausa |
 | Otro texto de ayuda en el campo | "Buscá por nombre o lo que vende" | La búsqueda mira el nombre y la descripción, no el rubro (RF-02, D-51). El rubro se elige con las pestañas o el desplegable |
 | Estado vacío de una búsqueda: no lo muestra | Bloque `mint` con "No encontramos negocios para «…»." y "Borrar la búsqueda". Con rubro, "No encontramos «…» en este rubro." con "Buscar en todos los rubros" y "Borrar la búsqueda" | Una búsqueda puede no tener resultados. Mismo estilo que el estado vacío de un rubro |
 | La URL de una búsqueda: no la muestra | `?q=` | Es el nombre que se usa en casi todos los sitios para la búsqueda (D-44) |

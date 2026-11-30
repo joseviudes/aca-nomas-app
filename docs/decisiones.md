@@ -38,6 +38,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.30 | 30/11/2026 | Tobias | Agrega y acepta D-52: contraseña de 8 a 72 caracteres y costo de bcrypt, de US-12 |
 | 0.31 | 30/11/2026 | Tobias | La nota de D-44 suma `?q=`, el parámetro de la búsqueda de US-02, y cómo se trata un `q` vacío o demasiado largo |
 | 0.32 | 30/11/2026 | Tobias | Acepta D-44 (opción A: parámetros de la URL en español, con `?q=` como excepción para la búsqueda). Agrega y acepta D-53: pruebas de hooks y componentes en la web con jsdom y Testing Library, de US-02 |
+| 0.33 | 30/11/2026 | Tobias | Agrega D-54 como pendiente: qué pasa con el listado de la web cuando el navegador no corre JavaScript, de la revisión de US-02 |
 
 ## Índice
 
@@ -96,6 +97,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-51 | Búsqueda de texto sin mayúsculas ni tildes con `unaccent` | Aceptada |
 | D-52 | Contraseña de 8 a 72 caracteres y costo de bcrypt | Aceptada |
 | D-53 | Pruebas de hooks y componentes en la web con jsdom y Testing Library | Aceptada |
+| D-54 | Listado de la web sin JavaScript | Pendiente |
 
 ---
 
@@ -618,3 +620,14 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - jsdom para todas las pruebas. Las de lógica (api, domain, schemas) corren más lento sin ganar nada, y se mezclan los entornos.
   - Solo Playwright. D-15 lo deja para los flujos completos en el navegador, no para probar un hook o un componente por separado.
 - **Nota:** el panel todavía no lo suma. Cuando lo haga, usa la misma configuración. Surgió en US-02.
+
+## D-54 Listado de la web sin JavaScript
+- **Decisión:** pendiente. Falta definir qué tiene que pasar en el inicio de la web cuando el navegador no corre JavaScript. Hoy:
+  - La página llega con la parte estática y los fallbacks de cada `<Suspense>` (el esqueleto del listado y el campo de búsqueda vacío). El contenido de verdad llega después en la misma respuesta, pero lo pone en su lugar un script de React. Sin JavaScript, ese reemplazo no ocurre.
+  - Por eso el listado no se muestra y el campo de búsqueda no conserva el texto ni el rubro de la URL: al enviarlo, la búsqueda se hace en todos los rubros.
+  - Le pasa a toda la página, no solo a US-02: el listado (US-01) y el rubro elegido en el filtro (US-03) ya tenían el mismo problema. La ficha (`/negocios/[slug]`) también lee `params` dentro de un `<Suspense>` (D-45).
+  - Las opciones son:
+    - **A. Aceptar que la web necesita JavaScript.** Se suma un aviso con `<noscript>` que explique por qué no se ve el listado. No cambia nada más.
+    - **B. Armar el inicio sin `<Suspense>` para lo que depende de la URL.** La página entera espera los datos y llega completa, también sin JavaScript. Se pierde la parte estática (los rubros, que hoy llegan antes) y va contra el motivo de D-45 y D-50.
+- **Motivo:** la web tiene `cacheComponents: true` (D-45). Con esa configuración, lo que lee `searchParams` o `params` tiene que ir dentro de un `<Suspense>`, y Next manda ese contenido por streaming (en partes, dentro de la misma respuesta). El streaming necesita JavaScript para ubicar cada parte en su lugar.
+- **Nota:** surgió al revisar US-02. Los formularios del listado (el buscador y el desplegable de rubros) ya mandan sus datos con un GET a `/`, así que cualquiera de las dos opciones los aprovecha.

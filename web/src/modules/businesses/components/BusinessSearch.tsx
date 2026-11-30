@@ -6,9 +6,11 @@ import { cx } from '@/shared/ui/class-names';
 import { useSearchField } from '../hooks/use-search-field';
 import { MAX_SEARCH_LENGTH } from '../schemas/business-list.schema';
 
-// Campo de búsqueda del listado (US-02). Sin JavaScript es un formulario GET a "/" que manda ?q= y
-// el rubro elegido. Con JavaScript busca solo cuando el vecino deja de escribir, o enseguida con
-// "Buscar". En el celular, el botón va debajo del campo a todo el ancho, como el mockup; desde sm,
+// Campo de búsqueda del listado (US-02). Busca solo cuando el vecino deja de escribir, o enseguida
+// con "Buscar". Es un formulario GET a "/" que manda ?q= y el rubro elegido, para que el envío
+// tenga una URL válida aunque falle el JavaScript. Sin JavaScript no alcanza: el contenido de los
+// <Suspense> no reemplaza al campo vacío del fallback y se pierden el texto y el rubro (D-54).
+// En el celular, el botón va debajo del campo a todo el ancho, como el mockup; desde sm,
 // a la derecha.
 export function BusinessSearch({ search, category }: { search?: string; category?: string }) {
   const id = useId();
