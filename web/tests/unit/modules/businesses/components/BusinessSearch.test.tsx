@@ -1,16 +1,68 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BusinessSearch } from '@/modules/businesses/components/BusinessSearch';
 import { MAX_SEARCH_LENGTH } from '@/modules/businesses/schemas/business-list.schema';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+const replace = vi.fn();
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+
+// En la app, la transición sigue pendiente hasta que llega la página nueva. Con replace simulado no
+// llega nada: startTransition la deja pendiente, como mientras se espera la lista.
+const transition = vi.hoisted(() => ({ pending: false }));
+
+vi.mock('react', async (importOriginal) => {
+  const react = await importOriginal<typeof import('react')>();
+  return {
+    ...react,
+    useTransition: () => [
+      transition.pending,
+      (action: () => void) => {
+        transition.pending = true;
+        action();
+      },
+    ],
+  };
+});
 
 afterEach(() => {
   cleanup();
+  transition.pending = false;
+  vi.clearAllMocks();
 });
 
+function search(text: string) {
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: text } });
+  fireEvent.submit(screen.getByRole('search'));
+}
+
 describe('BusinessSearch', () => {
+  it('searches right away with "Buscar", keeping the category', () => {
+    render(<BusinessSearch category="kiosco" />);
+
+    search('pan');
+
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith('/?q=pan&rubro=kiosco', { scroll: false });
+  });
+
+  it('is not busy until it searches', () => {
+    render(<BusinessSearch />);
+
+    expect(screen.getByRole('search').getAttribute('aria-busy')).toBe('false');
+    expect(screen.getByRole('status').textContent).toBe('');
+  });
+
+  it('tells it is searching while the new list arrives', () => {
+    render(<BusinessSearch />);
+
+    search('pan');
+
+    expect(screen.getByRole('search').getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByRole('status').textContent).toBe('Buscando…');
+  });
+
   it('is a search form with a labelled field', () => {
     render(<BusinessSearch search="pan" />);
 
