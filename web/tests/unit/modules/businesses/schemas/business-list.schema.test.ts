@@ -118,6 +118,13 @@ describe('listSearchParamSchema', () => {
     expect(listSearchParamSchema.parse(3)).toBeUndefined();
   });
 
+  it.each(['caf\u0000e', 'pan\nqueso', 'a\tb', 'x\u007f'])(
+    'ignores a text with control characters (%j), which the API cannot search',
+    (value) => {
+      expect(listSearchParamSchema.parse(value)).toBeUndefined();
+    },
+  );
+
   it('keeps the case and the accents, which the API handles', () => {
     expect(listSearchParamSchema.parse('Café')).toBe('Café');
   });

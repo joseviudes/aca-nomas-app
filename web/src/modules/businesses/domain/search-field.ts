@@ -1,8 +1,12 @@
+import { CONTROL_CHARACTERS } from '../schemas/business-list.schema';
 import { listHref } from './list-href';
 
 // El texto del campo como lo recibe la API: sin espacios en los bordes, y vacío es sin búsqueda.
+// Los caracteres de control que se cuelan al pegar un texto se sacan, en lugar de descartar toda
+// la búsqueda: lo demás es lo que el vecino quiso buscar. La URL nunca los lleva, así que
+// listSearchParamSchema no la ignora.
 export function normalizeSearchInput(value: string): string | undefined {
-  const trimmed = value.trim();
+  const trimmed = value.replace(new RegExp(CONTROL_CHARACTERS, 'g'), '').trim();
   return trimmed === '' ? undefined : trimmed;
 }
 

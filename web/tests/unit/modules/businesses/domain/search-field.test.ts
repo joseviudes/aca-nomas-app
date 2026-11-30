@@ -13,6 +13,11 @@ describe('normalizeSearchInput', () => {
     expect(normalizeSearchInput(value)).toBeUndefined();
   });
 
+  it('removes the control characters of a pasted text', () => {
+    expect(normalizeSearchInput('caf\u0000e\n')).toBe('cafe');
+    expect(normalizeSearchInput('\u0000\u0009')).toBeUndefined();
+  });
+
   it('keeps the case and the accents', () => {
     expect(normalizeSearchInput('Café')).toBe('Café');
   });
