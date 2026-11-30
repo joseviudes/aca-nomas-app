@@ -44,6 +44,41 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Comprueba que el contrato generado (OpenAPI, tipos y constantes) esté al día con el backend (D-57).
+  contract:
+    name: Contrato de la API (OpenAPI, tipos y constantes)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar el backend
+        working-directory: backend
+        run: npm ci
+
+      - name: Exportar el contrato
+        working-directory: backend
+        run: npm run contract:export
+
+      - name: Comprobar que el contrato está actualizado
+        run: |
+          paths=(
+            backend/openapi.json
+            web/src/shared/api/contract/
+            panel/src/shared/api/contract/
+          )
+          if ! git diff --exit-code -- "${paths[@]}" || [ -n "$(git status --porcelain -- "${paths[@]}")" ]; then
+            echo "::error::El contrato de la API está desactualizado. Corré 'npm run contract:export' en backend/ y subí los archivos generados."
+            git status --short -- "${paths[@]}"
+            exit 1
+          fi
+
   # La web y el panel tienen los mismos scripts: un solo job que corre una vez por cada app.
   frontend:
     name: ${{ matrix.app }} (lint, formato, tipos, pruebas y build)
