@@ -46,6 +46,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.38 | 30/11/2026 | Tobias | Agrega y acepta D-58: foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto`, de US-11 |
 | 0.39 | 30/11/2026 | José | Agrega y acepta D-59: el filtro `openNow` calcula el estado de los negocios con `isOpenNow` y pagina el resultado en el servicio, de US-04 |
 | 0.40 | 01/12/2026 | Tobias | La nota de D-44 suma `?abierto=si`, el parámetro del filtro "Abierto ahora" de US-04, y cómo se tratan valores inválidos |
+| 0.41 | 01/12/2026 | Tobias | Agrega y acepta D-60: tarjetas, ramas y PR por grupo de funcionalidades y por área. Marca D-39 y D-40 como reemplazadas parcialmente |
 
 ## Índice
 
@@ -89,8 +90,8 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-36 | El estado de las tareas vive solo en Trello | Aceptada |
 | D-37 | Herramientas que no se suman por ahora | Aceptada |
 | D-38 | Estilos con Tailwind CSS y los tokens del mockup | Aceptada |
-| D-39 | Ramas `develop` y `main`, con una rama y un PR por historia | Aceptada |
-| D-40 | Reparto por área y frontend en paralelo con datos de ejemplo | Aceptada |
+| D-39 | Ramas `develop` y `main`, con una rama y un PR por historia | Reemplazada parcialmente por D-60 |
+| D-40 | Reparto por área y frontend en paralelo con datos de ejemplo | Reemplazada parcialmente por D-60 |
 | D-41 | Luxon como librería de fechas | Aceptada |
 | D-42 | Errores comunes en Swagger | Pendiente |
 | D-43 | Mensajes de validación de Zod en español | Aceptada |
@@ -110,6 +111,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-57 | Contrato de la API compartido entre backend, web y panel | Aceptada |
 | D-58 | Foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto` | Aceptada |
 | D-59 | Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio | Aceptada |
+| D-60 | Tarjetas, ramas y PR por grupo de funcionalidades y por área | Aceptada |
 
 ---
 
@@ -722,4 +724,21 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Con `openNow=true`, el costo crece con la cantidad de negocios de la localidad que cumplen `q` y `category`. Si el catálogo crece mucho, se revisa esta decisión, igual que la de D-55.
   - US-05 (abiertos primero) también necesita el estado de todos los negocios antes de ordenar, así que es probable que reutilice este camino.
   - Surgió en US-04.
+
+## D-60 Tarjetas, ramas y PR por grupo de funcionalidades y por área
+- **Decisión:**
+  - **Una tarjeta por grupo de funcionalidades y por área** (`[BE]`, `[WEB]`, `[PANEL]`) para todas las historias pendientes desde el Sprint 2 en adelante. Las tarjetas ya terminadas o en revisión no se reescriben.
+  - **Formato del título:** `<emoji de épica> US-XX·YY [ÁREA] Nombre del grupo` (por ejemplo, `🟧 US-13·14 [BE] Sesión y permisos` y `🟧 US-13·14 [PANEL] Sesión y permisos`). Se conservan todos los códigos `US-xx`, sus historias y criterios de aceptación en la descripción para mantener la trazabilidad con el ERS.
+  - **Un dueño, una rama y un PR por tarjeta:** desaparece la rama compartida entre backend y frontend. Convención de rama: `feat/us-xx-yy-<area>-<descripcion-en-ingles>`. Se mantienen `develop`, `main`, protecciones, `hotfix/` y merge commit de `develop` a `main` definidos en D-39.
+  - **Contrato en `backend/openapi.json` (D-57), no en texto plano:** el `[BE]` mergea primero un PR mínimo de contrato a `develop` con `backend/openapi.json` y los tipos generados (`api-types.generated.ts`). Desde ese momento, `[WEB]` o `[PANEL]` avanzan en paralelo con fixtures tipados contra el contrato real; la última tarea del frontend sigue siendo conectar con la API.
+  - **Tope de tamaño por PR:** alrededor de **400 líneas de código de producción** (excluyendo pruebas, fixtures y archivos generados). Si un grupo supera ese tamaño, se divide en dos tarjetas de la misma área en lugar de agrandar el PR.
+  - **Sincronización por sprint:** las tarjetas `[BE]` y su `[WEB]` o `[PANEL]` de un mismo grupo se planifican en el mismo sprint para que cada grupo cierre demostrable.
+  - **Checklist específico:** las tareas del checklist `"Tareas técnicas"` conservan el detalle técnico de esa área (carpeta/archivo, endpoint o componente, errores esperados y prueba que debe pasar).
+- **Motivo:** con historias chicas de 2 a 4 tareas, la ceremonia por historia (rama compartida, rebases, espera entre áreas, PR y movimientos en Trello) frenaba la velocidad de desarrollo frente al plazo de entrega de mediados de diciembre. Agrupar historias cercanas que tocan el mismo módulo o pantalla y separarlas por área elimina los bloqueos y conflictos entre personas, reduce la cantidad de PR en EP-04 y EP-05 y mantiene PRs acotados y revisables.
+- **Descartado:**
+  - **Mantener ramas compartidas por historia (D-39/D-40 sin cambios):** obligaba al frontend a esperar commits del backend en la misma rama o resolver conflictos de rebase.
+  - **Documentar el contrato solo como texto en Trello:** duplica la fuente de verdad y genera desfasajes de tipos al conectar con la API; `backend/openapi.json` (D-57) ya resuelve el contrato tipado y validado por CI.
+  - **Unificar solo tareas del checklist dejando una tarjeta por US:** no elimina ramas compartidas ni reduce la cantidad de PR.
+- **Nota:** reemplaza parcialmente a D-39 (pasa de rama/PR por historia con rama compartida a rama/PR por grupo × área) y a D-40 (el contrato viaja en `backend/openapi.json` en `develop` en lugar de un primer commit sobre una rama compartida).
+
 

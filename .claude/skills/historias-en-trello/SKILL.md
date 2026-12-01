@@ -11,7 +11,7 @@ description: Cómo se trabaja el tablero de Trello de AcáNomás (épicas, histo
 |---|---|---|
 | **Épica** | Color + código en el título (🟩 EP-01) | Un área de la app, como la ve el usuario. Sirve para planificar y para la demo |
 | **Área del código** | Línea "Área del código" en la descripción | Las carpetas que toca la historia: `businesses`, `auth`, `opening-hours`, `web`, `panel`. Dice quién la toma |
-| **Historia de usuario** | Una tarjeta | Una funcionalidad, con descripción y criterios de aceptación |
+| **Historia o grupo** | Una tarjeta por grupo × área (D-60) | Agrupa historias cercanas de una sola área (`[BE]`, `[WEB]`, `[PANEL]`), conservando todos los códigos `US-xx`, descripciones y criterios de aceptación |
 | **Tarea técnica** | Un ítem del checklist "Tareas técnicas" | Un trabajo de 1 a 2 días dentro de la historia |
 | **Sprint** | Las columnas | Una semana de trabajo |
 
@@ -32,20 +32,25 @@ La épica y el área del código no coinciden: una épica puede tocar varias car
 
 Si algo te bloquea, avisalo en un comentario de la tarjeta.
 
-## Cómo se escribe una historia
+## Cómo se escribe una tarjeta (D-60)
 
-Título: `🟩 US-02 Buscar por texto`. Código único, nunca se reutiliza.
+Título: `🟧 US-13·14 [BE] Sesión y permisos` (o `🟩 US-05·06 [WEB] Orden y distancia`). Se conservan todos los códigos `US-xx` para el ERS y la rama (`feat/us-13-14-be-owner-session`).
 
 ```markdown
-**Como** visitante **quiero** escribir lo que busco **para** encontrarlo sin recorrer toda la lista.
+**Historias incluidas**
+- **US-13:** **Como** dueño **quiero** entrar y salir de mi cuenta **para** acceder a mi panel de forma segura.
+- **US-14:** **Como** dueño **quiero** que nadie más pueda modificar mi negocio **para** proteger mi información.
 
-**Épica:** EP-01 Exploración · **Depende de:** US-01
-**Área del código:** `businesses` (backend) · `web`
+**Épica:** EP-03 Cuentas de dueños · **Depende de:** US-12
+**Área del código:** `backend/src/modules/auth`
+**Rama sugerida:** `feat/us-13-14-be-owner-session`
+**Contrato:** `backend/openapi.json` (`POST /api/auth/login`, `POST /api/auth/logout`, respuestas `401` y `403`).
 
 **Criterios de aceptación**
-- Busca en el nombre y en la descripción.
-- Ignora mayúsculas y tildes ("cafe" encuentra "Café").
-- Se combina con los demás filtros.
+- **US-13:** Credenciales inválidas devuelven un error genérico; hay límite de intentos; cookie `httpOnly`.
+- **US-14:** Sin sesión responde `401`; sobre negocio ajeno responde `403`.
+
+**Tareas:** en el checklist "Tareas técnicas".
 ```
 
 Un buen criterio de aceptación:
@@ -53,7 +58,7 @@ Un buen criterio de aceptación:
 - Habla de lo que ve o hace el usuario, no de cómo se programa.
 - Incluye los casos de error y los bordes, no solo el camino feliz.
 
-Si una historia no entra en un sprint, es demasiado grande: hay que partirla.
+Si un grupo supera ~400 líneas de código de producción (sin contar pruebas, fixtures ni archivos generados), se divide en dos tarjetas de la misma área.
 
 ## Cómo se escribe una tarea técnica
 
@@ -73,16 +78,15 @@ Ejemplo: `[BE] Login que valida las credenciales y emite un JWT en cookie httpOn
 
 La tarea debe dejar claro **qué se entrega**. Si tarda más de 2 días, partirla en dos ítems.
 
-## Orden de trabajo
+## Orden de trabajo (D-60)
 
-Una historia con backend y pantalla la hacen dos personas en la misma rama (D-39 y D-40), y el checklist va en este orden:
+Cada tarjeta pertenece a **una sola área**, con un dueño, una rama y un PR propio (sin ramas compartidas). El `[BE]` y su `[WEB]` o `[PANEL]` se planifican en el **mismo sprint**:
 
-1. `[BE] Contrato`: el esquema de la respuesta y su Swagger. Es el primer commit; al tildarlo se avisa en un comentario.
-2. Las tareas de backend y base de datos, que se prueban con Swagger y con pruebas de integración.
-3. Las tareas de pantalla (`[WEB]` o `[PANEL]`) con datos de ejemplo. Arrancan apenas está el contrato, sin esperar el resto del backend.
-4. `[WEB]` o `[PANEL] Conectar con la API`: la última. Reemplaza los datos de ejemplo cuando el backend está listo.
+1. `[BE] Contrato`: el dueño de `[BE]` mergea primero un PR mínimo a `develop` con `backend/openapi.json` y los tipos generados (`api-types.generated.ts`, D-57).
+2. En paralelo, el `[BE]` implementa endpoints, validaciones y pruebas en su rama; el `[WEB]` o `[PANEL]` construye la pantalla en su propia rama usando fixtures tipados contra ese contrato.
+3. `[WEB]` o `[PANEL] Conectar con la API`: última tarea de la tarjeta de frontend, que conecta contra el endpoint real cuando el `[BE]` está mergeado.
 
-La historia tiene **un solo PR**, que se abre cuando todo el checklist está hecho.
+Cada tarjeta tiene **su propio PR** (tope ~400 líneas de código de producción, sin contar pruebas ni archivos generados).
 
 ## Reglas
 
