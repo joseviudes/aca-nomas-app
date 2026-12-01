@@ -47,6 +47,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.39    | 30/11/2026 | José            | Agrega y acepta D-59: el filtro `openNow` calcula el estado de los negocios con `isOpenNow` y pagina el resultado en el servicio, de US-04                                                                            |
 | 0.40    | 01/12/2026 | Tobias          | La nota de D-44 suma `?abierto=si`, el parámetro del filtro "Abierto ahora" de US-04, y cómo se tratan valores inválidos                                                                                              |
 | 0.41    | 01/12/2026 | Tobias          | Agrega y acepta D-60: tarjetas, ramas y PR por grupo de funcionalidades y por área. Marca D-39 y D-40 como reemplazadas parcialmente                                                                                  |
+| 0.42    | 01/12/2026 | José            | Agrega y acepta D-61: el listado se ordena (abiertos primero y por cercanía) y suma la distancia en el servicio, de US-05 y US-06. D-59 pasa a reemplazada parcialmente                                               |
 
 ## Índice
 
@@ -110,8 +111,9 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-56 | Pruebas de punta a punta de la web con Playwright                                     | Aceptada                                                  |
 | D-57 | Contrato de la API compartido entre backend, web y panel                              | Aceptada                                                  |
 | D-58 | Foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto`         | Aceptada                                                  |
-| D-59 | Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio                  | Aceptada                                                  |
+| D-59 | Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio                  | Reemplazada parcialmente por D-61                         |
 | D-60 | Tarjetas, ramas y PR por grupo de funcionalidades y por área                          | Aceptada                                                  |
+| D-61 | Orden del listado y distancia calculados en el servicio                               | Aceptada                                                  |
 
 ---
 
@@ -769,7 +771,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
     1. Pide al repositorio todos los negocios que cumplen `q` y `category`, sin paginar (`findAll`, con el mismo orden por nombre y slug que `findPage`).
     2. Calcula el estado de cada uno con `OpeningHoursService.currentStatus` (el mismo cálculo que usa el listado, RN-01) y se queda con los que están `open`.
     3. Pagina ese resultado en memoria con `page` y `limit`. El `total` es la cantidad de negocios abiertos, no la de la localidad.
-  - Sin `openNow=true`, el listado sigue como hasta ahora: `findPage` pagina en la base.
+  - Sin `openNow=true`, el listado seguía con `findPage` paginando en la base. **Reemplazado por D-61**: el listado pasa siempre por `findAll`.
   - Un negocio en pausa o con "hoy no abro" nunca queda en la lista, porque `isOpenNow` los resuelve antes que el horario semanal.
 - **Motivo:** el estado "abierto ahora" depende de la hora, de la zona horaria de la localidad y de la pausa (RN-01 y RN-10), y no se guarda en la base (D-22). Calcularlo en un solo lugar, `isOpenNow`, evita que la lista y la tarjeta digan cosas distintas. Una localidad tiene decenas de negocios, así que traerlos todos para filtrar y paginar en memoria alcanza. El `total` y las páginas salen del mismo resultado y son siempre coherentes.
 - **Descartado:**
@@ -778,7 +780,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Filtrar solo la página pedida.** Las páginas quedarían con cantidades distintas y el `total` no respetaría el filtro, contra el criterio de aceptación de US-04.
 - **Nota:**
   - Con `openNow=true`, el costo crece con la cantidad de negocios de la localidad que cumplen `q` y `category`. Si el catálogo crece mucho, se revisa esta decisión, igual que la de D-55.
-  - US-05 (abiertos primero) también necesita el estado de todos los negocios antes de ordenar, así que es probable que reutilice este camino.
+  - US-05 (abiertos primero) también necesita el estado de todos los negocios antes de ordenar, así que reutiliza este camino. D-61 lo extiende: ahora el listado pasa **siempre** por `findAll` y pagina en memoria, con o sin `openNow`.
   - Surgió en US-04.
 
 ## D-60 Tarjetas, ramas y PR por grupo de funcionalidades y por área
@@ -797,3 +799,28 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Documentar el contrato solo como texto en Trello:** duplica la fuente de verdad y genera desfasajes de tipos al conectar con la API; `backend/openapi.json` (D-57) ya resuelve el contrato tipado y validado por CI.
   - **Unificar solo tareas del checklist dejando una tarjeta por US:** no elimina ramas compartidas ni reduce la cantidad de PR.
 - **Nota:** reemplaza parcialmente a D-39 (pasa de rama/PR por historia con rama compartida a rama/PR por grupo × área) y a D-40 (el contrato viaja en `backend/openapi.json` en `develop` en lugar de un primer commit sobre una rama compartida).
+
+## D-61 Orden del listado y distancia calculados en el servicio
+
+- **Decisión:**
+  - `GET /api/businesses` ordena siempre igual: **los negocios abiertos primero** y, dentro de cada grupo (abiertos y no abiertos), **los más cercanos al visitante**.
+  - La ubicación del visitante llega en `lat` y `lng`, que van juntas: mandar una sola da `400 VALIDATION_ERROR`. Con ellas, cada negocio trae `distanceMeters` (metros enteros, en línea recta, con Haversine) y `distanceFormatted` (`"350 m"` por debajo de 1 km y `"1,2 km"` desde 1 km, con coma y un decimal). Sin ellas, o si el negocio no tiene coordenadas, los dos campos van en `null`.
+  - Sin ubicación, los abiertos siguen primero y el resto se ordena por nombre. Dentro de un mismo grupo, los negocios sin distancia van después de los que la tienen, por nombre. Un empate de distancia también se desempata por nombre y, si el nombre es igual, por `slug`.
+  - Esto vale con cualquier combinación de `q`, `category` y `openNow`.
+  - El repositorio ya no pagina ni ordena: `findPage` se elimina y `findAll(filters)` devuelve todos los negocios que cumplen `q` y `category`, junto con su latitud y longitud. `BusinessService.list` hace siempre esto:
+    1. Pide todos los negocios con `findAll`.
+    2. Calcula el estado (`isOpenNow`) y la distancia de cada uno.
+    3. Si `openNow=true`, se queda con los abiertos (D-59).
+    4. Ordena con `openFirstThenDistance` (`domain/business-sorting.ts`). El nombre se compara sin distinguir mayúsculas ni tildes (`byName`).
+    5. Pagina el resultado en memoria. El `total` es la cantidad de negocios que cumplen los filtros.
+  - El orden y la distancia son parte del contrato (D-57): la web y el panel muestran lo que devuelve la API y no repiten la fórmula.
+- **Motivo:** el orden depende del estado, que se calcula con la hora y la zona horaria y no se guarda (D-22 y D-59), y de la distancia, que depende de quien consulta. Ninguno de los dos se puede ordenar en la base sin duplicar RN-01 en SQL, así que se calcula en un solo lugar, el servicio. Ordenar antes de paginar hace que las páginas sean consecutivas del mismo orden, sin huecos ni repetidos. Una localidad tiene decenas de negocios, así que traerlos todos alcanza. Mandar el texto ya formateado evita que cada cliente decida el redondeo y el separador decimal.
+- **Descartado:**
+  - **Calcular la distancia en SQL** (PostGIS o la fórmula en una consulta). Obliga a duplicar el orden "abiertos primero" en la base o a ordenar en dos lugares, y hoy no hay extensión geográfica instalada.
+  - **Que la web calcule la distancia** con la ubicación del navegador. Cada cliente repetiría la fórmula y el redondeo, y el orden de la API no coincidiría con lo que se muestra.
+  - **Paginar en la base cuando no hay `openNow` ni ubicación.** Sería un orden distinto según los parámetros, y "abiertos primero" también aplica sin ubicación.
+  - **Una jerarquía de clases para los órdenes** (`OpenFirstThenDistance`, `ByName`). Con dos órdenes que se componen, dos funciones comparadoras (`BusinessSortStrategy`) resuelven lo mismo con menos código. Si aparece un tercer orden elegible por la consulta, se revisa.
+- **Nota:**
+  - Igual que en D-59, el costo crece con la cantidad de negocios de la localidad. Si el catálogo crece mucho, se revisa esta decisión.
+  - La distancia es en línea recta: no es el camino a pie ni en auto.
+  - Surgió en US-05 y US-06.
