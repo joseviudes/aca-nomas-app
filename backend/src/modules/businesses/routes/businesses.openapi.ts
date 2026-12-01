@@ -27,7 +27,14 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         'devuelve solo los negocios con status.state open en el momento de la consulta; un negocio ' +
         'pausado o con "hoy no abro" nunca figura abierto (RN-01). Con false, o sin openNow, no ' +
         'filtra: no devuelve "solo los cerrados". Se combina con q y category. total y la ' +
-        'paginación cuentan solo los negocios encontrados, y si no hay ninguno, data viene vacía.',
+        'paginación cuentan solo los negocios encontrados, y si no hay ninguno, data viene vacía. ' +
+        'Orden (US-05): los negocios abiertos van primero y, dentro de cada grupo, los más cercanos ' +
+        'al visitante. Sin lat y lng, los abiertos siguen primero y dentro de cada grupo el orden ' +
+        'es por nombre. lat (-90 a 90) y lng (-180 a 180) (US-06) son la ubicación del visitante: ' +
+        'van juntas, y mandar una sola da 400. Con ellas, cada negocio trae distanceMeters (metros ' +
+        'en línea recta) y distanceFormatted, listo para mostrar ("350 m" por debajo de 1 km y ' +
+        '"1,2 km" desde 1 km). Sin ellas, o si el negocio no tiene coordenadas, los dos vienen en ' +
+        'null; un negocio sin coordenadas va después de los que tienen distancia de su grupo.',
       requestParams: { query: businessListQuerySchema },
       responses: {
         '200': {
@@ -35,7 +42,7 @@ export const businessesPaths: ZodOpenApiPathsObject = {
           content: { 'application/json': { schema: businessListResponseSchema } },
         },
         // La respuesta real de ?limit=500. El message de details sale del locale de Zod (config/zod.ts).
-        '400': errorResponse('page o limit no son válidos (VALIDATION_ERROR)', {
+        '400': errorResponse('page, limit, lat o lng no son válidos (VALIDATION_ERROR)', {
           error: {
             code: 'VALIDATION_ERROR',
             message: 'Los datos enviados no son válidos',
