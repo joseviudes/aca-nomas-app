@@ -121,6 +121,204 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inicia sesión y deja la cookie de sesión
+         * @description Si las credenciales son válidas, la respuesta trae la cookie httpOnly `session` con un JWT de corta vida (D-10). El frontend no lee el token: el navegador lo manda solo, con `credentials: 'include'`. Después de varios intentos fallidos desde la misma IP, responde 429.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LoginBody"];
+                };
+            };
+            responses: {
+                /** @description Sesión iniciada */
+                200: {
+                    headers: {
+                        /** @description Cookie httpOnly `session` con el JWT */
+                        "Set-Cookie"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SessionUser"];
+                    };
+                };
+                /** @description Los datos enviados no son válidos (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "VALIDATION_ERROR",
+                         *         "message": "Los datos enviados no son válidos",
+                         *         "details": [
+                         *           {
+                         *             "path": "body.email",
+                         *             "message": "Dirección de correo inválida"
+                         *           }
+                         *         ]
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El email o la contraseña no son correctos (INVALID_CREDENTIALS). Es el mismo error si el email no existe */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "INVALID_CREDENTIALS",
+                         *         "message": "El email o la contraseña no son correctos",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Demasiados intentos de inicio de sesión (TOO_MANY_REQUESTS) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "TOO_MANY_REQUESTS",
+                         *         "message": "Demasiados intentos. Probá de nuevo en unos minutos",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cierra la sesión y borra la cookie
+         * @description Siempre responde 204, haya o no sesión: cerrar una sesión que ya no existe no es un error.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sesión cerrada. La cookie de sesión se borra */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Datos de la sesión actual
+         * @description El panel lo usa para saber si hay sesión y proteger sus rutas (US-14).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Quién tiene la sesión abierta */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SessionUser"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/businesses": {
         parameters: {
             query?: never;
@@ -325,6 +523,12 @@ export interface components {
             /** @example una-clave-segura */
             password: string;
         };
+        LoginBody: {
+            /** @example duena@ejemplo.com */
+            email: string;
+            /** @example una-clave-segura */
+            password: string;
+        };
         RegisterResponse: {
             /** @example b3f1c2d4-0000-4000-8000-000000000000 */
             id: string;
@@ -333,6 +537,20 @@ export interface components {
              * @example duena@ejemplo.com
              */
             email: string;
+        };
+        SessionUser: {
+            /** @example b3f1c2d4-0000-4000-8000-000000000000 */
+            id: string;
+            /**
+             * Format: email
+             * @example duena@ejemplo.com
+             */
+            email: string;
+            /**
+             * @example owner
+             * @enum {string}
+             */
+            role: "owner" | "admin";
         };
         /**
          * @example {

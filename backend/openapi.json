@@ -109,6 +109,157 @@
         }
       }
     },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Inicia sesión y deja la cookie de sesión",
+        "description": "Si las credenciales son válidas, la respuesta trae la cookie httpOnly `session` con un JWT de corta vida (D-10). El frontend no lee el token: el navegador lo manda solo, con `credentials: 'include'`. Después de varios intentos fallidos desde la misma IP, responde 429.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sesión iniciada",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Cookie httpOnly `session` con el JWT",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Los datos enviados no son válidos (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Los datos enviados no son válidos",
+                    "details": [
+                      {
+                        "path": "body.email",
+                        "message": "Dirección de correo inválida"
+                      }
+                    ]
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "El email o la contraseña no son correctos (INVALID_CREDENTIALS). Es el mismo error si el email no existe",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_CREDENTIALS",
+                    "message": "El email o la contraseña no son correctos",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiados intentos de inicio de sesión (TOO_MANY_REQUESTS)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Demasiados intentos. Probá de nuevo en unos minutos",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Cierra la sesión y borra la cookie",
+        "description": "Siempre responde 204, haya o no sesión: cerrar una sesión que ya no existe no es un error.",
+        "responses": {
+          "204": {
+            "description": "Sesión cerrada. La cookie de sesión se borra"
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Datos de la sesión actual",
+        "description": "El panel lo usa para saber si hay sesión y proteger sus rutas (US-14).",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quién tiene la sesión abierta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/businesses": {
       "get": {
         "tags": [
@@ -350,6 +501,25 @@
           "password"
         ]
       },
+      "LoginBody": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "example": "duena@ejemplo.com",
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 72,
+            "example": "una-clave-segura"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
       "RegisterResponse": {
         "type": "object",
         "properties": {
@@ -367,6 +537,35 @@
         "required": [
           "id",
           "email"
+        ],
+        "additionalProperties": false
+      },
+      "SessionUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "b3f1c2d4-0000-4000-8000-000000000000"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "example": "duena@ejemplo.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin"
+            ],
+            "example": "owner"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role"
         ],
         "additionalProperties": false
       },
@@ -876,6 +1075,13 @@
         ],
         "additionalProperties": false,
         "description": "Formato de todas las respuestas de error"
+      }
+    },
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session"
       }
     }
   }
