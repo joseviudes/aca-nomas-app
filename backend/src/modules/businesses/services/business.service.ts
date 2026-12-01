@@ -91,6 +91,9 @@ export class BusinessService {
       // Hasta US-19 no hay adaptador de almacenamiento que convierta photoKey en una URL (D-14).
       photoUrl: null,
       status: toStatusResponse(status),
+      // US-06 calcula la distancia; hasta entonces, el contrato ya la declara y viene en null.
+      distanceMeters: null,
+      distanceFormatted: null,
     };
   }
 }

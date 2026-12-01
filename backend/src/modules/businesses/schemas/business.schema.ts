@@ -40,7 +40,7 @@ export const businessStatusSchema = z
 export type BusinessStatus = z.infer<typeof businessStatusSchema>;
 
 // Lo que muestra la tarjeta del listado (US-01): nombre, rubro, estado y foto. El slug arma el
-// enlace a la ficha (US-08). Las coordenadas y la distancia se suman con US-06 y US-07.
+// enlace a la ficha (US-08). La distancia (US-06) solo se calcula si el visitante manda su ubicación.
 export const businessListItemSchema = z
   .object({
     slug: z.string(),
@@ -50,6 +50,15 @@ export const businessListItemSchema = z
     // Hasta US-19 no hay almacenamiento, así que viene siempre en null.
     photoUrl: z.url().nullable(),
     status: businessStatusSchema,
+    // US-06: la calcula el backend para que la web y el panel no repitan la fórmula (D-57).
+    distanceMeters: z.number().int().min(0).nullable().meta({
+      description:
+        'Distancia en línea recta, en metros, desde la ubicación del visitante. null si no mandó lat y lng, o si el negocio no tiene coordenadas',
+    }),
+    distanceFormatted: z.string().nullable().meta({
+      description:
+        'La misma distancia lista para mostrar: "350 m" por debajo de 1 km y "1,2 km" desde 1 km. null cuando distanceMeters es null',
+    }),
   })
   .meta({ id: 'BusinessListItem' });
 
@@ -68,10 +77,23 @@ function optionalParam<T extends z.ZodType>(schema: T) {
   }, schema.optional());
 }
 
+// Como en la base (D-22): una coordenada sola no sirve para calcular la distancia.
+function requireLatLngTogether(
+  { lat, lng }: { lat?: number | undefined; lng?: number | undefined },
+  ctx: z.core.$RefinementCtx,
+): void {
+  if ((lat === undefined) === (lng === undefined)) return;
+  ctx.addIssue({
+    code: 'custom',
+    path: [lat === undefined ? 'lat' : 'lng'],
+    message: 'lat y lng van juntas',
+  });
+}
+
 // Filtros del listado, ya validados y normalizados. Los que el repositorio todavía no aplica no
 // entran en la ruta: publicarlos haría que ?openNow=true devuelva todos los negocios sin avisar.
-// Cada historia suma su campo a businessListQuerySchema cuando lo aplica, como q (US-02) y
-// category (US-03), y la regla de lat y lng se suma con US-06.
+// Cada historia suma su campo a businessListQuerySchema cuando lo aplica, como q (US-02),
+// category (US-03) y lat y lng (US-06).
 export const businessListFiltersSchema = z
   .object({
     // US-02: busca en nombre y descripción. Las mayúsculas y las tildes las resuelve el repositorio.
@@ -90,26 +112,22 @@ export const businessListFiltersSchema = z
     lat: optionalParam(z.coerce.number().min(-90).max(90)),
     lng: optionalParam(z.coerce.number().min(-180).max(180)),
   })
-  // Como en la base (D-22): una coordenada sola no sirve para calcular la distancia.
-  .superRefine(({ lat, lng }, ctx) => {
-    if ((lat === undefined) === (lng === undefined)) return;
-    ctx.addIssue({
-      code: 'custom',
-      path: [lat === undefined ? 'lat' : 'lng'],
-      message: 'lat y lng van juntas',
-    });
-  });
+  .superRefine(requireLatLngTogether);
 
 export type BusinessListFilters = z.infer<typeof businessListFiltersSchema>;
 
 // Consulta del listado: page y limit (US-01), con 20 por página por defecto, y los filtros de
-// businessListFiltersSchema que ya aplica el listado. Hoy, q (US-02), category (US-03) y openNow
-// (US-04); lat y lng se suman con US-06, cuando se calcule la distancia.
-export const businessListQuerySchema = paginationQuerySchema.extend({
-  q: businessListFiltersSchema.shape.q,
-  category: businessListFiltersSchema.shape.category,
-  openNow: businessListFiltersSchema.shape.openNow,
-});
+// businessListFiltersSchema que ya aplica el listado: q (US-02), category (US-03), openNow (US-04)
+// y lat y lng (US-05 y US-06), que ordenan por cercanía y suman la distancia a cada negocio.
+export const businessListQuerySchema = paginationQuerySchema
+  .extend({
+    q: businessListFiltersSchema.shape.q,
+    category: businessListFiltersSchema.shape.category,
+    openNow: businessListFiltersSchema.shape.openNow,
+    lat: businessListFiltersSchema.shape.lat,
+    lng: businessListFiltersSchema.shape.lng,
+  })
+  .superRefine(requireLatLngTogether);
 
 export type BusinessListQuery = z.infer<typeof businessListQuerySchema>;
 
@@ -123,8 +141,9 @@ export const businessListResponseSchema = z
   })
   .meta({
     id: 'BusinessListResponse',
-    // Lo que devuelve ?page=3&limit=2 con el seed un martes a las 10:00 de Mantilla (13:00 UTC):
-    // la ferretería está en pausa y el kiosco, abierto hasta las 23:30 (02:30 UTC del miércoles).
+    // Lo que devuelve ?page=3&limit=2 con el seed un martes a las 10:00 de Mantilla (13:00 UTC),
+    // sin lat y lng: la ferretería está en pausa y el kiosco, abierto hasta las 23:30 (02:30 UTC
+    // del miércoles). Con lat y lng, el kiosco va primero y cada negocio trae su distancia.
     example: {
       data: [
         {
@@ -133,6 +152,8 @@ export const businessListResponseSchema = z
           category: { slug: 'ferreteria', name: 'Ferretería' },
           photoUrl: null,
           status: { state: 'paused', closesAt: null, nextOpeningAt: null },
+          distanceMeters: null,
+          distanceFormatted: null,
         },
         {
           slug: 'kiosco-la-esquina',
@@ -140,6 +161,8 @@ export const businessListResponseSchema = z
           category: { slug: 'kiosco', name: 'Kiosco' },
           photoUrl: null,
           status: { state: 'open', closesAt: '2026-11-18T02:30:00.000Z', nextOpeningAt: null },
+          distanceMeters: null,
+          distanceFormatted: null,
         },
       ],
       page: 3,
