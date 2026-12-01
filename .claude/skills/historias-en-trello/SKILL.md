@@ -83,8 +83,8 @@ La tarea debe dejar claro **qué se entrega**. Si tarda más de 2 días, partirl
 Cada tarjeta pertenece a **una sola área**, con un dueño, una rama y un PR propio (sin ramas compartidas). El `[BE]` y su `[WEB]` o `[PANEL]` se planifican en el **mismo sprint**:
 
 1. `[BE] Contrato`: el dueño de `[BE]` mergea primero un PR mínimo a `develop` con `backend/openapi.json` y los tipos generados (`api-types.generated.ts`, D-57).
-2. En paralelo, el `[BE]` implementa endpoints, validaciones y pruebas en su rama; el `[WEB]` o `[PANEL]` construye la pantalla en su propia rama usando fixtures tipados contra ese contrato.
-3. `[WEB]` o `[PANEL] Conectar con la API`: última tarea de la tarjeta de frontend, que conecta contra el endpoint real cuando el `[BE]` está mergeado.
+2. En paralelo, el `[BE]` implementa endpoints, validaciones y pruebas en su rama; el `[WEB]` o `[PANEL]` puede adelantar UI/componentes en su propia rama usando datos de ejemplo / fixtures tipados contra el contrato.
+3. `[WEB]` o `[PANEL] Conectar con la API`: última tarea de la tarjeta de frontend, que conecta contra el endpoint real cuando el `[BE]` está mergeado. **Una tarjeta de frontend no se da por terminada ni pasa a `Hecho` sin el contrato oficial en `backend/openapi.json` (tipos generados en verde) y la conexión real a la API.**
 
 Cada tarjeta tiene **su propio PR** (tope ~400 líneas de código de producción, sin contar pruebas ni archivos generados).
 

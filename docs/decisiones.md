@@ -4,135 +4,139 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 
 ## Historial de versiones
 
-| Versión | Fecha | Autor | Cambios |
-|---|---|---|---|
-| 0.1 | 30/10/2026 | Equipo AcáNomás | Registro inicial |
-| 0.2 | 03/11/2026 | Tobias | Agrega D-21. Corrige el nombre del repositorio en D-16 (`aca-nomas-app`) |
-| 0.3 | 03/11/2026 | José | Agrega D-22 (modelo de datos) y divide la fila del modelo y la API en D-20 |
-| 0.4 | 03/11/2026 | Tobias | Agrega la rama `develop` a las decisiones diferidas (D-20) |
-| 0.5 | 04/11/2026 | Tobias | Agrega la respuesta paginada y la librería de logs a las decisiones diferidas (D-20) |
-| 0.6 | 04/11/2026 | Tobias | Agrega D-23: registro central de rutas en `routes.ts` |
-| 0.7 | 04/11/2026 | Tobias | Actualiza D-22 con la revisión del modelo. En D-07, "pausa" pasa a `isPaused` |
-| 0.8 | 05/11/2026 | Tobias | D-22 pasa a `Aceptada`. Agrega D-24: PostgreSQL local en el puerto 5433 |
-| 0.9 | 05/11/2026 | Tobias | Agrega D-25: diseño de la API en dos niveles y respuesta paginada. Cierra esos dos temas en D-20 |
-| 0.10 | 05/11/2026 | Tobias | Agrega D-26: API en Docker para desarrollo, con perfiles de Docker Compose |
-| 0.11 | 05/11/2026 | Josi | Agrega D-27: frontend con Next.js para la web pública. Cierra ese tema en D-20 |
-| 0.12 | 06/11/2026 | Tobias | Agrega D-28 a D-32: CORS, URLs en español, `fetch` con `http-client`, estructura del frontend y React Router. Suma a D-20 la cookie en producción y TanStack Query |
-| 0.13 | 06/11/2026 | Tobias | Agrega D-33: la web y el panel en Docker para desarrollo, y `API_INTERNAL_URL` |
-| 0.14 | 06/11/2026 | Tobias | Resuelve la localidad inicial en D-20: Mantilla, Corrientes |
-| 0.15 | 06/11/2026 | Tobias | Agrega D-34: documentación de la API con OpenAPI y Swagger. Actualiza D-25: el detalle por endpoint pasa a Swagger |
-| 0.16 | 06/11/2026 | Tobias | Agrega D-35 a D-37: Postman para escenarios, el estado de las tareas solo en Trello y las herramientas que no se suman por ahora. Actualiza D-15, D-25, D-30 y D-34 |
-| 0.17 | 06/11/2026 | Tobias | Agrega D-38: estilos con Tailwind y los tokens del mockup (06/11/2026). El equipo pasa a ser de 5 (D-37) |
-| 0.18 | 07/11/2026 | Tobias | Agrega D-39 (ramas `develop` y `main`, una rama y un PR por historia) y D-40 (reparto por área y frontend con datos de ejemplo). Actualiza D-16 y D-17. Cierra la rama `develop` en D-20 |
-| 0.19 | 07/11/2026 | Tobias | D-39 suma las protecciones de las ramas en GitHub (`develop` sin aprobaciones, CI no obligatoria). D-16 remite a D-39 |
-| 0.20 | 17/11/2026 | Josi | Agrega D-41: Luxon como librería de fechas. Completa D-12. Suma "turno" y "próxima apertura" a la tabla de D-08 |
-| 0.21 | 10/11/2026 | José | Agrega D-42 como pendiente: si Swagger declara en cada endpoint los errores comunes. Se escribió como D-41 en la rama de US-01 y se renumeró al traer D-41 de `develop` |
-| 0.22 | 10/11/2026 | José | Agrega D-43: mensajes de validación de Zod en español. Se escribió como D-42 y se renumeró por lo mismo |
-| 0.23 | 17/11/2026 | Tobias | Agrega D-44 y D-45 como pendientes: parámetros de la URL de la web en español y `pages/` con componentes de servidor en la web. Se escribieron como D-43 y D-44 y se renumeraron al traer las decisiones de `develop` |
-| 0.24 | 21/11/2026 | Tobias | Agrega D-46 como pendiente: código HTTP de la página 404 de la ficha. La nota de D-45 suma la ficha de US-08 |
-| 0.25 | 21/11/2026 | Tobias | Acepta D-45 (opción A: `pages/` con componentes de servidor en la web) y D-46 (opción A: la 404 de la ficha responde 200 con `noindex`) |
-| 0.26 | 21/11/2026 | Tobias | Agrega y acepta D-47: carpeta `metadata/` en los módulos de la web, para la vista previa de cada pantalla |
-| 0.27 | 22/11/2026 | Tobias | Agrega y acepta D-48 (zona horaria y hora actual en la ficha) y D-49 (texto de estado y horario de la semana en la ficha), de US-09 |
-| 0.28 | 23/11/2026 | Tobias | Agrega y acepta D-50: caché de los datos fijos de la API en la web, de US-03. La nota de D-44 suma `?rubro=` y cómo se trata un parámetro inválido |
-| 0.29 | 23/11/2026 | Josi | Agrega y acepta D-51: una zona horaria inválida en la base responde 500 y se registra, de la duda de la PR #19 |
-| 0.30 | 30/11/2026 | Tobias | Agrega y acepta D-52: contraseña de 8 a 72 caracteres y costo de bcrypt, de US-12 |
-| 0.31 | 30/11/2026 | Tobias | La nota de D-44 suma `?q=`, el parámetro de la búsqueda de US-02, y cómo se trata un `q` vacío o demasiado largo |
-| 0.32 | 30/11/2026 | Tobias | Acepta D-44 (opción A: parámetros de la URL en español, con `?q=` como excepción para la búsqueda). Agrega y acepta D-53: pruebas de hooks y componentes en la web con jsdom y Testing Library, de US-02 |
-| 0.33 | 30/11/2026 | Tobias | Agrega D-54 como pendiente: qué pasa con el listado de la web cuando el navegador no corre JavaScript, de la revisión de US-02 |
-| 0.34 | 30/11/2026 | Tobias | Acepta D-54 (opción A: la web necesita JavaScript y lo avisa con `<noscript>`) |
-| 0.35 | 30/11/2026 | José | Agrega y acepta D-55: la búsqueda de texto ignora mayúsculas y tildes con la extensión `unaccent` de PostgreSQL, de US-02 |
-| 0.36 | 30/11/2026 | Tobias | Agrega y acepta D-56: pruebas de punta a punta de la web con Playwright, en local y en la CI |
-| 0.37 | 30/11/2026 | Tobias | Agrega y acepta D-57: contrato de la API compartido mediante OpenAPI, tipos y constantes generadas |
-| 0.38 | 30/11/2026 | Tobias | Agrega y acepta D-58: foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto`, de US-11 |
-| 0.39 | 30/11/2026 | José | Agrega y acepta D-59: el filtro `openNow` calcula el estado de los negocios con `isOpenNow` y pagina el resultado en el servicio, de US-04 |
-| 0.40 | 01/12/2026 | Tobias | La nota de D-44 suma `?abierto=si`, el parámetro del filtro "Abierto ahora" de US-04, y cómo se tratan valores inválidos |
-| 0.41 | 01/12/2026 | Tobias | Agrega y acepta D-60: tarjetas, ramas y PR por grupo de funcionalidades y por área. Marca D-39 y D-40 como reemplazadas parcialmente |
+| Versión | Fecha      | Autor           | Cambios                                                                                                                                                                                                               |
+| ------- | ---------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1     | 30/10/2026 | Equipo AcáNomás | Registro inicial                                                                                                                                                                                                      |
+| 0.2     | 03/11/2026 | Tobias          | Agrega D-21. Corrige el nombre del repositorio en D-16 (`aca-nomas-app`)                                                                                                                                              |
+| 0.3     | 03/11/2026 | José            | Agrega D-22 (modelo de datos) y divide la fila del modelo y la API en D-20                                                                                                                                            |
+| 0.4     | 03/11/2026 | Tobias          | Agrega la rama `develop` a las decisiones diferidas (D-20)                                                                                                                                                            |
+| 0.5     | 04/11/2026 | Tobias          | Agrega la respuesta paginada y la librería de logs a las decisiones diferidas (D-20)                                                                                                                                  |
+| 0.6     | 04/11/2026 | Tobias          | Agrega D-23: registro central de rutas en `routes.ts`                                                                                                                                                                 |
+| 0.7     | 04/11/2026 | Tobias          | Actualiza D-22 con la revisión del modelo. En D-07, "pausa" pasa a `isPaused`                                                                                                                                         |
+| 0.8     | 05/11/2026 | Tobias          | D-22 pasa a `Aceptada`. Agrega D-24: PostgreSQL local en el puerto 5433                                                                                                                                               |
+| 0.9     | 05/11/2026 | Tobias          | Agrega D-25: diseño de la API en dos niveles y respuesta paginada. Cierra esos dos temas en D-20                                                                                                                      |
+| 0.10    | 05/11/2026 | Tobias          | Agrega D-26: API en Docker para desarrollo, con perfiles de Docker Compose                                                                                                                                            |
+| 0.11    | 05/11/2026 | Josi            | Agrega D-27: frontend con Next.js para la web pública. Cierra ese tema en D-20                                                                                                                                        |
+| 0.12    | 06/11/2026 | Tobias          | Agrega D-28 a D-32: CORS, URLs en español, `fetch` con `http-client`, estructura del frontend y React Router. Suma a D-20 la cookie en producción y TanStack Query                                                    |
+| 0.13    | 06/11/2026 | Tobias          | Agrega D-33: la web y el panel en Docker para desarrollo, y `API_INTERNAL_URL`                                                                                                                                        |
+| 0.14    | 06/11/2026 | Tobias          | Resuelve la localidad inicial en D-20: Mantilla, Corrientes                                                                                                                                                           |
+| 0.15    | 06/11/2026 | Tobias          | Agrega D-34: documentación de la API con OpenAPI y Swagger. Actualiza D-25: el detalle por endpoint pasa a Swagger                                                                                                    |
+| 0.16    | 06/11/2026 | Tobias          | Agrega D-35 a D-37: Postman para escenarios, el estado de las tareas solo en Trello y las herramientas que no se suman por ahora. Actualiza D-15, D-25, D-30 y D-34                                                   |
+| 0.17    | 06/11/2026 | Tobias          | Agrega D-38: estilos con Tailwind y los tokens del mockup (06/11/2026). El equipo pasa a ser de 5 (D-37)                                                                                                              |
+| 0.18    | 07/11/2026 | Tobias          | Agrega D-39 (ramas `develop` y `main`, una rama y un PR por historia) y D-40 (reparto por área y frontend con datos de ejemplo). Actualiza D-16 y D-17. Cierra la rama `develop` en D-20                              |
+| 0.19    | 07/11/2026 | Tobias          | D-39 suma las protecciones de las ramas en GitHub (`develop` sin aprobaciones, CI no obligatoria). D-16 remite a D-39                                                                                                 |
+| 0.20    | 17/11/2026 | Josi            | Agrega D-41: Luxon como librería de fechas. Completa D-12. Suma "turno" y "próxima apertura" a la tabla de D-08                                                                                                       |
+| 0.21    | 10/11/2026 | José            | Agrega D-42 como pendiente: si Swagger declara en cada endpoint los errores comunes. Se escribió como D-41 en la rama de US-01 y se renumeró al traer D-41 de `develop`                                               |
+| 0.22    | 10/11/2026 | José            | Agrega D-43: mensajes de validación de Zod en español. Se escribió como D-42 y se renumeró por lo mismo                                                                                                               |
+| 0.23    | 17/11/2026 | Tobias          | Agrega D-44 y D-45 como pendientes: parámetros de la URL de la web en español y `pages/` con componentes de servidor en la web. Se escribieron como D-43 y D-44 y se renumeraron al traer las decisiones de `develop` |
+| 0.24    | 21/11/2026 | Tobias          | Agrega D-46 como pendiente: código HTTP de la página 404 de la ficha. La nota de D-45 suma la ficha de US-08                                                                                                          |
+| 0.25    | 21/11/2026 | Tobias          | Acepta D-45 (opción A: `pages/` con componentes de servidor en la web) y D-46 (opción A: la 404 de la ficha responde 200 con `noindex`)                                                                               |
+| 0.26    | 21/11/2026 | Tobias          | Agrega y acepta D-47: carpeta `metadata/` en los módulos de la web, para la vista previa de cada pantalla                                                                                                             |
+| 0.27    | 22/11/2026 | Tobias          | Agrega y acepta D-48 (zona horaria y hora actual en la ficha) y D-49 (texto de estado y horario de la semana en la ficha), de US-09                                                                                   |
+| 0.28    | 23/11/2026 | Tobias          | Agrega y acepta D-50: caché de los datos fijos de la API en la web, de US-03. La nota de D-44 suma `?rubro=` y cómo se trata un parámetro inválido                                                                    |
+| 0.29    | 23/11/2026 | Josi            | Agrega y acepta D-51: una zona horaria inválida en la base responde 500 y se registra, de la duda de la PR #19                                                                                                        |
+| 0.30    | 30/11/2026 | Tobias          | Agrega y acepta D-52: contraseña de 8 a 72 caracteres y costo de bcrypt, de US-12                                                                                                                                     |
+| 0.31    | 30/11/2026 | Tobias          | La nota de D-44 suma `?q=`, el parámetro de la búsqueda de US-02, y cómo se trata un `q` vacío o demasiado largo                                                                                                      |
+| 0.32    | 30/11/2026 | Tobias          | Acepta D-44 (opción A: parámetros de la URL en español, con `?q=` como excepción para la búsqueda). Agrega y acepta D-53: pruebas de hooks y componentes en la web con jsdom y Testing Library, de US-02              |
+| 0.33    | 30/11/2026 | Tobias          | Agrega D-54 como pendiente: qué pasa con el listado de la web cuando el navegador no corre JavaScript, de la revisión de US-02                                                                                        |
+| 0.34    | 30/11/2026 | Tobias          | Acepta D-54 (opción A: la web necesita JavaScript y lo avisa con `<noscript>`)                                                                                                                                        |
+| 0.35    | 30/11/2026 | José            | Agrega y acepta D-55: la búsqueda de texto ignora mayúsculas y tildes con la extensión `unaccent` de PostgreSQL, de US-02                                                                                             |
+| 0.36    | 30/11/2026 | Tobias          | Agrega y acepta D-56: pruebas de punta a punta de la web con Playwright, en local y en la CI                                                                                                                          |
+| 0.37    | 30/11/2026 | Tobias          | Agrega y acepta D-57: contrato de la API compartido mediante OpenAPI, tipos y constantes generadas                                                                                                                    |
+| 0.38    | 30/11/2026 | Tobias          | Agrega y acepta D-58: foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto`, de US-11                                                                                                         |
+| 0.39    | 30/11/2026 | José            | Agrega y acepta D-59: el filtro `openNow` calcula el estado de los negocios con `isOpenNow` y pagina el resultado en el servicio, de US-04                                                                            |
+| 0.40    | 01/12/2026 | Tobias          | La nota de D-44 suma `?abierto=si`, el parámetro del filtro "Abierto ahora" de US-04, y cómo se tratan valores inválidos                                                                                              |
+| 0.41    | 01/12/2026 | Tobias          | Agrega y acepta D-60: tarjetas, ramas y PR por grupo de funcionalidades y por área. Marca D-39 y D-40 como reemplazadas parcialmente                                                                                  |
 
 ## Índice
 
-| ID | Decisión | Estado |
-|---|---|---|
-| D-01 | Tipo de producto: directorio de negocios locales | Aceptada |
-| D-02 | Backend con Node.js, Express 5 y TypeScript, sin NestJS | Aceptada |
-| D-03 | Base de datos relacional PostgreSQL, con JSONB para datos flexibles | Aceptada |
-| D-04 | Docker local en desarrollo y pruebas; Supabase solo como base en staging y producción | Aceptada |
-| D-05 | Prisma como ORM | Aceptada |
-| D-06 | Arquitectura en capas por módulos, con puertos y adaptadores en los bordes | Aceptada |
-| D-07 | Estructura de carpetas y convenciones de nombres | Aceptada |
-| D-08 | Idioma: código en inglés; interfaz y documentación en español | Aceptada |
-| D-09 | Validación con Zod y middlewares | Aceptada |
-| D-10 | Autenticación propia con bcrypt y JWT en cookie | Aceptada |
-| D-11 | Convenciones de la API | Aceptada |
-| D-12 | Zona horaria por localidad y `isOpenNow` como función pura | Aceptada (librería de fechas elegida en D-41) |
-| D-13 | Mapas con Leaflet y OpenStreetMap | Aceptada |
-| D-14 | Fotos mediante un puerto de almacenamiento | Aceptada |
-| D-15 | Herramientas de calidad y pruebas | Aceptada |
-| D-16 | Reglas de Git y repositorio público | Aceptada (ramas y aprobación de PR actualizadas por D-39) |
-| D-17 | Organización del trabajo | Aceptada (reparto y etiquetas actualizados por D-40) |
-| D-18 | Un único MVP | Aceptada |
-| D-19 | Patrones de diseño | Aceptada |
-| D-20 | Decisiones diferidas | Pendiente |
-| D-21 | Sin atribución a IA en commits y PR | Aceptada |
-| D-22 | Modelo de datos | Aceptada |
-| D-23 | Registro central de rutas en `routes.ts` | Aceptada |
-| D-24 | PostgreSQL local en el puerto 5433 | Aceptada |
-| D-25 | Diseño de la API en dos niveles y respuesta paginada | Aceptada (el detalle por endpoint pasa a D-34) |
-| D-26 | API en Docker para desarrollo, con perfiles de Docker Compose | Aceptada |
-| D-27 | Frontend con Next.js para la web pública | Aceptada |
-| D-28 | CORS con lista de orígenes permitidos | Aceptada |
-| D-29 | URLs del frontend en español | Aceptada |
-| D-30 | `fetch` con un `http-client` propio en los dos frontends | Aceptada |
-| D-31 | Estructura del frontend por módulos y capas | Aceptada |
-| D-32 | React Router en el panel | Aceptada |
-| D-33 | Web y panel en Docker para desarrollo | Aceptada |
-| D-34 | Documentación de la API con OpenAPI y Swagger, generada desde Zod | Aceptada |
-| D-35 | Postman para escenarios, no como catálogo de endpoints | Aceptada |
-| D-36 | El estado de las tareas vive solo en Trello | Aceptada |
-| D-37 | Herramientas que no se suman por ahora | Aceptada |
-| D-38 | Estilos con Tailwind CSS y los tokens del mockup | Aceptada |
-| D-39 | Ramas `develop` y `main`, con una rama y un PR por historia | Reemplazada parcialmente por D-60 |
-| D-40 | Reparto por área y frontend en paralelo con datos de ejemplo | Reemplazada parcialmente por D-60 |
-| D-41 | Luxon como librería de fechas | Aceptada |
-| D-42 | Errores comunes en Swagger | Pendiente |
-| D-43 | Mensajes de validación de Zod en español | Aceptada |
-| D-44 | Parámetros de la URL de la web en español | Aceptada |
-| D-45 | `pages/` con componentes de servidor en los módulos de la web | Aceptada |
-| D-46 | Código HTTP de la página 404 de la ficha | Aceptada |
-| D-47 | Carpeta `metadata/` en los módulos de la web | Aceptada |
-| D-48 | Zona horaria y hora actual en la ficha | Aceptada |
-| D-49 | Texto de estado y horario de la semana de la ficha | Aceptada |
-| D-50 | Caché de datos fijos de la API en la web | Aceptada |
-| D-51 | Zona horaria inválida en una localidad | Aceptada |
-| D-52 | Contraseña de 8 a 72 caracteres y costo de bcrypt | Aceptada |
-| D-53 | Pruebas de hooks y componentes en la web con jsdom y Testing Library | Aceptada |
-| D-54 | Listado de la web sin JavaScript | Aceptada |
-| D-55 | Búsqueda de texto sin mayúsculas ni tildes con `unaccent` | Aceptada |
-| D-56 | Pruebas de punta a punta de la web con Playwright | Aceptada |
-| D-57 | Contrato de la API compartido entre backend, web y panel | Aceptada |
-| D-58 | Foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto` | Aceptada |
-| D-59 | Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio | Aceptada |
-| D-60 | Tarjetas, ramas y PR por grupo de funcionalidades y por área | Aceptada |
+| ID   | Decisión                                                                              | Estado                                                    |
+| ---- | ------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| D-01 | Tipo de producto: directorio de negocios locales                                      | Aceptada                                                  |
+| D-02 | Backend con Node.js, Express 5 y TypeScript, sin NestJS                               | Aceptada                                                  |
+| D-03 | Base de datos relacional PostgreSQL, con JSONB para datos flexibles                   | Aceptada                                                  |
+| D-04 | Docker local en desarrollo y pruebas; Supabase solo como base en staging y producción | Aceptada                                                  |
+| D-05 | Prisma como ORM                                                                       | Aceptada                                                  |
+| D-06 | Arquitectura en capas por módulos, con puertos y adaptadores en los bordes            | Aceptada                                                  |
+| D-07 | Estructura de carpetas y convenciones de nombres                                      | Aceptada                                                  |
+| D-08 | Idioma: código en inglés; interfaz y documentación en español                         | Aceptada                                                  |
+| D-09 | Validación con Zod y middlewares                                                      | Aceptada                                                  |
+| D-10 | Autenticación propia con bcrypt y JWT en cookie                                       | Aceptada                                                  |
+| D-11 | Convenciones de la API                                                                | Aceptada                                                  |
+| D-12 | Zona horaria por localidad y `isOpenNow` como función pura                            | Aceptada (librería de fechas elegida en D-41)             |
+| D-13 | Mapas con Leaflet y OpenStreetMap                                                     | Aceptada                                                  |
+| D-14 | Fotos mediante un puerto de almacenamiento                                            | Aceptada                                                  |
+| D-15 | Herramientas de calidad y pruebas                                                     | Aceptada                                                  |
+| D-16 | Reglas de Git y repositorio público                                                   | Aceptada (ramas y aprobación de PR actualizadas por D-39) |
+| D-17 | Organización del trabajo                                                              | Aceptada (reparto y etiquetas actualizados por D-40)      |
+| D-18 | Un único MVP                                                                          | Aceptada                                                  |
+| D-19 | Patrones de diseño                                                                    | Aceptada                                                  |
+| D-20 | Decisiones diferidas                                                                  | Pendiente                                                 |
+| D-21 | Sin atribución a IA en commits y PR                                                   | Aceptada                                                  |
+| D-22 | Modelo de datos                                                                       | Aceptada                                                  |
+| D-23 | Registro central de rutas en `routes.ts`                                              | Aceptada                                                  |
+| D-24 | PostgreSQL local en el puerto 5433                                                    | Aceptada                                                  |
+| D-25 | Diseño de la API en dos niveles y respuesta paginada                                  | Aceptada (el detalle por endpoint pasa a D-34)            |
+| D-26 | API en Docker para desarrollo, con perfiles de Docker Compose                         | Aceptada                                                  |
+| D-27 | Frontend con Next.js para la web pública                                              | Aceptada                                                  |
+| D-28 | CORS con lista de orígenes permitidos                                                 | Aceptada                                                  |
+| D-29 | URLs del frontend en español                                                          | Aceptada                                                  |
+| D-30 | `fetch` con un `http-client` propio en los dos frontends                              | Aceptada                                                  |
+| D-31 | Estructura del frontend por módulos y capas                                           | Aceptada                                                  |
+| D-32 | React Router en el panel                                                              | Aceptada                                                  |
+| D-33 | Web y panel en Docker para desarrollo                                                 | Aceptada                                                  |
+| D-34 | Documentación de la API con OpenAPI y Swagger, generada desde Zod                     | Aceptada                                                  |
+| D-35 | Postman para escenarios, no como catálogo de endpoints                                | Aceptada                                                  |
+| D-36 | El estado de las tareas vive solo en Trello                                           | Aceptada                                                  |
+| D-37 | Herramientas que no se suman por ahora                                                | Aceptada                                                  |
+| D-38 | Estilos con Tailwind CSS y los tokens del mockup                                      | Aceptada                                                  |
+| D-39 | Ramas `develop` y `main`, con una rama y un PR por historia                           | Reemplazada parcialmente por D-60                         |
+| D-40 | Reparto por área y frontend en paralelo con datos de ejemplo                          | Reemplazada parcialmente por D-60                         |
+| D-41 | Luxon como librería de fechas                                                         | Aceptada                                                  |
+| D-42 | Errores comunes en Swagger                                                            | Pendiente                                                 |
+| D-43 | Mensajes de validación de Zod en español                                              | Aceptada                                                  |
+| D-44 | Parámetros de la URL de la web en español                                             | Aceptada                                                  |
+| D-45 | `pages/` con componentes de servidor en los módulos de la web                         | Aceptada                                                  |
+| D-46 | Código HTTP de la página 404 de la ficha                                              | Aceptada                                                  |
+| D-47 | Carpeta `metadata/` en los módulos de la web                                          | Aceptada                                                  |
+| D-48 | Zona horaria y hora actual en la ficha                                                | Aceptada                                                  |
+| D-49 | Texto de estado y horario de la semana de la ficha                                    | Aceptada                                                  |
+| D-50 | Caché de datos fijos de la API en la web                                              | Aceptada                                                  |
+| D-51 | Zona horaria inválida en una localidad                                                | Aceptada                                                  |
+| D-52 | Contraseña de 8 a 72 caracteres y costo de bcrypt                                     | Aceptada                                                  |
+| D-53 | Pruebas de hooks y componentes en la web con jsdom y Testing Library                  | Aceptada                                                  |
+| D-54 | Listado de la web sin JavaScript                                                      | Aceptada                                                  |
+| D-55 | Búsqueda de texto sin mayúsculas ni tildes con `unaccent`                             | Aceptada                                                  |
+| D-56 | Pruebas de punta a punta de la web con Playwright                                     | Aceptada                                                  |
+| D-57 | Contrato de la API compartido entre backend, web y panel                              | Aceptada                                                  |
+| D-58 | Foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto`         | Aceptada                                                  |
+| D-59 | Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio                  | Aceptada                                                  |
+| D-60 | Tarjetas, ramas y PR por grupo de funcionalidades y por área                          | Aceptada                                                  |
 
 ---
 
 ## D-01 Tipo de producto: directorio de negocios locales
+
 - **Decisión:** AcáNomás es un directorio web de negocios locales (plataforma de descubrimiento), no un CRM ni un e-commerce.
 - **Motivo:** el objetivo es que los vecinos encuentren negocios y sepan si están abiertos. No hay carrito, pagos ni gestión de clientes.
 - **Descartado:** CRM (gestiona clientes propios) y e-commerce (la compra ocurre dentro del sistema).
 
 ## D-02 Backend con Node.js, Express 5 y TypeScript, sin NestJS
+
 - **Decisión:** API REST con Express 5 y TypeScript.
 - **Motivo:** aplicar lo visto en el curso y entender lo que los frameworks esconden. Express 5 maneja los errores de funciones `async` sin `try/catch` en cada ruta.
 - **Descartado:** NestJS (esconde conceptos que se quieren aprender).
 - **Nota:** el curso usa ESM (`"type": "module"`); definir el `tsconfig` una sola vez al inicio.
 
 ## D-03 Base de datos relacional PostgreSQL, con JSONB para datos flexibles
+
 - **Decisión:** modelo principalmente relacional. `JSONB` solo donde el dato es flexible o anidado.
 - **Motivo:** las relaciones (dueño, negocio, localidad, rubro) encajan mejor en SQL. `JSONB` aporta flexibilidad de documentos donde hace falta.
 - **Descartado:** MongoDB (se evaluó por el curso; se prefirió el modelo relacional).
 - **Nota:** BSON es de MongoDB; el equivalente en PostgreSQL es `JSONB`.
 
 ## D-04 Docker local en desarrollo y pruebas; Supabase solo como base en staging y producción
+
 - **Decisión:** cada integrante usa su propio PostgreSQL local con Docker. Supabase se usa únicamente como base de datos cuando exista un despliegue.
 - **Motivo:** evitar que se pisen los datos y las migraciones, y no depender de internet. Se aplican los conceptos del curso (autenticación propia).
 - **Descartado:** base compartida de Supabase para desarrollo; Supabase Auth.
@@ -143,12 +147,14 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Seed con datos de prueba y `migrate reset` para volver al estado inicial.
 
 ## D-05 Prisma como ORM
+
 - **Decisión:** Prisma, con migraciones versionadas en el repositorio y un script de seed.
 - **Motivo:** es el más usado, tiene tipos generados y buena experiencia de desarrollo.
 - **Descartado:** Drizzle (válido, más cercano a SQL) y TypeORM (menos recomendado hoy).
 - **Nota:** PostGIS no tiene soporte nativo en Prisma. Para el MVP la distancia se calcula en la aplicación (Haversine).
 
 ## D-06 Arquitectura en capas por módulos, con puertos y adaptadores en los bordes
+
 - **Decisión:** monolito modular con capas `controllers → services → repositories`. Lo externo (base, fotos, mails) se conecta por **puertos** (interfaces) con **adaptadores** (clases que las implementan).
 - **Motivo:** es la arquitectura vista en clase, con la inversión de dependencias que permite probar sin infraestructura real y cambiar de tecnología sin tocar la lógica.
 - **Reglas:**
@@ -160,6 +166,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Cómo describirla:** arquitectura en capas organizada por módulos, con inversión de dependencias en la infraestructura.
 
 ## D-07 Estructura de carpetas y convenciones de nombres
+
 - **Decisión:**
   - Módulos en `modules/`, con una subcarpeta por capa: `routes/`, `controllers/`, `services/`, `repositories/`, `schemas/`, `domain/`.
   - Contratos en `shared/ports/`; implementaciones en `infrastructure/` (una subcarpeta por capacidad: `database/`, `storage/`, `mailer/`).
@@ -168,33 +175,37 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** los repositorios viven dentro de cada módulo, y en `infrastructure/database/` queda solo el cliente de Prisma. Es una decisión práctica, distinta de clean pura.
 
 ## D-08 Idioma
+
 - **Decisión:** código, base de datos y rutas de la API en inglés. Interfaz, documentación, descripciones de commits y de PR en español.
 - **Motivo:** el inglés es el estándar de la industria y evita mezclar idiomas en los nombres.
 
-| Español | Inglés |
-|---|---|
-| negocio | `business` |
-| ficha | `listing` |
-| rubro | `category` |
-| localidad | `locality` |
-| dueño | `owner` |
-| horario | `openingHours` |
-| abierto ahora | `isOpenNow` |
-| hoy no abro | `closedToday` |
-| pausa | `isPaused` |
-| turno | `shift` |
+| Español          | Inglés          |
+| ---------------- | --------------- |
+| negocio          | `business`      |
+| ficha            | `listing`       |
+| rubro            | `category`      |
+| localidad        | `locality`      |
+| dueño            | `owner`         |
+| horario          | `openingHours`  |
+| abierto ahora    | `isOpenNow`     |
+| hoy no abro      | `closedToday`   |
+| pausa            | `isPaused`      |
+| turno            | `shift`         |
 | próxima apertura | `nextOpeningAt` |
 
 ## D-09 Validación con Zod y middlewares
+
 - **Decisión:** los esquemas de Zod cumplen el rol de DTO. Un middleware `validate(schema)` valida cuerpo, parámetros y consulta. Los tipos se obtienen con `z.infer`. Las variables de entorno también se validan con Zod al arrancar.
 - **Aclaración:** DAO y DTO son cosas distintas. El DAO/repositorio accede a datos; el DTO describe la forma de los datos que viajan.
 
 ## D-10 Autenticación propia con bcrypt y JWT en cookie
+
 - **Decisión:** registro y login con email y contraseña (bcrypt). Sesión con JWT de vida corta en cookie `httpOnly` y `SameSite`. Roles `owner` y `admin`. Límite de intentos en el login.
 - **Motivo:** aplicar lo visto en la clase de hashing y JWT.
 - **Futuro:** enlace mágico por email y cuentas de vecinos (fuera del MVP).
 
 ## D-11 Convenciones de la API
+
 - **Decisión:**
   - Prefijo `/api` sin número de versión (`/api/businesses`). Se agrega versión solo si aparece un cliente externo.
   - Rutas con sustantivos en plural.
@@ -204,35 +215,39 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Motivo:** el frontend y la API se despliegan juntos, por lo que el versionado no aporta valor hoy.
 
 ## D-12 Zona horaria por localidad y `isOpenNow` como función pura
+
 - **Decisión:** cada localidad guarda su zona horaria IANA (`America/Argentina/Buenos_Aires`). `isOpenNow(hours, now, timezone)` recibe la hora actual como parámetro. Se usa una librería de fechas (Luxon o date-fns-tz).
 - **Motivo:** se puede probar con cualquier fecha y evita los errores típicos de horarios.
 - **Casos a probar:** turnos partidos, cierre pasada la medianoche, días sin turnos, "hoy no abro", pausa.
 - **Nota:** la librería elegida es Luxon (D-41).
 
 ## D-13 Mapas con Leaflet y OpenStreetMap
+
 - **Decisión:** el dueño marca la ubicación con un clic en el mapa (sin convertir direcciones en coordenadas). La ubicación del visitante se pide con la geolocalización del navegador.
 - **Motivo:** gratis y sin clave de API.
 - **Descartado:** Google Maps (requiere cuenta de facturación).
 - **Nota:** revisar la política de uso de los mosaicos antes de desplegar.
 
 ## D-14 Fotos mediante un puerto de almacenamiento
+
 - **Decisión:** puerto `StorageService`. Adaptador local en desarrollo y Supabase Storage al desplegar. Formatos JPG, PNG y WebP de hasta 5 MB.
 - **Motivo:** caso real de puertos y adaptadores, y desarrollo sin depender de internet.
 
 ## D-15 Herramientas de calidad y pruebas
 
-| Herramienta | Uso | Cuándo |
-|---|---|---|
-| Vitest | Pruebas unitarias (`isOpenNow`, servicios) | Desde el inicio |
-| Postman | Escenarios de varios pasos con sesión; colección exportada en `docs/postman/` (D-35) | Desde el inicio |
-| Supertest | Pruebas de endpoints contra una base de pruebas | Cuando existan los endpoints principales |
-| Playwright | Flujos completos en el navegador | Cuando exista el frontend |
-| ESLint y Prettier | Estilo de código | Desde el inicio |
-| GitHub Actions | Lint y pruebas en cada PR | Desde el inicio |
+| Herramienta       | Uso                                                                                  | Cuándo                                   |
+| ----------------- | ------------------------------------------------------------------------------------ | ---------------------------------------- |
+| Vitest            | Pruebas unitarias (`isOpenNow`, servicios)                                           | Desde el inicio                          |
+| Postman           | Escenarios de varios pasos con sesión; colección exportada en `docs/postman/` (D-35) | Desde el inicio                          |
+| Supertest         | Pruebas de endpoints contra una base de pruebas                                      | Cuando existan los endpoints principales |
+| Playwright        | Flujos completos en el navegador                                                     | Cuando exista el frontend                |
+| ESLint y Prettier | Estilo de código                                                                     | Desde el inicio                          |
+| GitHub Actions    | Lint y pruebas en cada PR                                                            | Desde el inicio                          |
 
 - **Reglas de arquitectura:** se verifican también con reglas de importación en ESLint (por ejemplo, los servicios no importan Prisma).
 
 ## D-16 Reglas de Git y repositorio público
+
 - **Decisión:**
   - Repositorio público con datos ficticios y sin secretos (`.env` ignorado, `.env.example` de muestra, análisis de secretos de GitHub activo).
   - `main` protegida: PR obligatorio y aprobación final del responsable del repositorio. (D-39 lo precisa: `main` exige 1 aprobación de un compañero.)
@@ -243,6 +258,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** D-39 actualiza dos puntos: las ramas salen de `develop` (no de `main`) y un PR a `develop` lo aprueba cualquier compañero, no solo el responsable del repositorio.
 
 ## D-17 Organización del trabajo
+
 - **Decisión:** tablero Kanban en Trello con tareas técnicas chicas (de uno a dos días). Cada integrante toma tareas y se las asigna. Máximo dos tarjetas en curso por persona.
 - **Columnas:** Épicas · Backlog · Sprint actual · En curso · En revisión · Hecho.
 - **Etiquetas:** una por épica, una por área (backend, panel, web).
@@ -252,52 +268,55 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Definición de hecho:** funciona, tiene prueba, pasó revisión de PR y está mergeado.
 
 ## D-18 Un único MVP
+
 - **Decisión:** el MVP incluye todos los requisitos del ERS, también mapa, foto y geolocalización. La prioridad indica el orden de construcción y qué se recorta último si el plazo se complica.
 - **Plazo:** mediados de diciembre de 2026.
 
 ## D-19 Patrones de diseño
 
-| Patrón | Dónde | Fase |
-|---|---|---|
-| Repository | `repositories/` | MVP |
-| Inyección de dependencias por constructor, conectada en `container.ts` | Servicios y repositorios | MVP |
-| Adapter | `infrastructure/` | MVP |
-| Middleware (cadena de responsabilidad) | Autenticación, validación, errores, logs | MVP |
-| DTO con Zod | `schemas/` | MVP |
-| Strategy | Ordenamiento de resultados | MVP |
-| Jerarquía de errores | `AppError` y subclases | MVP |
-| Singleton | Cliente único de Prisma | MVP |
-| Decorator | Repositorio con caché | Fase 2 |
-| Observer | Registro de visitas y métricas | Fase 2 |
-| Specification / Query Object | Filtros combinables | Fase 2 |
+| Patrón                                                                 | Dónde                                    | Fase   |
+| ---------------------------------------------------------------------- | ---------------------------------------- | ------ |
+| Repository                                                             | `repositories/`                          | MVP    |
+| Inyección de dependencias por constructor, conectada en `container.ts` | Servicios y repositorios                 | MVP    |
+| Adapter                                                                | `infrastructure/`                        | MVP    |
+| Middleware (cadena de responsabilidad)                                 | Autenticación, validación, errores, logs | MVP    |
+| DTO con Zod                                                            | `schemas/`                               | MVP    |
+| Strategy                                                               | Ordenamiento de resultados               | MVP    |
+| Jerarquía de errores                                                   | `AppError` y subclases                   | MVP    |
+| Singleton                                                              | Cliente único de Prisma                  | MVP    |
+| Decorator                                                              | Repositorio con caché                    | Fase 2 |
+| Observer                                                               | Registro de visitas y métricas           | Fase 2 |
+| Specification / Query Object                                           | Filtros combinables                      | Fase 2 |
 
 - **Criterio:** un patrón se aplica cuando resuelve un problema real.
 
 ## D-20 Decisiones diferidas
 
-| Tema | Valor por defecto | Estado |
-|---|---|---|
-| Localidad inicial | Mantilla, Corrientes. El seed la usa con centro en la plaza | Resuelta |
-| Aprobación de fichas nuevas | Se publican de inmediato | A confirmar |
-| Un dueño con varios negocios | El modelo lo permite; la interfaz del MVP muestra uno | A confirmar |
-| Rubros | Lista fija chica por seed; administración en otra fase | A definir |
-| Frontend de la web pública | Next.js o renderizado en el servidor para vistas previas al compartir; panel como SPA con Vite | Resuelta en D-27 |
-| Hosting del primer despliegue | Sin definir | Pendiente |
-| Modelo de datos | Definido en D-22 | Resuelta |
-| Diseño de la API | Definido en D-25 (`docs/api.md`) | Resuelta |
-| Rama `develop` | `develop` para el sprint y `main` para lo entregado | Resuelta en D-39 |
-| Respuesta paginada | `{ data, page, limit, total }`, con `limit` máximo de 100 | Resuelta en D-25 |
-| Librería de logs | Logger propio mínimo con `console` (una línea por request) | Se evalúa antes del primer despliegue |
-| Cookie de sesión en producción | Un dominio propio con subdominios (`api.`, `panel.`), para que la cookie no sea de terceros (D-28) | Se confirma con el hosting |
-| Estado de servidor en el panel | Hooks propios sobre el `http-client` (D-30). Se evalúa TanStack Query | Con las primeras pantallas con datos |
+| Tema                           | Valor por defecto                                                                                  | Estado                                |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Localidad inicial              | Mantilla, Corrientes. El seed la usa con centro en la plaza                                        | Resuelta                              |
+| Aprobación de fichas nuevas    | Se publican de inmediato                                                                           | A confirmar                           |
+| Un dueño con varios negocios   | El modelo lo permite; la interfaz del MVP muestra uno                                              | A confirmar                           |
+| Rubros                         | Lista fija chica por seed; administración en otra fase                                             | A definir                             |
+| Frontend de la web pública     | Next.js o renderizado en el servidor para vistas previas al compartir; panel como SPA con Vite     | Resuelta en D-27                      |
+| Hosting del primer despliegue  | Sin definir                                                                                        | Pendiente                             |
+| Modelo de datos                | Definido en D-22                                                                                   | Resuelta                              |
+| Diseño de la API               | Definido en D-25 (`docs/api.md`)                                                                   | Resuelta                              |
+| Rama `develop`                 | `develop` para el sprint y `main` para lo entregado                                                | Resuelta en D-39                      |
+| Respuesta paginada             | `{ data, page, limit, total }`, con `limit` máximo de 100                                          | Resuelta en D-25                      |
+| Librería de logs               | Logger propio mínimo con `console` (una línea por request)                                         | Se evalúa antes del primer despliegue |
+| Cookie de sesión en producción | Un dominio propio con subdominios (`api.`, `panel.`), para que la cookie no sea de terceros (D-28) | Se confirma con el hosting            |
+| Estado de servidor en el panel | Hooks propios sobre el `http-client` (D-30). Se evalúa TanStack Query                              | Con las primeras pantallas con datos  |
 
 ## D-21 Sin atribución a IA en commits y PR
+
 - **Decisión:** los commits y los PR no llevan `Co-Authored-By` ni mencionan a Claude u otra herramienta de IA.
 - **Motivo:** el autor del commit es quien sube el cambio y responde por él. Algunas herramientas agregan la atribución por defecto, así que la regla tiene que estar escrita.
 - **Descartado:** dejar que cada integrante decida, porque el historial queda inconsistente.
 - **Nota:** la regla está en `CONTRIBUTING.md` y en la skill `git-y-pr`.
 
 ## D-22 Modelo de datos
+
 - **Decisión:**
   - Seis tablas: `localities`, `categories`, `users`, `businesses`, `opening_hours` y `contact_channels`. El diagrama está en `docs/diagramas/modelo-de-datos.md`.
   - Identificadores UUID v7: empiezan con la fecha, así los registros quedan ordenados y el índice rinde mejor.
@@ -316,18 +335,21 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** el rol `admin` existe en el modelo, pero el panel de administración está fuera del MVP, por lo que no tiene interfaz. Si más adelante se agregan cuentas de vecinos, se suma un valor nuevo al rol con una migración. El equipo terminó la revisión el 05/11/2026.
 
 ## D-23 Registro central de rutas en `routes.ts`
+
 - **Decisión:** las rutas de todos los módulos se registran en `src/routes.ts`. Ese archivo arma un único router (`createApiRouter`) y `app.ts` lo monta bajo `/api`. Cada módulo sigue definiendo sus rutas en su carpeta `routes/`.
 - **Motivo:** `app.ts` arma la cadena de middlewares (logs, JSON, rutas, 404 y errores). La lista de rutas cambia cada vez que se agrega un módulo, por otra razón. Separarlas deja `app.ts` legible de un vistazo y evita que crezca con cada módulo.
 - **Descartado:** registrar cada router con `app.use()` directo en `app.ts`, porque mezcla las dos responsabilidades y se llena a medida que aparecen módulos.
 - **Nota:** complementa a D-07. El prefijo `/api` (D-11) se define una sola vez, en `app.ts`; en `routes.ts` las rutas van sin el prefijo (`/businesses`).
 
 ## D-24 PostgreSQL local en el puerto 5433
+
 - **Decisión:** el `docker-compose.yml` expone PostgreSQL en el puerto `5433` de la máquina (`5433:5432`). `DATABASE_URL` en `backend/.env.example` apunta a `localhost:5433`.
 - **Motivo:** quien ya tiene PostgreSQL instalado en su máquina lo tiene ocupando el `5432`. Con `5433` el contenedor y la instalación conviven sin conflicto, y todo el equipo usa la misma URL.
 - **Descartado:** el `5432` por defecto, porque obliga a apagar el PostgreSQL instalado o a que cada uno cambie el puerto en su `.env`.
 - **Nota:** dentro del contenedor PostgreSQL sigue en `5432`; solo cambia el puerto de la máquina. Complementa a D-04.
 
 ## D-25 Diseño de la API en dos niveles y respuesta paginada
+
 - **Decisión:**
   - La API se diseña en dos niveles, en `docs/api.md`. Las **reglas comunes** (forma de las respuestas, paginación, errores, nombres, fechas y códigos HTTP) se definen una vez y valen para todos los módulos. El **detalle de cada endpoint** (campos, ejemplo y errores propios) lo escribe quien implementa la historia, en el mismo PR.
   - El documento tiene además una lista de los endpoints del MVP, sacada de las historias. Se actualiza en el PR que agrega o cambia un endpoint.
@@ -340,6 +362,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Actualización (06/11/2026):** el detalle de cada endpoint ya no se escribe en `docs/api.md`: se genera con OpenAPI desde los esquemas Zod y se ve en Swagger (D-34). Las reglas comunes y la lista de endpoints siguen en `docs/api.md`.
 
 ## D-26 API en Docker para desarrollo, con perfiles de Docker Compose
+
 - **Decisión:**
   - `backend/Dockerfile` es una imagen de **desarrollo**: corre `npm run dev`, que reinicia el servidor al guardar. Al arrancar aplica las migraciones pendientes.
   - `docker-compose.yml` usa perfiles para elegir qué levantar. Sin perfil levanta solo la base de datos; con `--profile api` levanta también la API.
@@ -351,6 +374,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** complementa a D-04 y D-24. La imagen de producción se define con el hosting del primer despliegue.
 
 ## D-27 Frontend con Next.js para la web pública
+
 - **Decisión:**
   - La web pública se construye con Next.js (TypeScript, App Router), en la carpeta `web/`, hermana de `backend/`.
   - El panel se mantiene como SPA con Vite y React, en `panel/`, tal como ya figuraba por defecto en D-20.
@@ -360,6 +384,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** el equipo tuvo la primera clase de React del bootcamp el 05/11/2026, lo que desbloquea las dos tareas de inicialización de EP-00 (`[WEB]` y `[PANEL]`).
 
 ## D-28 CORS con lista de orígenes permitidos
+
 - **Decisión:**
   - El backend usa el paquete `cors` con una lista explícita de orígenes en la variable `CORS_ORIGINS`, separados por comas y validados con Zod. Fuera de producción, por defecto: `http://localhost:3001` (web) y `http://localhost:3002` (panel). En producción es obligatoria: si falta, la API no arranca.
   - Va con `credentials: true`, para que viaje la cookie de sesión (D-10).
@@ -369,12 +394,14 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** en producción, si la API y los frontends quedan en dominios distintos, la cookie pasa a ser de terceros y los navegadores la bloquean cada vez más. La idea es usar un dominio propio con subdominios; queda en D-20 hasta definir el hosting.
 
 ## D-29 URLs del frontend en español
+
 - **Decisión:** las URLs que ve el usuario en la web y en el panel van en español: `/negocios/[slug]`, `/ingresar`, `/mis-negocios`. Las rutas de la API siguen en inglés (D-08) y el código también.
 - **Motivo:** el vecino lee, comparte y escribe esas URLs. Un enlace como `/negocios/panaderia-la-espiga` se entiende al pegarlo en WhatsApp.
 - **Descartado:** URLs en inglés, porque mezclan idiomas en lo que ve el usuario.
 - **Nota:** el nombre del componente sigue en inglés (`BusinessPage`); solo cambia el texto de la URL.
 
 ## D-30 `fetch` con un `http-client` propio en los dos frontends
+
 - **Decisión:**
   - Las dos apps llaman a la API con `fetch` a través de `src/shared/api/http-client.ts`, el único archivo que usa `fetch` directamente.
   - El `http-client` arma la URL desde `config/env.ts`, manda siempre `credentials: 'include'`, convierte el JSON y, si la respuesta no es `ok`, lanza un `ApiError` con el `code`, el `message` y los `details` del formato de errores de la API. Opcionalmente valida la respuesta con un esquema Zod.
@@ -386,6 +413,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** la copia en dos apps se revisa si aparece otra pieza para compartir entre la web y el panel (D-37).
 
 ## D-31 Estructura del frontend por módulos y capas
+
 - **Decisión:**
   - Las dos apps se organizan por módulo, con los mismos nombres que el backend (`auth`, `businesses`, `opening-hours`…), en `src/modules/`.
   - Dentro de cada módulo, las capas son `pages` (arma la pantalla) → `hooks` (estado y lógica) → `api` (llamadas HTTP), más `components` (solo vista, por props), `schemas` (Zod) y `domain` (funciones puras).
@@ -395,15 +423,17 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - "Abierto ahora" no se recalcula en el frontend: lo devuelve la API.
   - El detalle está en la skill `estructura-del-frontend`.
 - **Motivo:** es la misma idea que el backend (D-06): separar vista, lógica y acceso a datos, y que cada integrante encuentre las cosas en el mismo lugar en las tres apps.
-- **Descartado:** carpetas por tipo (`components/`, `hooks/` y `services/` globales), porque con varios módulos mezclan todo; un paquete compartido de tipos entre backend y frontend, porque necesita *workspaces* y es demasiado para el tamaño del proyecto.
+- **Descartado:** carpetas por tipo (`components/`, `hooks/` y `services/` globales), porque con varios módulos mezclan todo; un paquete compartido de tipos entre backend y frontend, porque necesita _workspaces_ y es demasiado para el tamaño del proyecto.
 
 ## D-32 React Router en el panel
-- **Decisión:** el panel usa React Router (paquete `react-router`, modo *data* con `createBrowserRouter`). Todas las rutas se registran en `src/app/router.tsx`.
+
+- **Decisión:** el panel usa React Router (paquete `react-router`, modo _data_ con `createBrowserRouter`). Todas las rutas se registran en `src/app/router.tsx`.
 - **Motivo:** es el router más usado y documentado para una SPA con React, y el más probable en el curso. Tener todas las rutas en un archivo sigue la idea de D-23 en el backend.
 - **Descartado:** TanStack Router, que tiene mejor tipado pero menos material para aprender; ruteo propio con estado, porque no maneja el historial ni los enlaces.
 - **Nota:** desde la versión 8, `RouterProvider` se importa de `react-router/dom` y todo lo demás de `react-router`. Ya no existe `react-router-dom`.
 
 ## D-33 Web y panel en Docker para desarrollo
+
 - **Decisión:**
   - `web/Dockerfile` y `panel/Dockerfile` son imágenes de **desarrollo**, con la misma base que la API (`node:24-bookworm-slim`). Corren `npm run dev` escuchando en `0.0.0.0`.
   - `docker-compose.yml` suma los perfiles `web` y `panel`, y `full` para levantar todo. La API queda en `api` y `full`. Los perfiles se combinan.
@@ -415,6 +445,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** complementa a D-26. Las imágenes de producción se definen con el hosting.
 
 ## D-34 Documentación de la API con OpenAPI y Swagger, generada desde Zod
+
 - **Decisión:**
   - El detalle de cada endpoint se documenta con OpenAPI 3.1, generado con `zod-openapi` desde los **mismos esquemas Zod** que validan la ruta.
   - Cada módulo declara sus endpoints en `routes/<módulo>.openapi.ts` y se registran en `src/openapi.ts`, igual que las rutas en `src/routes.ts` (D-23). El formato de error común está en `shared/openapi/` (`ErrorResponse`).
@@ -426,6 +457,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** actualiza a D-25, que dejaba el detalle por endpoint en `docs/api.md`. El papel de Postman lo precisa D-35.
 
 ## D-35 Postman para escenarios, no como catálogo de endpoints
+
 - **Decisión:**
   - El catálogo de endpoints es Swagger (D-34). La colección de Postman no repite cada endpoint: guarda **escenarios**, es decir, flujos de varios pasos que usan la sesión o variables (por ejemplo: iniciar sesión → editar la ficha → ver el cambio en la ficha pública).
   - Para probar un endpoint suelto en Postman, se importa `http://localhost:3000/api/openapi.json` (Import > Link) en lugar de escribir la request a mano.
@@ -436,6 +468,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** precisa los papeles de Swagger y Postman de D-34 y la fila de Postman de D-15.
 
 ## D-36 El estado de las tareas vive solo en Trello
+
 - **Decisión:**
   - Trello es la única fuente del **estado** de las tareas: qué está hecho, en curso o pendiente.
   - `epicas-e-historias.md` es el **plan**: épicas, historias, criterios de aceptación y una primera lista de tareas para armar las tarjetas.
@@ -445,12 +478,14 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Descartado:** sincronizar los dos a mano, por lo anterior; borrar las tareas del documento, porque las historias que todavía no tienen tarjeta las necesitan como plan.
 
 ## D-37 Herramientas que no se suman por ahora
-- **Decisión:** por ahora no se agregan Storybook, monorepo con *workspaces* (un paquete compartido entre las apps), Dependabot ni *pre-commit hooks* (Husky y lint-staged).
+
+- **Decisión:** por ahora no se agregan Storybook, monorepo con _workspaces_ (un paquete compartido entre las apps), Dependabot ni _pre-commit hooks_ (Husky y lint-staged).
 - **Motivo:** somos 5 y el MVP tiene fecha. Cada herramienta suma configuración y mantenimiento sin resolver un problema concreto de hoy. Los errores de lint, formato, tipos y pruebas ya los frena la CI en cada PR, y correr `lint` antes de subir sigue siendo regla (`CONTRIBUTING.md`).
 - **Descartado:** sumarlas "por las dudas", por el costo de mantenerlas.
-- **Nota:** se revisa cada una si aparece su motivo: *workspaces*, si además del `http-client` hay más código para compartir entre la web y el panel (D-30); Storybook, si hay varios componentes visuales reutilizables; Dependabot, si el proyecto sigue después de la entrega.
+- **Nota:** se revisa cada una si aparece su motivo: _workspaces_, si además del `http-client` hay más código para compartir entre la web y el panel (D-30); Storybook, si hay varios componentes visuales reutilizables; Dependabot, si el proyecto sigue después de la entrega.
 
 ## D-38 Estilos con Tailwind CSS y los tokens del mockup
+
 - **Decisión:**
   - La web y el panel usan Tailwind CSS 4: `@tailwindcss/postcss` en la web (Next) y `@tailwindcss/vite` en el panel.
   - Los colores, las tipografías y las formas del mockup se declaran como **tokens** en el `@theme` de `src/shared/ui/theme.css`, con nombres en inglés (`ink`, `paper`, `brand`, `accent`, `alert`, `font-display`…). Hay una copia en cada app, como el `http-client` (D-30): un cambio en una se repite en la otra en el mismo PR.
@@ -462,13 +497,14 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** Tailwind, el tema y los componentes base de `shared/ui` se instalaron con HT-02. Los tokens salen del mockup del 06/11/2026; si el mockup cambia, se actualizan el tema y `docs/diseno.md` en el mismo PR.
 
 ## D-39 Ramas `develop` y `main`, con una rama y un PR por historia
+
 - **Decisión:**
   - Dos ramas fijas y protegidas: `develop` tiene el trabajo del sprint y `main` tiene lo entregado. `develop` es la rama por defecto del repositorio.
   - **Protecciones en GitHub:** PR obligatorio en las dos ramas, sin `push --force` y sin poder borrarlas. `main` exige 1 aprobación; `develop` exige 0, y que lo mire un compañero es un acuerdo del equipo. La CI **no** es obligatoria en ninguna: quien acepta el PR mira que esté en verde. El detalle, con los demás ajustes, está en `CONTRIBUTING.md` ("Configuración de GitHub").
   - **Una rama por historia**, desde `develop` actualizada, con el código de la historia: `feat/us-01-business-list`. Si la historia tiene backend y pantalla, las dos personas trabajan en la **misma rama**: una en `backend/` y la otra en `web/` o `panel/`.
   - En una rama compartida, antes de cada `push` se hace `git pull --rebase`, y nunca `push --force`.
   - **Un PR por historia**, contra `develop`, cuando la historia está completa. Lo aprueba **cualquier compañero** que no la haya hecho.
-  - Al cerrar el sprint, después de la demo, se abre un PR de `develop` a `main`. Se mergea con *merge commit*, nunca con *squash*, para que las dos ramas no se separen.
+  - Al cerrar el sprint, después de la demo, se abre un PR de `develop` a `main`. Se mergea con _merge commit_, nunca con _squash_, para que las dos ramas no se separen.
   - **Arreglo urgente:** una rama `hotfix/` desde `main`, con PR directo a `main`. Después, un PR de `main` a `develop` para que el arreglo no se pierda. Las ramas de historias en curso se actualizan desde `develop` cuando lo necesitan (`git merge develop`).
   - La CI corre en los PR contra `develop` y contra `main`.
 - **Motivo:** somos pocos para revisar PR. Un PR chico por cada parte de una historia (el contrato, el backend, la pantalla) deja trabajo esperando revisión y obliga a revisar cambios mínimos. Con un PR por historia, cada PR es una historia terminada y se revisa una sola vez. `develop` deja trabajar el sprint sin tocar lo que se muestra: `main` siempre tiene una versión que pasó por la demo, y encaja con staging (`develop`) y producción (`main`).
@@ -476,6 +512,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** el PR de una historia supera muchas veces los 400 renglones: ese límite de `CONTRIBUTING.md` pasa a ser solo una recomendación para PR que no son de una historia. Resuelve la fila de `develop` de D-20 y actualiza D-16.
 
 ## D-40 Reparto por área y frontend en paralelo con datos de ejemplo
+
 - **Decisión:**
   - **Reparto por área.** Cada persona es dueña de un área del código y toma las historias que la tocan. En el backend, un dueño por módulo: `businesses` (con `categories`), `auth` y `opening-hours`. En el frontend, un dueño por app: `web` y `panel`, cada uno con todos los módulos de su app. Ser dueño es tomar primero esas historias, conocer ese código y revisar los PR que lo tocan; no es exclusivo.
   - La épica dice **qué** ve el usuario (planificar y demo); el área dice **quién** la hace. Cada historia lo indica en su descripción: `**Área del código:** businesses (backend) · web`.
@@ -488,6 +525,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** el área va en la descripción y no como etiqueta, para que se lea junto a la épica al abrir la tarjeta. Actualiza las etiquetas por área de D-17.
 
 ## D-41 Luxon como librería de fechas
+
 - **Decisión:**
   - El backend usa **Luxon** para las fechas con zona horaria. D-12 dejaba abierta la elección entre Luxon y date-fns-tz.
   - La configuración está en `backend/src/config/luxon.ts` y la cargan el servidor (`server.ts`) y las pruebas (`vitest.config.ts`). Hace dos cosas:
@@ -499,6 +537,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** `npm install` en Windows puede borrar del `package-lock.json` los binarios opcionales de otras plataformas (los de `@rolldown/binding-*` y `lightningcss-*`). Sin ellos, la CI en Linux no puede correr las pruebas. Antes de subir un cambio de dependencias, revisar con `git diff package-lock.json` que solo cambien los paquetes agregados.
 
 ## D-42 Errores comunes en Swagger
+
 - **Decisión:** pendiente. Falta definir si cada endpoint declara en Swagger los errores comunes que vienen de los middlewares globales (`500 INTERNAL_ERROR` y `400 INVALID_JSON`) o solo sus errores propios. Las opciones son:
   - **A. Solo los errores propios.** Los comunes quedan documentados una sola vez, en la sección 3 de `docs/api.md`.
   - **B. Todos, sumados desde `src/openapi.ts`.** El registro central los agrega a cada endpoint, así ningún módulo los repite ni se olvida.
@@ -506,6 +545,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** mientras no se decida, rige la opción A. Surgió al documentar el listado de negocios (US-01).
 
 ## D-43 Mensajes de validación de Zod en español
+
 - **Decisión:**
   - Cada app configura una sola vez el idioma español de Zod (`z.config(z.locales.es())`). En el backend está en `backend/src/config/zod.ts`: lo importa `app.ts` antes que cualquier esquema y Vitest lo carga en `setupFiles`.
   - Ese idioma es la base: ningún mensaje de validación sale en inglés. Cuando el mensaje que arma Zod no se entiende bien, el esquema trae uno propio. Pasa sobre todo en los campos que la persona completa en un formulario.
@@ -515,6 +555,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** algunos mensajes del idioma de Zod suenan forzados (`Inválido dirección de correo electrónico`). Por eso quedan permitidos los mensajes propios.
 
 ## D-44 Parámetros de la URL de la web en español
+
 - **Decisión:** opción A. Los parámetros de la URL de la web pública (lo que va después del `?`) van en español: `/?pagina=2`, `/?rubro=panaderia`. La web los traduce a los nombres de la API (`page`, `category`) al pedir los datos. La única excepción es la búsqueda, que usa `?q=` (`/?q=pan&rubro=panaderia`), con el mismo nombre que en la API.
 - **Motivo:** el vecino ve y comparte esas URLs, igual que las rutas (D-29), y D-29 cubre las rutas, pero no los parámetros. `q` es la convención de búsqueda de casi todos los sitios (Google, YouTube y la mayoría de los demás): cualquiera la reconoce, y un nombre en español sería más largo sin ser más claro.
 - **Descartado:** B, en inglés e iguales a la API (`/?page=2&category=panaderia`). No hay traducción, pero la URL que ve el vecino mezcla idiomas.
@@ -525,12 +566,14 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Para US-04, el parámetro es `?abierto=si` (sin tilde, consistente con `?pagina=` y `?rubro=`), y la web lo traduce a `openNow=true` al pedir los datos a la API. Solo `si` (o `sí`, sin distinguir mayúsculas ni espacios en los bordes) activa el filtro; cualquier otro valor se trata como desactivado sin error, y cuando está desactivado se omite de la URL para mantener `/` limpio. Si llega repetido, vale el primer valor.
 
 ## D-45 `pages/` con componentes de servidor en los módulos de la web
+
 - **Decisión:** opción A. Un módulo de `web/` tiene una carpeta `pages/` con componentes de servidor asíncronos (componentes que piden los datos en el servidor con `await`). La ruta de `app/` queda fina: lee `params` o `searchParams` dentro de un `<Suspense>` y le pasa los valores al componente de `pages/`, que pide los datos y arma la pantalla. La skill `estructura-del-frontend` suma `pages/` al árbol de la web.
 - **Descartado:** B, que la ruta de `app/` pida los datos y arme la pantalla, y el módulo solo aporte `api`, `components` y `schemas`. Llena `app/` de lógica, cuando D-29 y la skill la dejan solo para rutas, y deja a la web sin la capa `pages` que D-31 da a todos los módulos.
 - **Motivo:** la web tiene `cacheComponents: true` y no hay un `loading.tsx` global. Con esa configuración, leer `searchParams` fuera de un `<Suspense>` bloquea el prerender (que Next arme la página antes de que alguien la pida). D-31 lista `pages` como capa de los módulos, pero el árbol de la web en `estructura-del-frontend` no la incluye, y dice que en la web esa capa es `app/`.
 - **Nota:** el listado de US-01 la usa: `app/page.tsx` y `modules/businesses/pages/BusinessListPage.tsx`. La ficha de US-08 también: `app/negocios/[slug]/page.tsx` lee `params` dentro del `<Suspense>` y usa `modules/businesses/pages/BusinessDetailPage.tsx`. Con `params` pasa lo mismo que con `searchParams`.
 
 ## D-46 Código HTTP de la página 404 de la ficha
+
 - **Decisión:** opción A. La página 404 de una ficha que no existe (`/negocios/[slug]`, US-08) responde con código HTTP 200 y lleva `<meta name="robots" content="noindex">`. El visitante ve la página 404 y los buscadores no la guardan.
 - **Descartado:**
   - Responder 404 a todos. Obliga a pedir el negocio antes de empezar a mandar la página: sacar el `<Suspense>` (se pierde el esqueleto de carga y se bloquea el prerender, D-45) o consultar la API desde el proxy, con dos pedidos por visita.
@@ -539,6 +582,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** surgió al armar la ficha de US-08. Googlebot respeta el `noindex`, así que una ficha que no existe no queda en el buscador. Si más adelante hace falta el 404 HTTP en la web (por ejemplo, para un monitor de enlaces rotos), se revisa con esta decisión.
 
 ## D-47 Carpeta `metadata/` en los módulos de la web
+
 - **Decisión:** un módulo de `web/` tiene una carpeta `metadata/` con las funciones que arman la metadata de una pantalla (título y vista previa al compartir, D-27). Cada archivo se llama `<pantalla>.metadata.ts` y exporta una función `<pantalla>Metadata`, que la ruta de `app/` llama desde `generateMetadata`. Puede usar `api/` y `domain/`, y nunca lanza un `ApiError`. La metadata fija de una ruta, que no depende de datos, se escribe directo en la ruta con `export const metadata`, sin archivo aparte. La skill `estructura-del-frontend` suma `metadata/` al árbol de la web.
 - **Descartado:**
   - Dejarla en `pages/`, junto al componente de la pantalla. Funcionaba, pero esa carpeta es para componentes que arman la pantalla, y la metadata no lo es.
@@ -547,6 +591,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** surgió al revisar la ficha de US-08, donde `business-detail.metadata.ts` estaba en `pages/`. Hoy hay una sola; si queda como la única, se sigue pudiendo escribir directo en la ruta.
 
 ## D-48 Zona horaria y hora actual en la ficha
+
 - **Decisión:**
   - La web toma la zona horaria de la respuesta de la API (`schedule.timezone`), no de una constante. Es la zona de la localidad (D-12).
   - El estado (`status.state`) sale siempre de la API (D-31). La web no lo recalcula: solo le da formato.
@@ -560,18 +605,19 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** el texto relativo ("en 40 min") puede quedar desfasado si la pestaña queda abierta mucho tiempo; la hora absoluta ("· 12:40") sigue siendo correcta. El listado no usa esto todavía. Surgió al armar la ficha de US-09.
 
 ## D-49 Texto de estado y horario de la semana de la ficha
+
 - **Decisión:** la línea de texto bajo la etiqueta de estado de la ficha sigue estas reglas (`domain/business-status-text.ts`):
 
-  | Estado | Texto |
-  |---|---|
-  | `open` | Si faltan 60 minutos o menos, "Cierra en 40 min · 12:40", en negrita. Si no: "Cierra a las 13:01", "Cierra mañana a las 02:00", "Cierra el viernes a las 12:00" o "Cierra el próximo martes a las 09:00". Con `closesAt` en `null`, "Abierto las 24 horas" |
-  | `closed` | Igual que `open`, con "Abre…". Con `nextOpeningAt` en `null`, sin línea |
-  | `closed_today` | "Vuelve mañana a las 09:00" o "Vuelve el viernes a las 09:00". Nunca va en negrita ni dice "en N min": la etiqueta ya dice "Hoy no abre" |
-  | `paused` | Sin línea, solo la etiqueta |
-
+  | Estado         | Texto                                                                                                                                                                                                                                                      |
+  | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `open`         | Si faltan 60 minutos o menos, "Cierra en 40 min · 12:40", en negrita. Si no: "Cierra a las 13:01", "Cierra mañana a las 02:00", "Cierra el viernes a las 12:00" o "Cierra el próximo martes a las 09:00". Con `closesAt` en `null`, "Abierto las 24 horas" |
+  | `closed`       | Igual que `open`, con "Abre…". Con `nextOpeningAt` en `null`, sin línea                                                                                                                                                                                    |
+  | `closed_today` | "Vuelve mañana a las 09:00" o "Vuelve el viernes a las 09:00". Nunca va en negrita ni dice "en N min": la etiqueta ya dice "Hoy no abre"                                                                                                                   |
+  | `paused`       | Sin línea, solo la etiqueta                                                                                                                                                                                                                                |
   - Si la hora ya pasó, o la fecha o la zona horaria no son válidas, no hay línea. La ficha no se rompe.
   - Formato `es-AR` de 24 horas (`00:00`, nunca `24:00`). Los minutos se redondean hacia arriba ("en 1 min", nunca "en 0 min"). Los días se comparan en el calendario local de la zona (D-48). "El próximo <día>" se usa desde los 7 días de diferencia.
   - **Horario de la semana** (`components/WeeklySchedule.tsx`): los 7 días siempre visibles, sin desplegar. Hoy va resaltado en `brand`, con "Hoy" y `aria-current="date"`. Los turnos se escriben "08:00 – 13:00 · 17:00 – 21:30". Un turno que cruza la medianoche va en el día en que empieza (RN-02). Un día sin turnos dice "Cerrado" (RN-03).
+
 - **Motivo:** el mockup muestra ejemplos sueltos, no todos los casos. Escribir las reglas evita que la ficha y el listado digan cosas distintas para el mismo negocio. "Mañana" se dice siempre que el cambio es otro día: con turnos encadenados, el cierre de mañana puede ser más tarde que la hora actual, y sin "mañana" se leería como de hoy. La pausa no lleva texto porque la API no guarda el motivo, e inventarlo ("por vacaciones") sería mentir.
 - **Descartado:**
   - "Cierra a las 02:00" pasada la medianoche, como el mockup, por lo anterior.
@@ -580,6 +626,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** las diferencias con el mockup están en la sección 5 de `docs/mockup/web.md`. El texto corto de la fila del listado en celular ("Cierra 02:00") queda pendiente para otra historia.
 
 ## D-50 Caché de datos fijos de la API en la web
+
 - **Decisión:**
   - Los datos que no dependen de la URL ni de la hora (hoy, los rubros) se piden en una función con `'use cache'` (la directiva de Next que guarda el resultado de una función en su caché).
   - Si la API responde, la función usa `cacheLife('hours')`. Si falla, no lanza el error: devuelve el fallo como valor con `cacheLife('seconds')`, y la capa `api/` lo relanza como `ApiError`. La convención de errores no cambia (D-30).
@@ -595,6 +642,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** complementa a D-30 y a D-45. Si aparece otro dato fijo (por ejemplo, las localidades), se usa el mismo patrón. Surgió en US-03.
 
 ## D-51 Zona horaria inválida en una localidad
+
 - **Decisión:**
   - Si `localities.timezone` trae una zona que no existe, la API responde 500 con el código `INVALID_LOCALITY_TIMEZONE` y el mensaje genérico "Error interno del servidor". No muestra la zona al cliente.
   - `OpeningHoursService` valida la zona antes de calcular el estado (`isOpenNow`) y el horario de la semana (`weeklySchedule`), con `assertValidTimezone`. Así el listado y la ficha fallan igual: ninguno muestra un estado ni un día inventados.
@@ -607,6 +655,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** surgió en la PR #19 (US-09). Cuando exista un endpoint para crear o editar localidades, su esquema de Zod tiene que validar la zona con `assertValidTimezone`. Una localidad mal cargada rompe el listado entero mientras no se corrija el dato.
 
 ## D-52 Contraseña de 8 a 72 caracteres y costo de bcrypt
+
 - **Decisión:**
   - La contraseña del registro tiene entre 8 y 72 caracteres. El mínimo es el de RF-13; el máximo lo validan el esquema Zod del backend y el del formulario del panel, con el mismo valor.
   - El hash se calcula con bcrypt y un costo de 10 (`BCRYPT_ROUNDS` en `backend/src/modules/auth/services/auth.service.ts`). El costo es la cantidad de rondas: cada punto más duplica el tiempo de cálculo.
@@ -617,6 +666,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** Zod cuenta caracteres, no bytes. Una letra con tilde o una `ñ` ocupa 2 bytes, así que una contraseña de 72 caracteres con tildes puede pasar los 72 bytes y bcrypt ignora el final. **Pendiente:** decidir si el tope pasa a contarse en bytes. Surgió en US-12.
 
 ## D-53 Pruebas de hooks y componentes en la web con jsdom y Testing Library
+
 - **Decisión:**
   - La web prueba sus hooks y componentes con **jsdom** (un navegador simulado que corre en Node) y **Testing Library** (`@testing-library/react` y `@testing-library/dom`), con Vitest.
   - El entorno por defecto de `web/vitest.config.ts` sigue siendo `node`. Cada archivo de pruebas de un hook o un componente pide el navegador simulado con `// @vitest-environment jsdom` en su primera línea.
@@ -631,6 +681,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** el panel todavía no lo suma. Cuando lo haga, usa la misma configuración. Surgió en US-02.
 
 ## D-54 Listado de la web sin JavaScript
+
 - **Decisión:** opción A. La web pública necesita JavaScript. Cuando el navegador no lo corre, `app/layout.tsx` muestra un aviso con `<noscript>` arriba de todo: "Para ver los negocios, activá JavaScript en tu navegador." No cambia nada más.
 - **Motivo:**
   - La web tiene `cacheComponents: true` (D-45). Con esa configuración, lo que lee `searchParams` o `params` tiene que ir dentro de un `<Suspense>`, y Next manda ese contenido por streaming (en partes, dentro de la misma respuesta). El streaming necesita JavaScript para ubicar cada parte en su lugar: sin JavaScript, la página queda con los fallbacks (el esqueleto del listado y el campo de búsqueda vacío).
@@ -642,6 +693,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Los formularios del listado (el buscador y el desplegable de rubros) siguen mandando sus datos con un GET a `/`, así la URL es válida aunque falle el JavaScript de la página.
 
 ## D-55 Búsqueda de texto sin mayúsculas ni tildes con `unaccent`
+
 - **Decisión:**
   - `GET /api/businesses?q=` busca el texto en el nombre y en la descripción, sin distinguir mayúsculas ni tildes: "cafe" encuentra "Café del Puerto".
   - Se usa la extensión `unaccent` de PostgreSQL (una extensión que saca las tildes de un texto). La activa una migración (`CREATE EXTENSION IF NOT EXISTS unaccent`).
@@ -660,6 +712,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Surgió en US-02.
 
 ## D-56 Pruebas de punta a punta de la web con Playwright
+
 - **Decisión:**
   - La web tiene pruebas de punta a punta (abren la web en un navegador de verdad, contra la API y la base con el seed) con **Playwright** (`@playwright/test`). Completa D-15, que ya elegía Playwright para los flujos completos, y D-53, que cubre los hooks y los componentes por separado.
   - Cubren el humo (lo mínimo para saber que la pantalla anda) de las pantallas públicas: el listado, la búsqueda por texto, la búsqueda dentro de un rubro, el estado vacío de una búsqueda, la ficha abierta desde el listado, la 404 de una ficha que no existe y que a 390 px la página no se desplace de costado.
@@ -680,6 +733,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Junto con estas pruebas, `web/tests/unit/shared/panel-copies.test.ts` compara con el panel las copias de `api-error.ts`, `http-client.ts` y las regex de `no-restricted-imports` (D-30, D-31). La regex de la web no excluía `shared/` como la del panel y se corrigió. El `http-client` solo cambia en la URL base (D-33) y en los comentarios, que explican lo propio de cada app: la prueba compara el código sin esas dos partes. El panel no tiene todavía la prueba espejo.
 
 ## D-57 Contrato de la API compartido entre backend, web y panel
+
 - **Decisión:**
   - El backend es la única fuente de verdad del contrato de la API: los esquemas Zod (D-34) y las constantes compartidas (`backend/src/shared/contract/constants.ts`: tamaños de página, longitudes máximas, estados de negocio, medios de pago, patrones y caracteres de control).
   - El comando `npm run contract:export` en `backend/` (script `backend/scripts/export-contract.ts`) genera, sin levantar el servidor ni necesitar la base de datos:
@@ -695,6 +749,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** cuando cambia un esquema o una constante compartida en `backend/`, hay que correr `npm run contract:export` en `backend/` y subir los archivos actualizados en el mismo PR. Los archivos generados usan saltos de línea LF (`\n`) para que la comprobación de la CI sea idéntica en Windows y Linux.
 
 ## D-58 Foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto`
+
 - **Decisión:**
   - El listado y la ficha pública muestran la foto del negocio mediante el componente cliente `BusinessPhoto` (`web/src/modules/businesses/components/BusinessPhoto.tsx`), que usa el elemento `<img>` nativo de HTML en lugar de `next/image`.
   - Cuando `photoUrl` es `null` o falla la carga de la imagen (`onError`, o `img.complete && img.naturalWidth === 0` al montar/hidratar), `BusinessPhoto` cae automáticamente al marcador por defecto (`bg-mint`, inicial del negocio y etiqueta "Sin foto").
@@ -707,6 +762,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:** surgió en US-11. Cuando se defina el hosting y el dominio definitivo de almacenamiento de imágenes (D-14, D-20, US-19), se puede evaluar pasar `BusinessPhoto` a `next/image` con `remotePatterns` cerrados sin tocar `BusinessCard` ni `BusinessDetail`.
 
 ## D-59 Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio
+
 - **Decisión:**
   - `GET /api/businesses?openNow=true` devuelve solo los negocios cuyo `status.state` es `open` en el momento de la consulta. Con `openNow=false` o sin el parámetro no se filtra: `false` no devuelve "solo los cerrados".
   - El repositorio no conoce el estado (D-22). Con `openNow=true`, `BusinessService.list` hace esto:
@@ -726,11 +782,12 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Surgió en US-04.
 
 ## D-60 Tarjetas, ramas y PR por grupo de funcionalidades y por área
+
 - **Decisión:**
   - **Una tarjeta por grupo de funcionalidades y por área** (`[BE]`, `[WEB]`, `[PANEL]`) para todas las historias pendientes desde el Sprint 2 en adelante. Las tarjetas ya terminadas o en revisión no se reescriben.
   - **Formato del título:** `<emoji de épica> US-XX·YY [ÁREA] Nombre del grupo` (por ejemplo, `🟧 US-13·14 [BE] Sesión y permisos` y `🟧 US-13·14 [PANEL] Sesión y permisos`). Se conservan todos los códigos `US-xx`, sus historias y criterios de aceptación en la descripción para mantener la trazabilidad con el ERS.
   - **Un dueño, una rama y un PR por tarjeta:** desaparece la rama compartida entre backend y frontend. Convención de rama: `feat/us-xx-yy-<area>-<descripcion-en-ingles>`. Se mantienen `develop`, `main`, protecciones, `hotfix/` y merge commit de `develop` a `main` definidos en D-39.
-  - **Contrato en `backend/openapi.json` (D-57), no en texto plano:** el `[BE]` mergea primero un PR mínimo de contrato a `develop` con `backend/openapi.json` y los tipos generados (`api-types.generated.ts`). Desde ese momento, `[WEB]` o `[PANEL]` avanzan en paralelo con fixtures tipados contra el contrato real; la última tarea del frontend sigue siendo conectar con la API.
+  - **Contrato en `backend/openapi.json` (D-57), no en texto plano:** el `[BE]` mergea primero un PR mínimo de contrato a `develop` con `backend/openapi.json` y los tipos generados (`api-types.generated.ts`). Desde ese momento, `[WEB]` o `[PANEL]` avanzan en paralelo con fixtures tipados contra el contrato real. El frontend puede adelantar componentes o maquetado con datos de ejemplo antes de tener el backend listo, pero **no puede dar por terminada la tarjeta ni pasarla a `Hecho`** sin el contrato oficial en `backend/openapi.json` (con tipos generados en verde) y la tarea `Conectar con la API` contra el endpoint real.
   - **Tope de tamaño por PR:** alrededor de **400 líneas de código de producción** (excluyendo pruebas, fixtures y archivos generados). Si un grupo supera ese tamaño, se divide en dos tarjetas de la misma área en lugar de agrandar el PR.
   - **Sincronización por sprint:** las tarjetas `[BE]` y su `[WEB]` o `[PANEL]` de un mismo grupo se planifican en el mismo sprint para que cada grupo cierre demostrable.
   - **Checklist específico:** las tareas del checklist `"Tareas técnicas"` conservan el detalle técnico de esa área (carpeta/archivo, endpoint o componente, errores esperados y prueba que debe pasar).
@@ -740,5 +797,3 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Documentar el contrato solo como texto en Trello:** duplica la fuente de verdad y genera desfasajes de tipos al conectar con la API; `backend/openapi.json` (D-57) ya resuelve el contrato tipado y validado por CI.
   - **Unificar solo tareas del checklist dejando una tarjeta por US:** no elimina ramas compartidas ni reduce la cantidad de PR.
 - **Nota:** reemplaza parcialmente a D-39 (pasa de rama/PR por historia con rama compartida a rama/PR por grupo × área) y a D-40 (el contrato viaja en `backend/openapi.json` en `develop` en lugar de un primer commit sobre una rama compartida).
-
-
