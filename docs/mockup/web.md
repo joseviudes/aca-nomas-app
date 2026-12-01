@@ -19,6 +19,7 @@ Qué muestra cada pantalla de la web pública en el mockup, con el detalle del l
 | 0.11 | 30/11/2026 | Tobias | Sección 1: sin JavaScript se muestra el aviso de D-54, que se aceptó |
 | 0.12 | 30/11/2026 | Tobias | Secciones 1 y 5: qué arma US-11 para la foto del negocio y el marcador por defecto (D-58) |
 | 0.13 | 01/12/2026 | Tobias | Sección 1: qué arma US-04 para el filtro "Abierto ahora" y el estado vacío contextual |
+| 0.14 | 01/12/2026 | Tobias | Secciones 1 y 2: qué arman US-05 y US-06 para el orden, la distancia y la versión celular del aviso de ubicación (D-61) |
 
 ## Índice
 
@@ -177,6 +178,14 @@ Diferencias con el mockup:
 | Sección 3: "Son las 15:40" sobre el estado vacío | No muestra la hora | El estado se calcula en la API según la zona horaria de la localidad; no se lee el reloj del navegador |
 | Estado vacío único para "Abierto ahora" | Cuatro variantes contextuales según si se combina con búsqueda y/o rubro, siempre con "Ver todos, aunque estén cerrados" y acciones para limpiar cada filtro | Permite quitar solo "Abierto ahora", solo la búsqueda o solo el rubro sin perder el resto del contexto |
 
+### Qué hace US-05 y US-06
+
+US-05 y US-06 suman el orden por cercanía, la visualización de distancia junto al rubro (`"Panadería · 350 m"`, `"Almacén · 1,2 km"`) y el aviso de ubicación (`LocationBanner`) sobre el listado.
+
+El orden y las distancias se calculan siempre en la API (`GET /api/businesses` con `lat` y `lng`); la web no recalcula distancias. La geolocalización se solicita y recuerda solo en el navegador (`useVisitorLocation`, D-61): las coordenadas nunca se guardan en la URL. El servidor entrega primero el listado ordenado por estado y nombre (`"Abiertos primero, después por nombre"` en escritorio; `"Abiertos primero"` en celular), y cuando el navegador devuelve coordenadas, el cliente vuelve a consultar `GET /api/businesses` enviando `lat` y `lng` junto con la página y los filtros activos (`?rubro=`, `?q=`, `?abierto=si`). Al llegar la respuesta, el encabezado en escritorio cambia a `"Abiertos primero, después los más cercanos"` y cada negocio con distancia muestra `distanceFormatted` (con respaldo de `formatDistance(distanceMeters)`).
+
+Si el visitante niega el permiso, ocurre un error al ubicar o el navegador no soporta geolocalización, se muestra `LocationBanner` sobre el listado y todos los negocios siguen visibles sin distancia. Cuando el permiso fue denegado y el visitante vuelve a presionar `"Usar mi ubicación"`, se muestra una ayuda para habilitarlo desde el ícono junto a la barra de direcciones si el navegador no vuelve a preguntar. Si un negocio no tiene coordenadas cargadas (`distanceMeters` y `distanceFormatted` en `null`), muestra solo su rubro. Si la re-consulta con coordenadas falla, se conserva el listado inicial del servidor sin interrumpir la vista.
+
 ### Qué no entra en el MVP
 
 Los enlaces del encabezado a Oficios y Eventos ya no están en esta pantalla. El resto de la pantalla entra.
@@ -192,7 +201,7 @@ Es la misma pantalla de inicio cuando el visitante no comparte su ubicación (US
 - Entre los rubros y el listado aparece un aviso `sand` con un ícono de ubicación: "**Activá tu ubicación para ver qué te queda cerca.** Mientras tanto, ves todos los negocios de Mantilla, con los abiertos primero." y el botón "Usar mi ubicación".
 - El encabezado del listado dice "Abiertos primero, después por nombre" y las tarjetas cambian de orden.
 
-No tiene versión de celular: la arma quien hace US-06 (sección 1 de `diseno.md`).
+**Versión celular (390 px):** el aviso `LocationBanner` mantiene el fondo `sand` y el ícono de ubicación junto al texto, apilando el contenido en columna (`flex-col gap-3`) con el botón `"Usar mi ubicación"` debajo a todo el ancho (`w-full`, alto mínimo táctil). Desde `sm` (640 px), el contenido y el botón pasan a una fila alineada (`sm:flex-row sm:items-center sm:justify-between`) con el botón en ancho automático (`sm:w-auto`). Si el navegador no soporta geolocalización, se muestra el texto informativo sin botón de reintento.
 
 ## 3. Nada abierto ahora
 
