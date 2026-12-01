@@ -27,10 +27,6 @@ export const businessListItemSchema = z.object({
   // Hasta US-19 no hay fotos: viene siempre en null.
   photoUrl: z.url().nullable(),
   status: businessStatusSchema,
-  // US-06: la calcula la API con ?lat y ?lng. Es null si no se mandó la ubicación o si el negocio no
-  // tiene coordenadas. La web muestra el texto ya formateado, sin repetir la fórmula (D-57).
-  distanceMeters: z.number().int().min(0).nullable(),
-  distanceFormatted: z.string().nullable(),
 });
 
 export type BusinessListItem = z.infer<typeof businessListItemSchema>;

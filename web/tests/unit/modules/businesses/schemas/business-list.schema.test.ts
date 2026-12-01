@@ -16,8 +16,6 @@ const openApiExample = {
       category: { slug: 'ferreteria', name: 'Ferretería' },
       photoUrl: null,
       status: { state: 'paused', closesAt: null, nextOpeningAt: null },
-      distanceMeters: null,
-      distanceFormatted: null,
     },
     {
       slug: 'kiosco-la-esquina',
@@ -25,8 +23,6 @@ const openApiExample = {
       category: { slug: 'kiosco', name: 'Kiosco' },
       photoUrl: null,
       status: { state: 'closed', closesAt: null, nextOpeningAt: null },
-      distanceMeters: null,
-      distanceFormatted: null,
     },
   ],
   page: 3,
@@ -53,30 +49,6 @@ describe('businessListResponseSchema', () => {
     };
 
     expect(businessListResponseSchema.safeParse(withItem(open)).success).toBe(true);
-  });
-
-  it('accepts the distance the API calculates when the visitor sends their location (US-06)', () => {
-    const near = { ...firstItem, distanceMeters: 1112, distanceFormatted: '1,1 km' };
-
-    expect(businessListResponseSchema.parse(withItem(near)).data[0]).toMatchObject({
-      distanceMeters: 1112,
-      distanceFormatted: '1,1 km',
-    });
-  });
-
-  it.each([
-    ['without the distance fields', {}],
-    ['with a negative distance', { distanceMeters: -1, distanceFormatted: '-1 m' }],
-    ['with a distance in decimals', { distanceMeters: 10.5, distanceFormatted: '10 m' }],
-    ['with the distance as text', { distanceMeters: '350', distanceFormatted: '350 m' }],
-  ])('rejects a business %s', (_name, distance) => {
-    const item: Record<string, unknown> = { ...firstItem, ...distance };
-    if (Object.keys(distance).length === 0) {
-      delete item.distanceMeters;
-      delete item.distanceFormatted;
-    }
-
-    expect(businessListResponseSchema.safeParse(withItem(item)).success).toBe(false);
   });
 
   it('rejects a response without total', () => {
