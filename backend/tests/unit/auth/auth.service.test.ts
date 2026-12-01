@@ -1,33 +1,38 @@
 import bcrypt from 'bcrypt';
 import { describe, expect, it } from 'vitest';
-import { EmailTakenError } from '../../../src/modules/auth/domain/auth.errors.js';
+import {
+  EmailTakenError,
+  InvalidCredentialsError,
+} from '../../../src/modules/auth/domain/auth.errors.js';
 import { AuthService } from '../../../src/modules/auth/services/auth.service.js';
-import type {
-  NewUser,
-  UserRecord,
-  UserRepository,
-} from '../../../src/shared/ports/user.repository.js';
+import type { AuthenticatedUser, TokenService } from '../../../src/shared/ports/token.service.js';
+import { InMemoryUserRepository } from '../../support/in-memory-user.repository.js';
 
-// Repositorio falso: guarda en memoria, así la prueba no necesita base de datos.
-class InMemoryUserRepository implements UserRepository {
-  readonly users: (UserRecord & { passwordHash: string })[] = [];
+// Token falso: así la prueba ve qué datos entran al token sin depender de JWT.
+class FakeTokenService implements TokenService {
+  readonly signed: AuthenticatedUser[] = [];
 
-  findByEmail(email: string): Promise<UserRecord | null> {
-    return Promise.resolve(this.users.find((user) => user.email === email) ?? null);
+  sign(user: AuthenticatedUser): string {
+    this.signed.push(user);
+    return `token-de-${user.id}`;
   }
 
-  create(data: NewUser): Promise<UserRecord> {
-    const user = { id: `user-${this.users.length + 1}`, ...data };
-    this.users.push(user);
-    return Promise.resolve(user);
+  verify(): AuthenticatedUser | null {
+    return null;
   }
+}
+
+function setup() {
+  const repository = new InMemoryUserRepository();
+  const tokens = new FakeTokenService();
+  return { repository, tokens, service: new AuthService(repository, tokens) };
 }
 
 const body = { email: 'duena@ejemplo.com', password: 'una-clave-segura' };
 
 describe('AuthService.register', () => {
   it('crea la cuenta y devuelve solo id y email', async () => {
-    const service = new AuthService(new InMemoryUserRepository());
+    const { service } = setup();
 
     const result = await service.register(body);
 
@@ -36,8 +41,7 @@ describe('AuthService.register', () => {
   });
 
   it('guarda la contraseña con hash, no en texto plano', async () => {
-    const repository = new InMemoryUserRepository();
-    const service = new AuthService(repository);
+    const { repository, service } = setup();
 
     await service.register(body);
 
@@ -47,8 +51,7 @@ describe('AuthService.register', () => {
   });
 
   it('crea la cuenta con el rol owner', async () => {
-    const repository = new InMemoryUserRepository();
-    const service = new AuthService(repository);
+    const { repository, service } = setup();
 
     await service.register(body);
 
@@ -56,8 +59,7 @@ describe('AuthService.register', () => {
   });
 
   it('lanza EMAIL_TAKEN si el email ya está registrado', async () => {
-    const repository = new InMemoryUserRepository();
-    const service = new AuthService(repository);
+    const { repository, service } = setup();
     await service.register(body);
 
     const second = service.register(body);
@@ -65,5 +67,81 @@ describe('AuthService.register', () => {
     await expect(second).rejects.toBeInstanceOf(EmailTakenError);
     await expect(second).rejects.toMatchObject({ statusCode: 409, code: 'EMAIL_TAKEN' });
     expect(repository.users).toHaveLength(1);
+  });
+});
+
+describe('AuthService.login', () => {
+  it('devuelve el usuario y un token con su id y su rol', async () => {
+    const { service, tokens } = setup();
+    const { id } = await service.register(body);
+
+    const result = await service.login(body);
+
+    expect(result.user).toEqual({ id, email: body.email, role: 'owner' });
+    expect(result.token).toBe(`token-de-${id}`);
+    expect(tokens.signed).toEqual([{ id, role: 'owner' }]);
+  });
+
+  it('no devuelve el hash de la contraseña', async () => {
+    const { service } = setup();
+    await service.register(body);
+
+    const result = await service.login(body);
+
+    expect(result.user).not.toHaveProperty('passwordHash');
+  });
+
+  it('lanza INVALID_CREDENTIALS (401) si la contraseña no coincide', async () => {
+    const { service, tokens } = setup();
+    await service.register(body);
+
+    const attempt = service.login({ ...body, password: 'otra-clave-distinta' });
+
+    await expect(attempt).rejects.toBeInstanceOf(InvalidCredentialsError);
+    await expect(attempt).rejects.toMatchObject({ statusCode: 401, code: 'INVALID_CREDENTIALS' });
+    expect(tokens.signed).toHaveLength(0);
+  });
+
+  it('da exactamente el mismo error si el email no tiene cuenta', async () => {
+    const { service, tokens } = setup();
+    await service.register(body);
+
+    const wrongPassword = await service
+      .login({ ...body, password: 'otra-clave-distinta' })
+      .catch((error: unknown) => error);
+    const unknownEmail = await service
+      .login({ email: 'nadie@ejemplo.com', password: body.password })
+      .catch((error: unknown) => error);
+
+    expect(unknownEmail).toBeInstanceOf(InvalidCredentialsError);
+    expect(wrongPassword).toBeInstanceOf(InvalidCredentialsError);
+    expect(unknownEmail).toMatchObject({
+      statusCode: (wrongPassword as InvalidCredentialsError).statusCode,
+      code: (wrongPassword as InvalidCredentialsError).code,
+      message: (wrongPassword as InvalidCredentialsError).message,
+    });
+    expect(tokens.signed).toHaveLength(0);
+  });
+});
+
+describe('AuthService.getSessionUser', () => {
+  it('devuelve id, email y rol de la cuenta', async () => {
+    const { service } = setup();
+    const { id } = await service.register(body);
+
+    await expect(service.getSessionUser(id)).resolves.toEqual({
+      id,
+      email: body.email,
+      role: 'owner',
+    });
+  });
+
+  it('lanza UNAUTHORIZED (401) si la cuenta ya no existe', async () => {
+    const { service } = setup();
+
+    await expect(service.getSessionUser('user-borrado')).rejects.toMatchObject({
+      statusCode: 401,
+      code: 'UNAUTHORIZED',
+    });
   });
 });

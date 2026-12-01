@@ -50,4 +50,6 @@ export interface BusinessRepository {
   findAll(filters: BusinessListFilters): Promise<BusinessListEntry[]>;
   // null si ningún negocio tiene ese slug.
   findBySlug(slug: string): Promise<BusinessDetailEntry | null>;
+  // US-14: id del dueño del negocio. null si ningún negocio tiene ese slug.
+  findOwnerIdBySlug(slug: string): Promise<string | null>;
 }

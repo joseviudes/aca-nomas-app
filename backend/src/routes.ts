@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { container } from './container.js';
 import type { AuthController } from './modules/auth/controllers/auth.controller.js';
@@ -12,12 +12,16 @@ export interface ApiRouterOptions {
   apiDocs: boolean;
   // Los arma container.ts. Son opcionales para poder armar la app en pruebas que no usan la base.
   authController?: AuthController;
+  requireAuth?: RequestHandler;
+  loginRateLimit?: RequestHandler;
 }
 
 // Registro central de rutas (D-23): cada módulo suma su router acá y app.ts lo monta bajo /api.
 export function createApiRouter({
   apiDocs,
   authController = container.authController,
+  requireAuth = container.requireAuth,
+  loginRateLimit = container.loginRateLimit,
 }: ApiRouterOptions): Router {
   const router = Router();
 
@@ -25,7 +29,7 @@ export function createApiRouter({
     res.json({ status: 'ok' });
   });
 
-  router.use('/auth', createAuthRouter(authController));
+  router.use('/auth', createAuthRouter(authController, { requireAuth, loginRateLimit }));
   router.use('/businesses', createBusinessesRouter(container.businessController));
   router.use('/categories', createCategoriesRouter(container.categoryController));
 

@@ -1,6 +1,8 @@
 // Primero, para que todo esquema, incluido el de env, valide con los mensajes en español.
 import './config/zod.js';
-import express, { type Express } from 'express';
+import cookieParser from 'cookie-parser';
+import express, { type Express, type RequestHandler } from 'express';
+import helmet from 'helmet';
 import { env } from './config/env.js';
 import type { AuthController } from './modules/auth/controllers/auth.controller.js';
 import { createApiRouter } from './routes.js';
@@ -14,18 +16,27 @@ export interface AppOptions {
   apiDocs?: boolean;
   // Los arma container.ts (D-06). Sin ellos, la app arranca sin esas rutas (por ejemplo, en pruebas).
   authController?: AuthController;
+  requireAuth?: RequestHandler;
+  loginRateLimit?: RequestHandler;
 }
 
 export function createApp({
   apiDocs = env.NODE_ENV !== 'production',
   authController,
+  requireAuth,
+  loginRateLimit,
 }: AppOptions = {}): Express {
   const app = express();
 
   app.use(requestLogger);
+  // Encabezados de seguridad (D-10). Con Swagger activo se desactiva la política de contenido, porque
+  // Swagger UI carga recursos propios que bloquearía; en producción, donde no hay Swagger, queda activa.
+  app.use(helmet({ contentSecurityPolicy: apiDocs ? false : undefined }));
   // Antes de las rutas: responde las preflight (OPTIONS) sin que lleguen al 404.
   app.use(createCors(env.CORS_ORIGINS));
   app.use(express.json());
+  // Lee la cookie de sesión (D-10) y la deja en req.cookies.
+  app.use(cookieParser());
 
   // Quien abre localhost:3000 en el navegador busca Swagger: lo lleva a /api/docs. Solo donde
   // Swagger está activo; en producción, `/` sigue siendo un 404 como cualquier otra ruta.
@@ -35,7 +46,7 @@ export function createApp({
     });
   }
 
-  app.use('/api', createApiRouter({ apiDocs, authController }));
+  app.use('/api', createApiRouter({ apiDocs, authController, requireAuth, loginRateLimit }));
 
   // Siempre al final: primero el 404 y después el manejador de errores.
   app.use(notFound);

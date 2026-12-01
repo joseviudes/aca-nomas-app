@@ -6,7 +6,7 @@ import {
 import { BusinessService } from '../../../src/modules/businesses/services/business.service.js';
 import type { OpeningHours } from '../../../src/modules/opening-hours/domain/opening-hours.types.js';
 import { OpeningHoursService } from '../../../src/modules/opening-hours/services/opening-hours.service.js';
-import { NotFoundError } from '../../../src/shared/errors/http-errors.js';
+import { ForbiddenError, NotFoundError } from '../../../src/shared/errors/http-errors.js';
 import type {
   BusinessDetailEntry,
   BusinessListEntry,
@@ -24,10 +24,15 @@ class InMemoryBusinessRepository implements BusinessRepository {
   constructor(
     private readonly entries: BusinessListEntry[],
     private readonly details: BusinessDetailEntry[] = [],
+    private readonly owners: ReadonlyMap<string, string> = new Map(),
   ) {}
 
   findBySlug(slug: string): Promise<BusinessDetailEntry | null> {
     return Promise.resolve(this.details.find((detail) => detail.slug === slug) ?? null);
+  }
+
+  findOwnerIdBySlug(slug: string): Promise<string | null> {
+    return Promise.resolve(this.owners.get(slug) ?? null);
   }
 
   private matching(filters: BusinessListFilters): BusinessListEntry[] {
@@ -621,6 +626,7 @@ describe('BusinessService.list', () => {
     const failingRepository: BusinessRepository = {
       findAll: () => Promise.reject(failure),
       findBySlug: () => Promise.reject(failure),
+      findOwnerIdBySlug: () => Promise.reject(failure),
     };
     const service = new BusinessService(failingRepository, new OpeningHoursService());
 
@@ -785,9 +791,36 @@ describe('BusinessService.getBySlug', () => {
     const failingRepository: BusinessRepository = {
       findAll: () => Promise.reject(failure),
       findBySlug: () => Promise.reject(failure),
+      findOwnerIdBySlug: () => Promise.reject(failure),
     };
     const service = new BusinessService(failingRepository, new OpeningHoursService());
 
     await expect(service.getBySlug('panaderia-la-espiga')).rejects.toBe(failure);
+  });
+});
+
+describe('BusinessService.assertOwner', () => {
+  const owners = new Map([['panaderia-la-espiga', 'user-1']]);
+  const service = new BusinessService(
+    new InMemoryBusinessRepository([], [], owners),
+    new OpeningHoursService(),
+  );
+
+  it('deja pasar si el negocio es del usuario', async () => {
+    await expect(service.assertOwner('panaderia-la-espiga', 'user-1')).resolves.toBeUndefined();
+  });
+
+  it('lanza FORBIDDEN (403) si el negocio es de otro dueño', async () => {
+    const attempt = service.assertOwner('panaderia-la-espiga', 'user-2');
+
+    await expect(attempt).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(attempt).rejects.toMatchObject({ statusCode: 403, code: 'FORBIDDEN' });
+  });
+
+  it('lanza BUSINESS_NOT_FOUND (404) si el negocio no existe', async () => {
+    await expect(service.assertOwner('no-existe', 'user-1')).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'BUSINESS_NOT_FOUND',
+    });
   });
 });

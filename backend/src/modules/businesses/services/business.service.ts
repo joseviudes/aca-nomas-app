@@ -1,7 +1,8 @@
 import type { BusinessStatus as OpeningHoursStatus } from '../../opening-hours/domain/opening-hours.types.js';
 import type { OpeningHoursService } from '../../opening-hours/services/opening-hours.service.js';
-import { NotFoundError } from '../../../shared/errors/http-errors.js';
+import { ForbiddenError, NotFoundError } from '../../../shared/errors/http-errors.js';
 import { toOffset, toPage } from '../../../shared/pagination/pagination.js';
+import type { BusinessOwnership } from '../../../shared/ports/business-ownership.js';
 import type {
   BusinessListEntry,
   BusinessRepository,
@@ -25,7 +26,7 @@ function toStatusResponse(status: OpeningHoursStatus): BusinessStatus {
   };
 }
 
-export class BusinessService {
+export class BusinessService implements BusinessOwnership {
   constructor(
     private readonly businessRepository: BusinessRepository,
     private readonly openingHoursService: OpeningHoursService,
@@ -68,6 +69,17 @@ export class BusinessService {
       ),
       schedule: this.openingHoursService.weeklySchedule(entry.openingHours, entry.timezone),
     };
+  }
+
+  // US-14: los endpoints del panel que tocan un negocio piden que sea del usuario de la sesión.
+  async assertOwner(slug: string, userId: string): Promise<void> {
+    const ownerId = await this.businessRepository.findOwnerIdBySlug(slug);
+    if (ownerId === null) {
+      throw new NotFoundError('No se encontró el negocio', 'BUSINESS_NOT_FOUND');
+    }
+    if (ownerId !== userId) {
+      throw new ForbiddenError('El negocio es de otro dueño');
+    }
   }
 
   private toListItem(entry: BusinessListEntry, visitor: Coordinates | null): BusinessListItem {
