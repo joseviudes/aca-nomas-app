@@ -4,6 +4,7 @@ import { BusinessList } from '../components/BusinessList';
 import { BusinessListHeader } from '../components/BusinessListHeader';
 import { ListPagination } from '../components/ListPagination';
 import { LocationBanner } from '../components/LocationBanner';
+import { formatDistance } from '../domain/distance';
 import { useLocatedBusinessList } from '../hooks/use-located-business-list';
 import { useVisitorLocation } from '../hooks/use-visitor-location';
 import type { BusinessListResponse } from '../schemas/business-list.schema';
@@ -52,7 +53,12 @@ export function BusinessListClient({
             Actualizando negocios cercanos…
           </p>
         )}
-        <BusinessList businesses={result.data} />
+        <BusinessList
+          businesses={result.data}
+          getDistanceLabel={(business) =>
+            business.distanceFormatted ?? formatDistance(business.distanceMeters)
+          }
+        />
       </section>
       <ListPagination
         page={result.page}

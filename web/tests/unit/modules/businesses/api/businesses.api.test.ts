@@ -175,6 +175,62 @@ describe('listBusinesses', () => {
     expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/businesses?page=1`, expect.anything());
   });
 
+  it('sends lat and lng when both are finite numbers', async () => {
+    const fetchMock = mockFetch(json(businessListFixture({ page: 1, limit: 20 })));
+
+    await listBusinesses({ lat: -28.761, lng: -58.859 });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/businesses?page=1&lat=-28.761&lng=-58.859`,
+      expect.objectContaining({ method: 'GET', cache: 'no-store' }),
+    );
+  });
+
+  it.each([
+    ['only lat', { lat: -28.761 }],
+    ['only lng', { lng: -58.859 }],
+    ['NaN lat', { lat: Number.NaN, lng: -58.859 }],
+    ['infinite lng', { lat: -28.761, lng: Number.POSITIVE_INFINITY }],
+  ])('omits both lat and lng when given %s', async (_case, coords) => {
+    const fetchMock = mockFetch(json(businessListFixture({ page: 1, limit: 20 })));
+
+    await listBusinesses({ page: 1, ...coords });
+
+    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/businesses?page=1`, expect.anything());
+  });
+
+  it('combines lat and lng with page, category, search, and openNow', async () => {
+    const fetchMock = mockFetch(json(businessListFixture({ page: 2, limit: 20 })));
+
+    await listBusinesses({
+      page: 2,
+      category: 'cafeteria',
+      search: 'café',
+      openNow: true,
+      lat: -28.761,
+      lng: -58.859,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/businesses?page=2&category=cafeteria&q=caf%C3%A9&openNow=true&lat=-28.761&lng=-58.859`,
+      expect.anything(),
+    );
+  });
+
+  it('parses distanceMeters and distanceFormatted from the response', async () => {
+    const base = businessListFixture({ page: 1, limit: 2 });
+    const body = {
+      ...base,
+      data: [
+        { ...base.data[0], distanceMeters: 350, distanceFormatted: '350 m' },
+        { ...base.data[1], distanceMeters: 1200, distanceFormatted: '1,2 km' },
+      ],
+    };
+    mockFetch(json(body));
+
+    await expect(listBusinesses({ lat: -28.761, lng: -58.859 })).resolves.toEqual(body);
+  });
+
   it('returns the validated page', async () => {
     const body = businessListFixture({ page: 1, limit: 20 });
     mockFetch(json(body));

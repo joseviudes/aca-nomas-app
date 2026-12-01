@@ -11,6 +11,7 @@ import { ApiError } from '@/shared/api/api-error';
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 const initialResult = businessListFixture({ page: 1, limit: 2 });
@@ -20,22 +21,8 @@ const locatedResult: BusinessListResponse = {
 };
 
 describe('useLocatedBusinessList', () => {
-  it('keeps initialResult when fetcher is omitted or coords are null', () => {
+  it('keeps initialResult when coords are null without calling fetcher', () => {
     const fetcher = vi.fn<LocatedBusinessListFetcher>();
-
-    const withoutFetcher = renderHook(() =>
-      useLocatedBusinessList({
-        initialResult,
-        page: 1,
-        coords: { lat: -28.74, lng: -58.92 },
-      }),
-    );
-
-    expect(withoutFetcher.result.current).toEqual({
-      result: initialResult,
-      isUpdating: false,
-      hasLocatedResult: false,
-    });
 
     const withoutCoords = renderHook(() =>
       useLocatedBusinessList({
@@ -52,6 +39,31 @@ describe('useLocatedBusinessList', () => {
       hasLocatedResult: false,
     });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('uses listBusinesses by default when fetcher is omitted and coords are provided', async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(new Response(JSON.stringify(locatedResult), { status: 200 })),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() =>
+      useLocatedBusinessList({
+        initialResult,
+        page: 1,
+        category: 'panaderia',
+        coords: { lat: -28.761, lng: -58.859 },
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.hasLocatedResult).toBe(true);
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:3000/api/businesses?page=1&category=panaderia&lat=-28.761&lng=-58.859',
+      expect.objectContaining({ method: 'GET', cache: 'no-store' }),
+    );
+    expect(result.current.result).toEqual(locatedResult);
   });
 
   it('fetches located businesses with filters and updates the result', async () => {

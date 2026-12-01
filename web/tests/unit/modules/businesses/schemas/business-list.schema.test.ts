@@ -16,6 +16,8 @@ const openApiExample = {
       category: { slug: 'ferreteria', name: 'Ferretería' },
       photoUrl: null,
       status: { state: 'paused', closesAt: null, nextOpeningAt: null },
+      distanceMeters: null,
+      distanceFormatted: null,
     },
     {
       slug: 'kiosco-la-esquina',
@@ -23,6 +25,8 @@ const openApiExample = {
       category: { slug: 'kiosco', name: 'Kiosco' },
       photoUrl: null,
       status: { state: 'closed', closesAt: null, nextOpeningAt: null },
+      distanceMeters: null,
+      distanceFormatted: null,
     },
   ],
   page: 3,
@@ -41,14 +45,22 @@ describe('businessListResponseSchema', () => {
     expect(businessListResponseSchema.parse(openApiExample)).toEqual(openApiExample);
   });
 
-  it('accepts an open business with its closing time and a photo', () => {
+  it('accepts an open business with its closing time, a photo, and distance', () => {
     const open = {
       ...firstItem,
       photoUrl: 'https://example.com/foto.jpg',
       status: { state: 'open', closesAt: '2026-11-17T23:00:00Z', nextOpeningAt: null },
+      distanceMeters: 350,
+      distanceFormatted: '350 m',
     };
 
     expect(businessListResponseSchema.safeParse(withItem(open)).success).toBe(true);
+  });
+
+  it('rejects non-numeric distanceMeters', () => {
+    const badDistance = { ...firstItem, distanceMeters: '350' };
+
+    expect(businessListResponseSchema.safeParse(withItem(badDistance)).success).toBe(false);
   });
 
   it('rejects a response without total', () => {

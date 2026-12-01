@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { listBusinesses } from '../api/businesses.api';
 import type { BusinessListResponse } from '../schemas/business-list.schema';
 import type { Coordinates } from './use-visitor-location';
 
@@ -32,8 +33,8 @@ type SettledFetch = {
   result: BusinessListResponse | null;
 };
 
-// Re-consulta el listado cuando hay coordenadas del visitante y un fetcher disponible (US-05 y
-// US-06, D-61). Si no hay fetcher o la consulta falla, conserva initialResult sin romper la vista.
+// Re-consulta el listado cuando hay coordenadas del visitante (US-05 y US-06, D-61).
+// Por defecto usa listBusinesses; si la consulta falla, conserva initialResult sin romper la vista.
 export function useLocatedBusinessList({
   initialResult,
   page,
@@ -41,12 +42,12 @@ export function useLocatedBusinessList({
   search,
   openNow,
   coords,
-  fetcher,
+  fetcher = listBusinesses,
 }: UseLocatedBusinessListParams): LocatedBusinessListState {
   const lat = coords?.lat;
   const lng = coords?.lng;
   const requestKey =
-    lat !== undefined && lng !== undefined && fetcher
+    lat !== undefined && lng !== undefined
       ? `${page}|${category ?? ''}|${search ?? ''}|${openNow ? '1' : '0'}|${lat}|${lng}`
       : null;
 
@@ -54,7 +55,7 @@ export function useLocatedBusinessList({
   const requestIdRef = useRef(0);
 
   useEffect(() => {
-    if (!requestKey || lat === undefined || lng === undefined || !fetcher) return;
+    if (!requestKey || lat === undefined || lng === undefined) return;
 
     let cancelled = false;
     const currentRequestId = requestIdRef.current + 1;
