@@ -48,6 +48,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.40    | 01/12/2026 | Tobias          | La nota de D-44 suma `?abierto=si`, el parámetro del filtro "Abierto ahora" de US-04, y cómo se tratan valores inválidos                                                                                              |
 | 0.41    | 01/12/2026 | Tobias          | Agrega y acepta D-60: tarjetas, ramas y PR por grupo de funcionalidades y por área. Marca D-39 y D-40 como reemplazadas parcialmente                                                                                  |
 | 0.42    | 01/12/2026 | José            | Agrega y acepta D-61: el listado se ordena (abiertos primero y por cercanía) y suma la distancia en el servicio, de US-05 y US-06. D-59 pasa a reemplazada parcialmente                                               |
+| 0.43    | 01/12/2026 | Tobias          | Agrega y acepta D-62: geolocalización del visitante en el cliente sin coordenadas en la URL. Actualiza la nota de D-44 sobre US-06 (renumerada desde D-61 al integrar D-61 de US-05·06 BE)                             |
 
 ## Índice
 
@@ -114,6 +115,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-59 | Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio                  | Reemplazada parcialmente por D-61                         |
 | D-60 | Tarjetas, ramas y PR por grupo de funcionalidades y por área                          | Aceptada                                                  |
 | D-61 | Orden del listado y distancia calculados en el servicio                               | Aceptada                                                  |
+| D-62 | Geolocalización del visitante en el cliente sin coordenadas en la URL                 | Aceptada                                                  |
 
 ---
 
@@ -562,7 +564,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Motivo:** el vecino ve y comparte esas URLs, igual que las rutas (D-29), y D-29 cubre las rutas, pero no los parámetros. `q` es la convención de búsqueda de casi todos los sitios (Google, YouTube y la mayoría de los demás): cualquiera la reconoce, y un nombre en español sería más largo sin ser más claro.
 - **Descartado:** B, en inglés e iguales a la API (`/?page=2&category=panaderia`). No hay traducción, pero la URL que ve el vecino mezcla idiomas.
 - **Nota:**
-  - Estuvo pendiente desde la versión 0.23 con estas dos opciones, y mientras tanto rigió la opción A: el listado de US-01 usa `?pagina=`, el filtro de US-03 usa `?rubro=`, la búsqueda de US-02 usa `?q=` y el filtro "Abierto ahora" de US-04 usa `?abierto=si`. El filtro que falta (US-06) sigue esta decisión.
+  - Estuvo pendiente desde la versión 0.23 con estas dos opciones, y mientras tanto rigió la opción A: el listado de US-01 usa `?pagina=`, el filtro de US-03 usa `?rubro=`, la búsqueda de US-02 usa `?q=` y el filtro "Abierto ahora" de US-04 usa `?abierto=si`. La ubicación del visitante de US-06 no viaja en la URL (D-62).
   - Un parámetro de la URL mal formado o que no existe se ignora, sin mostrar un error. Un rubro inválido se muestra como "Todo", igual que una `?pagina=` inválida vuelve a la 1. Un rubro bien formado que no existe (`?rubro=heladeria`) muestra el estado vacío del listado con "Ver todos".
   - Un `q` vacío o de más de 100 caracteres (`MAX_SEARCH_LENGTH`) se ignora y el listado se muestra sin búsqueda: así la API nunca recibe un `q` que respondería con un 400.
   - Para US-04, el parámetro es `?abierto=si` (sin tilde, consistente con `?pagina=` y `?rubro=`), y la web lo traduce a `openNow=true` al pedir los datos a la API. Solo `si` (o `sí`, sin distinguir mayúsculas ni espacios en los bordes) activa el filtro; cualquier otro valor se trata como desactivado sin error, y cuando está desactivado se omite de la URL para mantener `/` limpio. Si llega repetido, vale el primer valor.
@@ -824,3 +826,17 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Igual que en D-59, el costo crece con la cantidad de negocios de la localidad. Si el catálogo crece mucho, se revisa esta decisión.
   - La distancia es en línea recta: no es el camino a pie ni en auto.
   - Surgió en US-05 y US-06.
+
+## D-62 Geolocalización del visitante en el cliente sin coordenadas en la URL
+
+- **Decisión:**
+  - **Hidratación progresiva híbrida:** la primera carga del listado sigue ocurriendo en el servidor (`BusinessListPage`, D-45) sin coordenadas, devolviendo los negocios abiertos primero y luego por nombre. Una vez montado en el navegador, `pages/BusinessListClient.tsx` solicita la geolocalización con `useVisitorLocation` y re-consulta el listado en el cliente con `useLocatedBusinessList`.
+  - **Sin coordenadas en la URL ni en cookies:** las coordenadas del visitante (`lat`, `lng`) nunca se agregan a `searchParams` ni se persisten en cookies. Se mantienen en una caché de sesión en memoria de módulo en `use-visitor-location.ts` para sobrevivir al remontaje de `<Suspense key=...>` al cambiar de rubro, búsqueda, filtro o página.
+  - **Degradación elegante:** si el permiso ya está denegado (`navigator.permissions.query`), el usuario lo rechaza, el navegador no soporta geolocalización o la re-consulta a la API falla, el listado inicial sigue visible y utilizable. En `denied`, `error` y `unavailable` se muestra `LocationBanner` con opción de reintento cuando aplica.
+  - **Presentación de distancia:** la web muestra `distanceFormatted` devuelto por el contrato (D-61), usando `formatDistance(distanceMeters)` como respaldo puro si llegara sin formatear.
+- **Motivo:** compartir una URL con filtros (`/?rubro=panaderia&abierto=si`) no debe filtrar la ubicación exacta de quien la copió ni romper el modelo de `cacheComponents: true` (D-45). Mantener la consulta inicial en servidor conserva el primer render inmediato y evita parpadeos cuando el visitante no comparte su ubicación.
+- **Descartado:**
+  - **Guardar `?lat=&lng=` en la URL:** expone la ubicación privada del visitante al compartir enlaces y contamina el historial del navegador.
+  - **Guardar coordenadas en una cookie para leerlas en el servidor:** agrega datos personales persistentes enviados en cada petición HTTP y acopla la renderización SSR a un estado que solo existe en el navegador.
+  - **Bloquear el render inicial hasta resolver la geolocalización:** degrada el tiempo de carga y deja la pantalla vacía mientras el usuario decide si concede el permiso.
+- **Nota:** surgió en US-05·06 (`[WEB] Orden y distancia`). `BusinessListClient` vive en `pages/` para respetar la regla de capas `pages → hooks → api` (D-31). Se renumeró desde D-61 al integrar D-61 del backend.

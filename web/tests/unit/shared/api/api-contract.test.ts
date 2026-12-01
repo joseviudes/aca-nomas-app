@@ -33,8 +33,15 @@ describe('contrato de tipos con el backend (D-57)', () => {
     expectTypeOf<ApiSchemas['CategoryListResponse']>().toExtend<CategoryListResponse>();
   });
 
-  it('el parámetro openNow de GET /businesses existe en el contrato generado', () => {
+  it('los parámetros openNow, lat y lng de GET /businesses existen en el contrato generado', () => {
     expectTypeOf<NonNullable<BusinessesQuery>['openNow']>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<NonNullable<BusinessesQuery>['lat']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<NonNullable<BusinessesQuery>['lng']>().toEqualTypeOf<number | undefined>();
+  });
+
+  it('BusinessListItem incluye distanceMeters y distanceFormatted', () => {
+    expectTypeOf<BusinessListItem['distanceMeters']>().toEqualTypeOf<number | null>();
+    expectTypeOf<BusinessListItem['distanceFormatted']>().toEqualTypeOf<string | null>();
   });
 });
 

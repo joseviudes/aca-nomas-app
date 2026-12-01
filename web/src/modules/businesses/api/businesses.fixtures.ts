@@ -81,6 +81,8 @@ const businessListItemsFixture: BusinessListItem[] = BUSINESSES.map(
       closesAt: state === 'open' ? '2026-11-17T23:00:00.000Z' : null,
       nextOpeningAt: null,
     },
+    distanceMeters: null,
+    distanceFormatted: null,
   }),
 );
 

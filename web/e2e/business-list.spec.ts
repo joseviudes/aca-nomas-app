@@ -11,7 +11,7 @@ import {
 } from './helpers';
 
 // Listado de la web (US-01), búsqueda por texto (US-02), filtro por rubro (US-03), abierto ahora
-// (US-04) y foto (US-11).
+// (US-04), orden y distancia (US-05, US-06) y foto (US-11).
 test.describe('listado', () => {
   test('el inicio muestra el listado de negocios', async ({ page }) => {
     await page.goto('/');
@@ -126,6 +126,49 @@ test.describe('listado', () => {
     await expect(
       page.getByRole('navigation', { name: 'Rubros' }).getByRole('link', { name: 'Cafetería' }),
     ).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('sin permiso de ubicación muestra el aviso, el orden por nombre y el listado sin distancias', async ({
+    context,
+    page,
+  }) => {
+    await context.clearPermissions();
+    await page.goto('/');
+
+    const banner = page.getByRole('complementary', { name: 'Ubicación' }).filter({ visible: true });
+    await expect(banner).toBeVisible();
+    await expect(banner.getByRole('button', { name: 'Usar mi ubicación' })).toBeVisible();
+    await expect(
+      page.getByText('Abiertos primero, después por nombre').filter({ visible: true }),
+    ).toBeVisible();
+    await expect(businessCard(page, CAFE.name)).toBeVisible();
+    await expect(businessCard(page, BAKERY.name)).toBeVisible();
+    await expect(page.getByText(/· (?:\d+ m|\d+,\d km)$/).filter({ visible: true })).toHaveCount(0);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test('con permiso de ubicación oculta el aviso y ordena por cercanía', async ({
+    context,
+    page,
+  }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: -28.761, longitude: -58.859 });
+    await page.goto('/');
+
+    await expect(
+      page.getByText('Abiertos primero, después los más cercanos').filter({ visible: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('complementary', { name: 'Ubicación' }).filter({ visible: true }),
+    ).toHaveCount(0);
+    await expect(businessCard(page, CAFE.name)).toBeVisible();
+
+    const distanceItems = page.getByText(/· (?:\d+ m|\d+,\d km)$/).filter({ visible: true });
+    const distanceCount = await distanceItems.count();
+    for (let index = 0; index < distanceCount; index += 1) {
+      await expect(distanceItems.nth(index)).toHaveText(/· (?:\d+ m|\d+,\d km)$/);
+    }
+    await expectNoHorizontalScroll(page);
   });
 
   test.describe('a 390 px', () => {

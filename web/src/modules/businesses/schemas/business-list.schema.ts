@@ -27,6 +27,8 @@ export const businessListItemSchema = z.object({
   // Hasta US-19 no hay fotos: viene siempre en null.
   photoUrl: z.url().nullable(),
   status: businessStatusSchema,
+  distanceMeters: z.number().nullable(),
+  distanceFormatted: z.string().nullable(),
 });
 
 export type BusinessListItem = z.infer<typeof businessListItemSchema>;

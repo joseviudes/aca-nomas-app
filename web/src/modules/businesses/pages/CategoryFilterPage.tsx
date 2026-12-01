@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { ApiError } from '@/shared/api/api-error';
-import { listCategories } from '../api/businesses.api';
+import { listCategories } from '../api/categories.api';
 import { CategorySelect } from '../components/CategorySelect';
 import { CategoryTabs } from '../components/CategoryTabs';
 import { activeCategory } from '../domain/active-category';

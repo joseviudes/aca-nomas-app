@@ -6,12 +6,18 @@ import { BusinessCard } from './BusinessCard';
 export const BUSINESS_GRID_CLASSES =
   'grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3 xl:grid-cols-4';
 
-export function BusinessList({ businesses }: { businesses: BusinessListItem[] }) {
+export function BusinessList({
+  businesses,
+  getDistanceLabel,
+}: {
+  businesses: BusinessListItem[];
+  getDistanceLabel?: (business: BusinessListItem) => string | null;
+}) {
   return (
     <ul className={BUSINESS_GRID_CLASSES}>
       {businesses.map((business) => (
         <li key={business.slug}>
-          <BusinessCard business={business} />
+          <BusinessCard business={business} distanceLabel={getDistanceLabel?.(business)} />
         </li>
       ))}
     </ul>

@@ -13,7 +13,7 @@ const tones: Record<CardTone, string> = {
 
 type CardProps = HTMLAttributes<HTMLElement> & {
   tone?: CardTone;
-  as?: 'div' | 'section' | 'article';
+  as?: 'div' | 'section' | 'article' | 'aside';
 };
 
 // Copia idéntica en web/ y panel/ (D-38).

@@ -29,4 +29,16 @@ describe('BusinessCard', () => {
     expect(img?.getAttribute('alt')).toBe('');
     expect(screen.queryByText('Sin foto')).toBeNull();
   });
+
+  it('shows only the category name when distanceLabel is omitted', () => {
+    render(<BusinessCard business={baseBusiness} />);
+
+    expect(screen.getByText(baseBusiness.category.name)).toBeTruthy();
+  });
+
+  it('shows category and distance when distanceLabel is provided', () => {
+    render(<BusinessCard business={baseBusiness} distanceLabel="350 m" />);
+
+    expect(screen.getByText(`${baseBusiness.category.name} · 350 m`)).toBeTruthy();
+  });
 });
