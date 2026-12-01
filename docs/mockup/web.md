@@ -18,6 +18,7 @@ Qué muestra cada pantalla de la web pública en el mockup, con el detalle del l
 | 0.10 | 30/11/2026 | Tobias | Sección 1: `?rubro=` ya no dice que D-44 está pendiente, porque se aceptó |
 | 0.11 | 30/11/2026 | Tobias | Sección 1: sin JavaScript se muestra el aviso de D-54, que se aceptó |
 | 0.12 | 30/11/2026 | Tobias | Secciones 1 y 5: qué arma US-11 para la foto del negocio y el marcador por defecto (D-58) |
+| 0.13 | 01/12/2026 | Tobias | Sección 1: qué arma US-04 para el filtro "Abierto ahora" y el estado vacío contextual |
 
 ## Índice
 
@@ -161,6 +162,20 @@ Diferencias con el mockup:
 ### Qué hace US-11
 
 US-11 muestra la foto del negocio (`photoUrl`) en la miniatura de celular y en la tarjeta de escritorio usando `BusinessPhoto` (D-58), recortada con `object-cover` dentro del contenedor redondeado (`rounded-card`). La carga es diferida (`loading="lazy"`) y la imagen lleva `alt=""` porque el enlace de la tarjeta ya se anuncia por el nombre del negocio. Si `photoUrl` es `null` o la imagen falla al cargar, cae al marcador por defecto (`bg-mint`, inicial en `brand` y "Sin foto" desde `sm`).
+
+### Qué hace US-04
+
+US-04 suma el interruptor "Abierto ahora" (`OpenNowToggle`, con `role="switch"` y `aria-checked`) debajo del filtro por rubro: ocupa todo el ancho en celular (`390 px`) y ancho automático desde `sm`, con alto mínimo de 48 px (`h-12 min-h-11`), forma de píldora (`rounded-full`) y sin sombras. El estado abierto proviene siempre de la API (`openNow=true`, D-59); la web nunca recalcula horarios.
+
+El filtro va en la URL como `?abierto=si` (D-44) y se combina con `?q=` y `?rubro=`. Activar o desactivar el interruptor vuelve a la primera página y conserva la búsqueda y el rubro activos; la paginación, los enlaces de rubro, el buscador y "Reintentar" conservan `?abierto=si`. Un valor distinto de `si` (o `sí`) se ignora sin error y cuando está desactivado el parámetro se omite de la URL.
+
+Diferencias con el mockup:
+
+| Mockup | Listado | Por qué |
+|---|---|---|
+| "Abierto ahora" en la misma fila a la derecha de las pestañas en escritorio | Debajo del filtro por rubro, alineado a la izquierda en escritorio y a todo el ancho en celular | Con los diez rubros del seed en dos filas, ubicarlo debajo evita saltos de altura y mantiene un orden consistente en todos los anchos |
+| Sección 3: "Son las 15:40" sobre el estado vacío | No muestra la hora | El estado se calcula en la API según la zona horaria de la localidad; no se lee el reloj del navegador |
+| Estado vacío único para "Abierto ahora" | Cuatro variantes contextuales según si se combina con búsqueda y/o rubro, siempre con "Ver todos, aunque estén cerrados" y acciones para limpiar cada filtro | Permite quitar solo "Abierto ahora", solo la búsqueda o solo el rubro sin perder el resto del contexto |
 
 ### Qué no entra en el MVP
 
