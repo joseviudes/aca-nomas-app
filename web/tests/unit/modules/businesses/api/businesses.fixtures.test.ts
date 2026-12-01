@@ -64,6 +64,13 @@ describe('businessListFixture', () => {
       total: 0,
     });
   });
+
+  it('filters only open businesses when openNow is true', () => {
+    const result = businessListFixture({ page: 1, limit: 20, openNow: true });
+
+    expect(result.total).toBeGreaterThan(0);
+    expect(result.data.every((business) => business.status.state === 'open')).toBe(true);
+  });
 });
 
 describe('categoryListFixture', () => {

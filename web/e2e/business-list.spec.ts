@@ -5,11 +5,13 @@ import {
   MOBILE,
   businessCard,
   expectNoHorizontalScroll,
+  openNowToggle,
   search,
   searchBox,
 } from './helpers';
 
-// Listado de la web (US-01), búsqueda por texto (US-02), filtro por rubro (US-03) y foto (US-11).
+// Listado de la web (US-01), búsqueda por texto (US-02), filtro por rubro (US-03), abierto ahora
+// (US-04) y foto (US-11).
 test.describe('listado', () => {
   test('el inicio muestra el listado de negocios', async ({ page }) => {
     await page.goto('/');
@@ -58,12 +60,88 @@ test.describe('listado', () => {
     await expect(searchBox(page)).toHaveValue('');
   });
 
+  test('activar "Abierto ahora" actualiza la URL y muestra solo abiertos o el estado vacío', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(businessCard(page, CAFE.name)).toBeVisible();
+
+    const toggle = openNowToggle(page);
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await toggle.click();
+
+    await expect(page).toHaveURL('/?abierto=si');
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+    const resultsHeading = page
+      .getByRole('heading', { level: 2, name: /^\d+ negocios?$/ })
+      .filter({ visible: true });
+    const emptyMessage = page.getByText('Nada abierto por ahora.');
+
+    await expect(resultsHeading.or(emptyMessage)).toBeVisible();
+
+    if (await resultsHeading.isVisible()) {
+      await expect(
+        page.getByText('Cerrado', { exact: true }).filter({ visible: true }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByText('Hoy no abre', { exact: true }).filter({ visible: true }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByText('Pausado', { exact: true }).filter({ visible: true }),
+      ).toHaveCount(0);
+    } else {
+      await expect(emptyMessage).toBeVisible();
+      await page.getByRole('link', { name: 'Ver todos, aunque estén cerrados' }).click();
+      await expect(page).toHaveURL('/');
+    }
+  });
+
+  test('una búsqueda sin resultados con "Abierto ahora" muestra el estado vacío contextual', async ({
+    page,
+  }) => {
+    await page.goto('/?q=zzzz&abierto=si');
+
+    await expect(openNowToggle(page)).toHaveAttribute('aria-checked', 'true');
+    await expect(
+      page.getByText('No encontramos negocios abiertos ahora para «zzzz».'),
+    ).toBeVisible();
+
+    await page.getByRole('link', { name: 'Ver todos, aunque estén cerrados' }).click();
+
+    await expect(page).toHaveURL('/?q=zzzz');
+    await expect(openNowToggle(page)).toHaveAttribute('aria-checked', 'false');
+  });
+
+  test('activar "Abierto ahora" dentro de un rubro conserva los dos parámetros', async ({
+    page,
+  }) => {
+    await page.goto(`/?rubro=${CAFE.category}`);
+    await expect(businessCard(page, CAFE.name)).toBeVisible();
+
+    await openNowToggle(page).click();
+
+    await expect(page).toHaveURL(`/?rubro=${CAFE.category}&abierto=si`);
+    await expect(openNowToggle(page)).toHaveAttribute('aria-checked', 'true');
+    await expect(
+      page.getByRole('navigation', { name: 'Rubros' }).getByRole('link', { name: 'Cafetería' }),
+    ).toHaveAttribute('aria-current', 'page');
+  });
+
   test.describe('a 390 px', () => {
     test.use({ viewport: MOBILE });
 
     test('la página no se desplaza de costado', async ({ page }) => {
       await page.goto('/');
       await expect(businessCard(page, CAFE.name)).toBeVisible();
+      await expect(openNowToggle(page)).toBeVisible();
+
+      await expectNoHorizontalScroll(page);
+    });
+
+    test('con "Abierto ahora" activo la página no se desplaza de costado', async ({ page }) => {
+      await page.goto('/?abierto=si');
+      await expect(openNowToggle(page)).toHaveAttribute('aria-checked', 'true');
 
       await expectNoHorizontalScroll(page);
     });

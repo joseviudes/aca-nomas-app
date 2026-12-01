@@ -94,6 +94,18 @@ describe('BusinessSearch', () => {
     expect(hidden?.value).toBe('kiosco');
   });
 
+  it('sends openNow without JavaScript only when it is active', () => {
+    const { container, rerender } = render(<BusinessSearch />);
+
+    expect(container.querySelector('input[name="abierto"]')).toBeNull();
+
+    rerender(<BusinessSearch openNow />);
+
+    const hidden = container.querySelector<HTMLInputElement>('input[name="abierto"]');
+    expect(hidden?.type).toBe('hidden');
+    expect(hidden?.value).toBe('si');
+  });
+
   it('hides the magnifying glass from screen readers', () => {
     const { container } = render(<BusinessSearch />);
 

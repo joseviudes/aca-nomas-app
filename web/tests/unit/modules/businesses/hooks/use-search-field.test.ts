@@ -27,7 +27,7 @@ vi.mock('react', async (importOriginal) => {
   };
 });
 
-type Props = { search?: string; category?: string };
+type Props = { search?: string; category?: string; openNow?: boolean };
 
 function renderSearchField(props: Props = {}) {
   return renderHook((current: Props) => useSearchField(current), { initialProps: props });
@@ -245,5 +245,26 @@ describe('useSearchField', () => {
     wait();
 
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('keeps openNow when navigating after the pause', () => {
+    const { result } = renderSearchField({ category: 'cafeteria', openNow: true });
+
+    type(result, 'cafe');
+    wait();
+
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith('/?q=cafe&rubro=cafeteria&abierto=si', { scroll: false });
+  });
+
+  it('cancels the wait and syncs the URL search when openNow changes from outside', () => {
+    const { result, rerender } = renderSearchField({ search: 'pan', openNow: false });
+
+    type(result, 'panes');
+    rerender({ search: 'pan', openNow: true });
+    wait();
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(result.current.value).toBe('pan');
   });
 });

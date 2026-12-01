@@ -45,4 +45,11 @@ describe('searchHrefIfChanged', () => {
       '/?rubro=kiosco',
     );
   });
+
+  it('keeps openNow when searching and when clearing the text', () => {
+    expect(
+      searchHrefIfChanged({ input: 'pan', current: 'pa', category: 'panaderia', openNow: true }),
+    ).toBe('/?q=pan&rubro=panaderia&abierto=si');
+    expect(searchHrefIfChanged({ input: '', current: 'pan', openNow: true })).toBe('/?abierto=si');
+  });
 });

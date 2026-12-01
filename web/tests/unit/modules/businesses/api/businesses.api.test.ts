@@ -135,6 +135,46 @@ describe('listBusinesses', () => {
     });
   });
 
+  it('sends openNow=true when openNow is true', async () => {
+    const fetchMock = mockFetch(json(businessListFixture({ page: 1, limit: 20, openNow: true })));
+
+    await listBusinesses({ openNow: true });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/businesses?page=1&openNow=true`,
+      expect.objectContaining({ method: 'GET', cache: 'no-store' }),
+    );
+  });
+
+  it('sends openNow=true combined with category and search', async () => {
+    const fetchMock = mockFetch(
+      json(
+        businessListFixture({
+          page: 1,
+          limit: 20,
+          category: 'cafeteria',
+          search: 'café',
+          openNow: true,
+        }),
+      ),
+    );
+
+    await listBusinesses({ category: 'cafeteria', search: 'café', openNow: true });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/businesses?page=1&category=cafeteria&q=caf%C3%A9&openNow=true`,
+      expect.anything(),
+    );
+  });
+
+  it.each([false, undefined])('does not send openNow when it is %s', async (openNow) => {
+    const fetchMock = mockFetch(json(businessListFixture({ page: 1, limit: 20 })));
+
+    await listBusinesses({ page: 1, openNow });
+
+    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/businesses?page=1`, expect.anything());
+  });
+
   it('returns the validated page', async () => {
     const body = businessListFixture({ page: 1, limit: 20 });
     mockFetch(json(body));

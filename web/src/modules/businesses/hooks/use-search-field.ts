@@ -16,7 +16,15 @@ export const SEARCH_DEBOUNCE_MS = 300;
 // Estado del campo de búsqueda del listado (US-02). Busca cuando el vecino deja de escribir o
 // cuando aprieta "Buscar". Navega con replace y no con push: cada pausa al escribir no tiene que
 // quedar como un paso del botón "atrás".
-export function useSearchField({ search, category }: { search?: string; category?: string }) {
+export function useSearchField({
+  search,
+  category,
+  openNow,
+}: {
+  search?: string;
+  category?: string;
+  openNow?: boolean;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [value, setValue] = useState(search ?? '');
@@ -24,11 +32,12 @@ export function useSearchField({ search, category }: { search?: string; category
   const [requested, setRequested] = useState<Array<string | undefined>>([]);
   const [previousSearch, setPreviousSearch] = useState(search);
   const [previousCategory, setPreviousCategory] = useState(category);
+  const [previousOpenNow, setPreviousOpenNow] = useState(openNow);
   const [wasPending, setWasPending] = useState(isPending);
 
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Lo que leen la espera y "Buscar", siempre al día aunque cambien entre una tecla y la búsqueda.
-  const latest = useRef({ value, category, current: search });
+  const latest = useRef({ value, category, openNow, current: search });
 
   // La búsqueda de la URL cambió. Si es una que pidió el campo, no se toca lo escrito: el vecino
   // pudo seguir escribiendo mientras llegaba ("caf" no pisa "cafe"). Si vino de afuera (atrás,
@@ -44,32 +53,45 @@ export function useSearchField({ search, category }: { search?: string; category
     }
   }
 
-  // Lo pedido no sobrevive a la navegación. Si otra le ganó (un clic en un rubro mientras llegaba
-  // la búsqueda), la URL vuelve con la búsqueda de antes y la pedida queda sin llegar: guardarla
-  // haría creer que ya se busca lo del campo, y "Buscar" no haría nada. Al terminar la transición,
-  // o con un rubro nuevo desde afuera, manda la URL. Con un rubro nuevo, el campo también muestra la
-  // búsqueda de la URL: si dijera "pan" sobre una lista sin filtrar, el vecino creería que buscó.
-  if (category !== previousCategory || isPending !== wasPending) {
+  // Lo pedido no sobrevive a la navegación. Si otra le ganó (un clic en un rubro o en "Abierto
+  // ahora" mientras llegaba la búsqueda), la URL vuelve con la búsqueda de antes y la pedida queda
+  // sin llegar: guardarla haría creer que ya se busca lo del campo, y "Buscar" no haría nada. Al
+  // terminar la transición, o con un filtro nuevo desde afuera, manda la URL. Con un filtro nuevo,
+  // el campo también muestra la búsqueda de la URL: si dijera "pan" sobre una lista sin filtrar, el
+  // vecino creería que buscó.
+  const externalFilterChanged = category !== previousCategory || openNow !== previousOpenNow;
+  if (externalFilterChanged || isPending !== wasPending) {
     setPreviousCategory(category);
+    setPreviousOpenNow(openNow);
     setWasPending(isPending);
-    if ((category !== previousCategory || !isPending) && requested.length > 0) setRequested([]);
-    if (category !== previousCategory) setValue(search ?? '');
+    if ((externalFilterChanged || !isPending) && requested.length > 0) setRequested([]);
+    if (externalFilterChanged) setValue(search ?? '');
   }
 
   const current = requested.length > 0 ? requested[requested.length - 1] : search;
 
   useEffect(() => {
-    latest.current = { value, category, current };
+    latest.current = { value, category, openNow, current };
   });
 
-  // Un rubro nuevo desde afuera cancela la espera, para que no busque con el rubro anterior. La
-  // limpieza también corre al desmontar.
-  useEffect(() => () => clearTimeout(timer.current), [category]);
+  // Un filtro nuevo desde afuera cancela la espera, para que no busque con los filtros anteriores.
+  // La limpieza también corre al desmontar.
+  useEffect(() => () => clearTimeout(timer.current), [category, openNow]);
 
   function navigate() {
     clearTimeout(timer.current);
-    const { value: input, category: activeCategory, current: shown } = latest.current;
-    const href = searchHrefIfChanged({ input, current: shown, category: activeCategory });
+    const {
+      value: input,
+      category: activeCategory,
+      openNow: activeOpenNow,
+      current: shown,
+    } = latest.current;
+    const href = searchHrefIfChanged({
+      input,
+      current: shown,
+      category: activeCategory,
+      openNow: activeOpenNow,
+    });
     if (!href) return;
 
     const next = normalizeSearchInput(input);

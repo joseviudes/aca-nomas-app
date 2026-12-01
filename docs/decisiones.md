@@ -44,6 +44,8 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.36 | 30/11/2026 | Tobias | Agrega y acepta D-56: pruebas de punta a punta de la web con Playwright, en local y en la CI |
 | 0.37 | 30/11/2026 | Tobias | Agrega y acepta D-57: contrato de la API compartido mediante OpenAPI, tipos y constantes generadas |
 | 0.38 | 30/11/2026 | Tobias | Agrega y acepta D-58: foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto`, de US-11 |
+| 0.39 | 30/11/2026 | José | Agrega y acepta D-59: el filtro `openNow` calcula el estado de los negocios con `isOpenNow` y pagina el resultado en el servicio, de US-04 |
+| 0.40 | 01/12/2026 | Tobias | La nota de D-44 suma `?abierto=si`, el parámetro del filtro "Abierto ahora" de US-04, y cómo se tratan valores inválidos |
 
 ## Índice
 
@@ -107,6 +109,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-56 | Pruebas de punta a punta de la web con Playwright | Aceptada |
 | D-57 | Contrato de la API compartido entre backend, web y panel | Aceptada |
 | D-58 | Foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto` | Aceptada |
+| D-59 | Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio | Aceptada |
 
 ---
 
@@ -514,9 +517,10 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Motivo:** el vecino ve y comparte esas URLs, igual que las rutas (D-29), y D-29 cubre las rutas, pero no los parámetros. `q` es la convención de búsqueda de casi todos los sitios (Google, YouTube y la mayoría de los demás): cualquiera la reconoce, y un nombre en español sería más largo sin ser más claro.
 - **Descartado:** B, en inglés e iguales a la API (`/?page=2&category=panaderia`). No hay traducción, pero la URL que ve el vecino mezcla idiomas.
 - **Nota:**
-  - Estuvo pendiente desde la versión 0.23 con estas dos opciones, y mientras tanto rigió la opción A: el listado de US-01 usa `?pagina=`, el filtro de US-03 usa `?rubro=` y la búsqueda de US-02 usa `?q=`. Los filtros que faltan (US-04 y US-06) siguen esta decisión.
+  - Estuvo pendiente desde la versión 0.23 con estas dos opciones, y mientras tanto rigió la opción A: el listado de US-01 usa `?pagina=`, el filtro de US-03 usa `?rubro=`, la búsqueda de US-02 usa `?q=` y el filtro "Abierto ahora" de US-04 usa `?abierto=si`. El filtro que falta (US-06) sigue esta decisión.
   - Un parámetro de la URL mal formado o que no existe se ignora, sin mostrar un error. Un rubro inválido se muestra como "Todo", igual que una `?pagina=` inválida vuelve a la 1. Un rubro bien formado que no existe (`?rubro=heladeria`) muestra el estado vacío del listado con "Ver todos".
   - Un `q` vacío o de más de 100 caracteres (`MAX_SEARCH_LENGTH`) se ignora y el listado se muestra sin búsqueda: así la API nunca recibe un `q` que respondería con un 400.
+  - Para US-04, el parámetro es `?abierto=si` (sin tilde, consistente con `?pagina=` y `?rubro=`), y la web lo traduce a `openNow=true` al pedir los datos a la API. Solo `si` (o `sí`, sin distinguir mayúsculas ni espacios en los bordes) activa el filtro; cualquier otro valor se trata como desactivado sin error, y cuando está desactivado se omite de la URL para mantener `/` limpio. Si llega repetido, vale el primer valor.
 
 ## D-45 `pages/` con componentes de servidor en los módulos de la web
 - **Decisión:** opción A. Un módulo de `web/` tiene una carpeta `pages/` con componentes de servidor asíncronos (componentes que piden los datos en el servidor con `await`). La ruta de `app/` queda fina: lee `params` o `searchParams` dentro de un `<Suspense>` y le pasa los valores al componente de `pages/`, que pide los datos y arma la pantalla. La skill `estructura-del-frontend` suma `pages/` al árbol de la web.
@@ -699,3 +703,23 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **`next/image` con `remotePatterns` fijos o `unoptimized: true`.** Obliga a adivinar hosts que aún no están cerrados (D-20, US-19) o anula la optimización igual que `<img>` agregando indirección innecesaria.
   - **Renderizar `<img>` sin manejo de error.** Una URL rota dejaría el ícono roto del navegador en lugar del marcador por defecto de `docs/diseno.md`.
 - **Nota:** surgió en US-11. Cuando se defina el hosting y el dominio definitivo de almacenamiento de imágenes (D-14, D-20, US-19), se puede evaluar pasar `BusinessPhoto` a `next/image` con `remotePatterns` cerrados sin tocar `BusinessCard` ni `BusinessDetail`.
+
+## D-59 Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio
+- **Decisión:**
+  - `GET /api/businesses?openNow=true` devuelve solo los negocios cuyo `status.state` es `open` en el momento de la consulta. Con `openNow=false` o sin el parámetro no se filtra: `false` no devuelve "solo los cerrados".
+  - El repositorio no conoce el estado (D-22). Con `openNow=true`, `BusinessService.list` hace esto:
+    1. Pide al repositorio todos los negocios que cumplen `q` y `category`, sin paginar (`findAll`, con el mismo orden por nombre y slug que `findPage`).
+    2. Calcula el estado de cada uno con `OpeningHoursService.currentStatus` (el mismo cálculo que usa el listado, RN-01) y se queda con los que están `open`.
+    3. Pagina ese resultado en memoria con `page` y `limit`. El `total` es la cantidad de negocios abiertos, no la de la localidad.
+  - Sin `openNow=true`, el listado sigue como hasta ahora: `findPage` pagina en la base.
+  - Un negocio en pausa o con "hoy no abro" nunca queda en la lista, porque `isOpenNow` los resuelve antes que el horario semanal.
+- **Motivo:** el estado "abierto ahora" depende de la hora, de la zona horaria de la localidad y de la pausa (RN-01 y RN-10), y no se guarda en la base (D-22). Calcularlo en un solo lugar, `isOpenNow`, evita que la lista y la tarjeta digan cosas distintas. Una localidad tiene decenas de negocios, así que traerlos todos para filtrar y paginar en memoria alcanza. El `total` y las páginas salen del mismo resultado y son siempre coherentes.
+- **Descartado:**
+  - **Repetir la regla en SQL** para filtrar y paginar en la base. Es más rápido, pero duplica RN-01 (turnos que cruzan la medianoche, zona horaria, "hoy no abro") en dos lenguajes, y la copia en SQL se desfasa sin que ninguna prueba del dominio lo note.
+  - **Guardar una columna `is_open`** que se actualice con un proceso programado. Es lo que D-22 ya descartó: el dato queda viejo entre una ejecución y otra.
+  - **Filtrar solo la página pedida.** Las páginas quedarían con cantidades distintas y el `total` no respetaría el filtro, contra el criterio de aceptación de US-04.
+- **Nota:**
+  - Con `openNow=true`, el costo crece con la cantidad de negocios de la localidad que cumplen `q` y `category`. Si el catálogo crece mucho, se revisa esta decisión, igual que la de D-55.
+  - US-05 (abiertos primero) también necesita el estado de todos los negocios antes de ordenar, así que es probable que reutilice este camino.
+  - Surgió en US-04.
+

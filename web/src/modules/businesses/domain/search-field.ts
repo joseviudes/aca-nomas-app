@@ -12,17 +12,19 @@ export function normalizeSearchInput(value: string): string | undefined {
 
 // Adónde navegar después de escribir, o null si no hace falta: el texto (sin los espacios de los
 // bordes) es la búsqueda que ya se ve. Una búsqueda nueva vuelve a la primera página y conserva
-// el rubro.
+// el rubro y el filtro "abierto ahora".
 export function searchHrefIfChanged({
   input,
   current,
   category,
+  openNow,
 }: {
   input: string;
   current?: string;
   category?: string;
+  openNow?: boolean;
 }): string | null {
   const search = normalizeSearchInput(input);
   if (search === current) return null;
-  return listHref({ category, search });
+  return listHref({ category, search, openNow });
 }

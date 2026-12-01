@@ -1,10 +1,14 @@
 import type { BusinessDetail, DaySchedule, Shift } from '../schemas/business-detail.schema';
-import type { BusinessListItem, BusinessListResponse } from '../schemas/business-list.schema';
+import type {
+  BusinessListItem,
+  BusinessListResponse,
+  BusinessState,
+} from '../schemas/business-list.schema';
 import type { CategoryListResponse } from '../schemas/category-list.schema';
 
 // Datos de ejemplo con la forma del contrato (D-40). La web ya usa la API: quedan solo para las
 // pruebas. Nombres inventados; los rubros son los del seed. En el listado, el estado es una muestra
-// fija: paused o closed, sin horarios.
+// fija que cubre open, closed, closed_today y paused.
 const CATEGORIES = {
   panaderia: 'Panadería',
   almacen: 'Almacén',
@@ -28,30 +32,32 @@ export function categoryListFixture(): CategoryListResponse {
   return { data, page: 1, limit: 100, total: data.length };
 }
 
-const BUSINESSES: Array<[slug: string, name: string, category: CategorySlug, paused?: true]> = [
-  ['almacen-el-colibri', 'Almacén El Colibrí', 'almacen'],
-  ['almacen-dona-rosa', 'Almacén Doña Rosa', 'almacen', true],
+const BUSINESSES: Array<
+  [slug: string, name: string, category: CategorySlug, state?: BusinessState]
+> = [
+  ['almacen-el-colibri', 'Almacén El Colibrí', 'almacen', 'open'],
+  ['almacen-dona-rosa', 'Almacén Doña Rosa', 'almacen', 'paused'],
   ['bicicleteria-pedal-norte', 'Bicicletería Pedal Norte', 'bicicleteria'],
-  ['cafe-la-galeria', 'Café La Galería', 'cafeteria'],
+  ['cafe-la-galeria', 'Café La Galería', 'cafeteria', 'open'],
   ['cafeteria-el-molino', 'Cafetería El Molino', 'cafeteria'],
-  ['farmacia-san-jose', 'Farmacia San José', 'farmacia'],
+  ['farmacia-san-jose', 'Farmacia San José', 'farmacia', 'open'],
   ['farmacia-plaza', 'Farmacia Plaza', 'farmacia'],
-  ['ferreteria-la-llave', 'Ferretería La Llave', 'ferreteria', true],
+  ['ferreteria-la-llave', 'Ferretería La Llave', 'ferreteria', 'paused'],
   ['ferreteria-tuerca-y-clavo', 'Ferretería Tuerca y Clavo', 'ferreteria'],
-  ['kiosco-el-recreo', 'Kiosco El Recreo', 'kiosco'],
-  ['kiosco-24', 'Kiosco 24', 'kiosco'],
-  ['kiosco-la-parada', 'Kiosco La Parada', 'kiosco', true],
-  ['panaderia-el-horno', 'Panadería El Horno', 'panaderia'],
+  ['kiosco-el-recreo', 'Kiosco El Recreo', 'kiosco', 'open'],
+  ['kiosco-24', 'Kiosco 24', 'kiosco', 'open'],
+  ['kiosco-la-parada', 'Kiosco La Parada', 'kiosco', 'paused'],
+  ['panaderia-el-horno', 'Panadería El Horno', 'panaderia', 'open'],
   ['panaderia-trigo-dorado', 'Panadería Trigo Dorado', 'panaderia'],
-  ['panaderia-la-medialuna', 'Panadería La Medialuna', 'panaderia'],
-  ['peluqueria-tijeras', 'Peluquería Tijeras', 'peluqueria'],
-  ['peluqueria-nuevo-look', 'Peluquería Nuevo Look', 'peluqueria', true],
+  ['panaderia-la-medialuna', 'Panadería La Medialuna', 'panaderia', 'closed_today'],
+  ['peluqueria-tijeras', 'Peluquería Tijeras', 'peluqueria', 'closed_today'],
+  ['peluqueria-nuevo-look', 'Peluquería Nuevo Look', 'peluqueria', 'paused'],
   ['rotiseria-la-brasa', 'Rotisería La Brasa', 'rotiseria'],
-  ['rotiseria-sabores', 'Rotisería Sabores', 'rotiseria'],
+  ['rotiseria-sabores', 'Rotisería Sabores', 'rotiseria', 'open'],
   ['rotiseria-el-patio', 'Rotisería El Patio', 'rotiseria'],
   ['verduleria-la-huerta', 'Verdulería La Huerta', 'verduleria'],
   ['verduleria-el-limonero', 'Verdulería El Limonero', 'verduleria'],
-  ['verduleria-campo-fresco', 'Verdulería Campo Fresco', 'verduleria', true],
+  ['verduleria-campo-fresco', 'Verdulería Campo Fresco', 'verduleria', 'paused'],
   ['almacen-la-esquinita', 'Almacén La Esquinita', 'almacen'],
   ['cafe-de-la-estacion', 'Café de la Estación', 'cafeteria'],
 ];
@@ -65,12 +71,16 @@ const DESCRIPTIONS: Partial<Record<string, string>> = {
 };
 
 const businessListItemsFixture: BusinessListItem[] = BUSINESSES.map(
-  ([slug, name, category, paused]) => ({
+  ([slug, name, category, state = 'closed']) => ({
     slug,
     name,
     category: { slug: category, name: CATEGORIES[category] },
     photoUrl: null,
-    status: { state: paused ? 'paused' : 'closed', closesAt: null, nextOpeningAt: null },
+    status: {
+      state,
+      closesAt: state === 'open' ? '2026-11-17T23:00:00.000Z' : null,
+      nextOpeningAt: null,
+    },
   }),
 );
 
@@ -89,23 +99,26 @@ function matchesSearch({ slug, name }: BusinessListItem, search: string): boolea
 }
 
 // Igual que la API: una página fuera de rango, un rubro que no existe o una búsqueda sin
-// coincidencias devuelven data vacía, no un error. Con rubro o búsqueda, total cuenta solo los
-// negocios que cumplen los dos.
+// coincidencias devuelven data vacía, no un error. Con filtros combinados, total cuenta solo los
+// negocios que cumplen todos.
 export function businessListFixture({
   page,
   limit,
   category,
   search,
+  openNow,
 }: {
   page: number;
   limit: number;
   category?: string;
   search?: string;
+  openNow?: boolean;
 }): BusinessListResponse {
   const items = businessListItemsFixture.filter(
     (business) =>
       (!category || business.category.slug === category) &&
-      (!search || matchesSearch(business, search)),
+      (!search || matchesSearch(business, search)) &&
+      (!openNow || business.status.state === 'open'),
   );
   const start = (page - 1) * limit;
   return {

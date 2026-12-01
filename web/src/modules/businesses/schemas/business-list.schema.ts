@@ -73,3 +73,16 @@ export const listSearchParamSchema = z
       .optional(),
   )
   .catch(undefined);
+
+// El parámetro ?abierto= de la URL (US-04, D-44). Solo "si" (o "sí", sin distinguir mayúsculas ni
+// espacios en los bordes) activa el filtro; cualquier otro valor se trata como desactivado sin
+// mostrar error. Si llega repetido (?abierto=si&abierto=no), Next lo entrega como lista y vale el
+// primero.
+export const listOpenNowParamSchema = z
+  .preprocess((value) => {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (typeof first !== 'string') return false;
+    const normalized = first.trim().toLowerCase();
+    return normalized === 'si' || normalized === 'sí';
+  }, z.boolean())
+  .catch(false);

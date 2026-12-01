@@ -12,15 +12,19 @@ import type {
   BusinessDetailEntry,
   BusinessListCriteria,
   BusinessListEntry,
+  BusinessListFilters,
   BusinessListPage,
   BusinessRepository,
 } from '../../../src/shared/ports/business.repository.js';
 
 // Repositorio falso en memoria: filtra por texto y por rubro, pagina la lista que recibe y guarda con qué
-// criterios lo llamaron.
+// criterios lo llamaron. Cuenta las llamadas a findPage y findAll para comprobar cuál usa el servicio.
 // Las fichas van aparte porque llevan datos que el listado no trae, como la descripción.
 class InMemoryBusinessRepository implements BusinessRepository {
   lastCriteria: BusinessListCriteria | undefined;
+  lastFilters: BusinessListFilters | undefined;
+  findPageCalls = 0;
+  findAllCalls = 0;
 
   constructor(
     private readonly entries: BusinessListEntry[],
@@ -31,18 +35,29 @@ class InMemoryBusinessRepository implements BusinessRepository {
     return Promise.resolve(this.details.find((detail) => detail.slug === slug) ?? null);
   }
 
-  findPage(criteria: BusinessListCriteria): Promise<BusinessListPage> {
-    this.lastCriteria = criteria;
-    const matching = this.entries.filter(
+  private matching(filters: BusinessListFilters): BusinessListEntry[] {
+    return this.entries.filter(
       (entry) =>
-        (!criteria.category || entry.category.slug === criteria.category) &&
-        (!criteria.q || entry.name.toLowerCase().includes(criteria.q.toLowerCase())),
+        (!filters.category || entry.category.slug === filters.category) &&
+        (!filters.q || entry.name.toLowerCase().includes(filters.q.toLowerCase())),
     );
+  }
+
+  findPage(criteria: BusinessListCriteria): Promise<BusinessListPage> {
+    this.findPageCalls += 1;
+    this.lastCriteria = criteria;
+    const matching = this.matching(criteria);
     const offset = toOffset(criteria);
     return Promise.resolve({
       items: matching.slice(offset, offset + criteria.limit),
       total: matching.length,
     });
+  }
+
+  findAll(filters: BusinessListFilters): Promise<BusinessListEntry[]> {
+    this.findAllCalls += 1;
+    this.lastFilters = filters;
+    return Promise.resolve(this.matching(filters));
   }
 }
 
@@ -286,6 +301,151 @@ describe('BusinessService.list', () => {
     });
   });
 
+  describe('filtro "abierto ahora" (US-04)', () => {
+    const entry = (slug: string, openingHours: OpeningHours): BusinessListEntry => ({
+      ...bakery,
+      slug,
+      name: slug,
+      openingHours,
+    });
+    // A las 10:00 del martes: dos abiertos y, entre los otros, uno de cada estado que no cuenta.
+    const mixed = [
+      entry('a-abierto', MORNING_SHIFTS),
+      entry(
+        'b-cerrado',
+        hours({ shifts: [{ dayOfWeek: 2, opensAt: '16:00', closesAt: '20:00' }] }),
+      ),
+      entry('c-hoy-no-abre', { ...MORNING_SHIFTS, closedTodayDate: '2026-11-17' }),
+      entry('d-pausado', { ...MORNING_SHIFTS, isPaused: true }),
+      entry('e-sin-turnos', hours()),
+      entry('f-abierto', MORNING_SHIFTS),
+    ];
+    const slugs = (result: { data: { slug: string }[] }) => result.data.map(({ slug }) => slug);
+
+    it('lista solo los negocios abiertos', async () => {
+      const { service } = serviceWith(mixed);
+
+      const result = await service.list({ page: 1, limit: 20, openNow: true });
+
+      expect(slugs(result)).toEqual(['a-abierto', 'f-abierto']);
+      expect(result.data.every(({ status }) => status.state === 'open')).toBe(true);
+    });
+
+    it('un negocio pausado o con "hoy no abro" nunca aparece, aunque esté dentro de su horario', async () => {
+      const { service } = serviceWith([
+        entry('hoy-no-abre', { ...MORNING_SHIFTS, closedTodayDate: '2026-11-17' }),
+        entry('pausado', { ...MORNING_SHIFTS, isPaused: true }),
+      ]);
+
+      const result = await service.list({ page: 1, limit: 20, openNow: true });
+
+      expect(result).toEqual({ data: [], page: 1, limit: 20, total: 0 });
+    });
+
+    it('el total cuenta solo los abiertos, no los de la localidad', async () => {
+      const { service } = serviceWith(mixed);
+
+      const result = await service.list({ page: 1, limit: 1, openNow: true });
+
+      expect(result.total).toBe(2);
+    });
+
+    it('pagina sobre los abiertos: las páginas no tienen huecos ni repiten negocios', async () => {
+      const { service } = serviceWith(mixed);
+
+      const first = await service.list({ page: 1, limit: 1, openNow: true });
+      const second = await service.list({ page: 2, limit: 1, openNow: true });
+
+      expect(slugs(first)).toEqual(['a-abierto']);
+      expect(slugs(second)).toEqual(['f-abierto']);
+      expect(second).toMatchObject({ page: 2, limit: 1, total: 2 });
+    });
+
+    it('devuelve una página vacía, no un error, si la página está fuera de rango', async () => {
+      const { service } = serviceWith(mixed);
+
+      const result = await service.list({ page: 3, limit: 1, openNow: true });
+
+      expect(result).toEqual({ data: [], page: 3, limit: 1, total: 2 });
+    });
+
+    it('devuelve una lista vacía si nada está abierto', async () => {
+      // 00:00 de Mantilla: ningún turno de la mañana ni de la tarde está en curso.
+      const { service } = serviceWith(mixed, new Date('2026-11-17T03:00:00Z'));
+
+      const result = await service.list({ page: 1, limit: 20, openNow: true });
+
+      expect(result).toEqual({ data: [], page: 1, limit: 20, total: 0 });
+    });
+
+    it('usa la hora de la consulta: a otra hora, otros negocios abiertos', async () => {
+      // 17:00 de Mantilla: solo está abierto el turno de la tarde.
+      const { service } = serviceWith(mixed, new Date('2026-11-17T20:00:00Z'));
+
+      const result = await service.list({ page: 1, limit: 20, openNow: true });
+
+      expect(slugs(result)).toEqual(['b-cerrado']);
+    });
+
+    it('usa la zona horaria de la localidad del negocio, no la del servidor', async () => {
+      const { service } = serviceWith([bakery, { ...bakery, slug: 'en-utc', timezone: 'UTC' }]);
+
+      const result = await service.list({ page: 1, limit: 20, openNow: true });
+
+      expect(slugs(result)).toEqual(['panaderia-la-espiga']);
+    });
+
+    it('se combina con q y category: el negocio tiene que cumplir todo', async () => {
+      const closedBakery = {
+        ...bakery,
+        slug: 'panaderia-cerrada',
+        name: 'Panadería cerrada',
+        openingHours: hours(),
+      };
+      const { repository, service } = serviceWith([bakery, closedBakery, hardware]);
+
+      const result = await service.list({
+        page: 1,
+        limit: 20,
+        openNow: true,
+        q: 'panadería',
+        category: 'panaderia',
+      });
+
+      expect(repository.lastFilters).toEqual({ q: 'panadería', category: 'panaderia' });
+      expect(slugs(result)).toEqual(['panaderia-la-espiga']);
+      expect(result.total).toBe(1);
+    });
+
+    it('devuelve una respuesta que cumple el contrato del endpoint', async () => {
+      const { service } = serviceWith(mixed);
+
+      const result = await service.list({ page: 1, limit: 20, openNow: true });
+
+      expect(businessListResponseSchema.safeParse(result).success).toBe(true);
+    });
+
+    it.each([undefined, false])('con openNow %s no filtra y pagina en la base', async (openNow) => {
+      const { repository, service } = serviceWith(mixed);
+
+      const result = await service.list({ page: 1, limit: 20, openNow });
+
+      expect(result.total).toBe(6);
+      expect(repository.findPageCalls).toBe(1);
+      expect(repository.findAllCalls).toBe(0);
+    });
+
+    it('deja pasar el error del repositorio en vez de devolver una lista vacía', async () => {
+      const repository = new InMemoryBusinessRepository([]);
+      repository.findAll = () => Promise.reject(new Error('base caída'));
+      const service = new BusinessService(repository, new OpeningHoursService(() => TUESDAY_10_AM));
+
+      await expect(service.list({ page: 1, limit: 20, openNow: true })).rejects.toThrow(
+        'base caída',
+      );
+    });
+  });
+
   it('devuelve page, limit y el total de negocios, no solo los de la página', async () => {
     const { service } = serviceWith(entriesNamed(45));
 
@@ -323,6 +483,7 @@ describe('BusinessService.list', () => {
     const failure = new Error('Se cortó la conexión con la base');
     const failingRepository: BusinessRepository = {
       findPage: () => Promise.reject(failure),
+      findAll: () => Promise.reject(failure),
       findBySlug: () => Promise.reject(failure),
     };
     const service = new BusinessService(failingRepository, new OpeningHoursService());
@@ -487,6 +648,7 @@ describe('BusinessService.getBySlug', () => {
     const failure = new Error('Se cortó la conexión con la base');
     const failingRepository: BusinessRepository = {
       findPage: () => Promise.reject(failure),
+      findAll: () => Promise.reject(failure),
       findBySlug: () => Promise.reject(failure),
     };
     const service = new BusinessService(failingRepository, new OpeningHoursService());

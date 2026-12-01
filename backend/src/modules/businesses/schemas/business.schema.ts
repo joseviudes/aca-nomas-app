@@ -103,11 +103,12 @@ export const businessListFiltersSchema = z
 export type BusinessListFilters = z.infer<typeof businessListFiltersSchema>;
 
 // Consulta del listado: page y limit (US-01), con 20 por página por defecto, y los filtros de
-// businessListFiltersSchema que ya aplica el repositorio. Hoy, q (US-02) y category (US-03);
-// openNow y lat y lng se suman con US-04 y US-06, cuando el repositorio los filtre.
+// businessListFiltersSchema que ya aplica el listado. Hoy, q (US-02), category (US-03) y openNow
+// (US-04); lat y lng se suman con US-06, cuando se calcule la distancia.
 export const businessListQuerySchema = paginationQuerySchema.extend({
   q: businessListFiltersSchema.shape.q,
   category: businessListFiltersSchema.shape.category,
+  openNow: businessListFiltersSchema.shape.openNow,
 });
 
 export type BusinessListQuery = z.infer<typeof businessListQuerySchema>;
