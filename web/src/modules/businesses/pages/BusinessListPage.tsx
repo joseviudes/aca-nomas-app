@@ -7,27 +7,32 @@ import { BusinessListHeader } from '../components/BusinessListHeader';
 import { ListPagination } from '../components/ListPagination';
 import { listHref } from '../domain/list-href';
 
-// Listado del inicio (US-01), filtrado por rubro si hay uno (US-03) y por el texto buscado (US-02).
-// Se pide en el servidor; la carga la muestra el <Suspense> de la ruta.
+// Listado del inicio (US-01), filtrado por rubro (US-03), texto buscado (US-02) y "abierto ahora"
+// (US-04). Se pide en el servidor; la carga la muestra el <Suspense> de la ruta.
 export async function BusinessListPage({
   page,
   category,
   search,
+  openNow,
 }: {
   page: number;
   category?: string;
   search?: string;
+  openNow?: boolean;
 }) {
   let result;
 
   try {
-    result = await listBusinesses({ page, category, search });
+    result = await listBusinesses({ page, category, search, openNow });
   } catch (error) {
     // Un ApiError es un caso previsto (sin conexión, respuesta inválida). Lo demás es un error
     // de programación y tiene que llegar al manejador de errores de Next.
     if (error instanceof ApiError) {
       return (
-        <BusinessListError code={error.code} retryHref={listHref({ page, category, search })} />
+        <BusinessListError
+          code={error.code}
+          retryHref={listHref({ page, category, search, openNow })}
+        />
       );
     }
 
@@ -35,7 +40,14 @@ export async function BusinessListPage({
   }
 
   if (result.data.length === 0) {
-    return <BusinessListEmpty total={result.total} category={category} search={search} />;
+    return (
+      <BusinessListEmpty
+        total={result.total}
+        category={category}
+        search={search}
+        openNow={openNow}
+      />
+    );
   }
 
   return (
@@ -51,6 +63,7 @@ export async function BusinessListPage({
         total={result.total}
         category={category}
         search={search}
+        openNow={openNow}
       />
     </div>
   );

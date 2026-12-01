@@ -12,13 +12,15 @@ export function ListPagination({
   total,
   category,
   search,
+  openNow,
 }: {
   page: number;
   limit: number;
   total: number;
-  // El rubro elegido y el texto buscado: al cambiar de página se mantienen.
+  // El rubro elegido, el texto buscado y "abierto ahora": al cambiar de página se mantienen.
   category?: string;
   search?: string;
+  openNow?: boolean;
 }) {
   const pages = totalPages({ limit, total });
   if (pages <= 1) return null;
@@ -29,7 +31,10 @@ export function ListPagination({
     <nav aria-label="Paginación" className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
       <div className="justify-self-start">
         {hasPreviousPage({ page }) && (
-          <Link href={listHref({ page: page - 1, category, search })} className={linkClass}>
+          <Link
+            href={listHref({ page: page - 1, category, search, openNow })}
+            className={linkClass}
+          >
             Anterior
           </Link>
         )}
@@ -39,7 +44,10 @@ export function ListPagination({
       </span>
       <div className="justify-self-end">
         {hasNextPage({ page, limit, total }) && (
-          <Link href={listHref({ page: page + 1, category, search })} className={linkClass}>
+          <Link
+            href={listHref({ page: page + 1, category, search, openNow })}
+            className={linkClass}
+          >
             Siguiente
           </Link>
         )}

@@ -6,8 +6,9 @@ import { CategoryTabs } from '../components/CategoryTabs';
 import { activeCategory } from '../domain/active-category';
 import type { Category } from '../schemas/category-list.schema';
 
-// Lo que la ruta lee de la URL: el rubro (?rubro=) y el texto buscado (?q=), ya validados.
-type ListFilters = { category?: string; search?: string };
+// Lo que la ruta lee de la URL: rubro (?rubro=), búsqueda (?q=) y abierto ahora (?abierto=),
+// ya validados.
+type ListFilters = { category?: string; search?: string; openNow?: boolean };
 
 // Filtro por rubro del inicio (US-03): desplegable en el celular y pestañas desde sm.
 // Los rubros salen de la caché (listCategories) y no dependen de la URL, así que el filtro entra en
@@ -47,7 +48,7 @@ async function CategoryFilterWithActive({
   categories: Category[];
   filters: Promise<ListFilters>;
 }) {
-  const { category, search } = await filters;
+  const { category, search, openNow } = await filters;
 
   // Se calcula una vez para las dos vistas, así nunca marcan rubros distintos.
   return (
@@ -55,6 +56,7 @@ async function CategoryFilterWithActive({
       categories={categories}
       active={activeCategory(categories, category)}
       search={search}
+      openNow={openNow}
     />
   );
 }
@@ -64,15 +66,22 @@ function CategoryFilter({
   categories,
   active,
   search,
+  openNow,
 }: {
   categories: Category[];
   active: string | undefined | null;
   search?: string;
+  openNow?: boolean;
 }) {
   return (
     <>
-      <CategorySelect categories={categories} category={active ?? undefined} search={search} />
-      <CategoryTabs categories={categories} category={active} search={search} />
+      <CategorySelect
+        categories={categories}
+        category={active ?? undefined}
+        search={search}
+        openNow={openNow}
+      />
+      <CategoryTabs categories={categories} category={active} search={search} openNow={openNow} />
     </>
   );
 }

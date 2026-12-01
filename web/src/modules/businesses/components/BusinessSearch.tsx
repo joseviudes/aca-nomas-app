@@ -12,9 +12,17 @@ import { MAX_SEARCH_LENGTH } from '../schemas/business-list.schema';
 // <Suspense> no reemplaza al campo vacío del fallback y se pierden el texto y el rubro (D-54).
 // En el celular, el botón va debajo del campo a todo el ancho, como el mockup; desde sm,
 // a la derecha.
-export function BusinessSearch({ search, category }: { search?: string; category?: string }) {
+export function BusinessSearch({
+  search,
+  category,
+  openNow,
+}: {
+  search?: string;
+  category?: string;
+  openNow?: boolean;
+}) {
   const id = useId();
-  const { value, onChange, onSubmit, isPending } = useSearchField({ search, category });
+  const { value, onChange, onSubmit, isPending } = useSearchField({ search, category, openNow });
 
   return (
     <form
@@ -58,6 +66,7 @@ export function BusinessSearch({ search, category }: { search?: string; category
         />
       </div>
       {category && <input type="hidden" name="rubro" value={category} />}
+      {openNow && <input type="hidden" name="abierto" value="si" />}
       <Button
         type="submit"
         variant="primary"

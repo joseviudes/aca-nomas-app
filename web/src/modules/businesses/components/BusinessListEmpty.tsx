@@ -5,24 +5,94 @@ import { listHref } from '../domain/list-href';
 const linkClass =
   'inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-base font-bold text-ink';
 
-// La API devuelve data vacía, no un error, en estos casos. La búsqueda se mira primero: si hay
-// texto buscado, lo que falta son coincidencias, no negocios.
+// La API devuelve data vacía, no un error, en estos casos. Si está activo "Abierto ahora" se
+// explica que no hay negocios abiertos con los filtros actuales y se ofrece ver todos aunque estén
+// cerrados. Sin "Abierto ahora", la búsqueda se mira primero: si hay texto buscado, lo que falta
+// son coincidencias, no negocios.
+// - total 0 con openNow, búsqueda y rubro: nada abierto que coincida en ese rubro;
+// - total 0 con openNow y búsqueda: nada abierto que coincida con la búsqueda;
+// - total 0 con openNow y rubro: nada abierto en ese rubro;
+// - total 0 con openNow sin otros filtros: nada abierto ahora en Mantilla;
 // - total 0 con búsqueda y rubro: nada coincide en ese rubro. Se ofrece buscar en todos o borrar
 //   la búsqueda y quedarse en el rubro;
 // - total 0 con búsqueda: nada coincide. Se ofrece borrar la búsqueda;
 // - total 0 sin rubro: todavía no hay negocios;
 // - total 0 con rubro: el rubro no tiene negocios, o no existe (un enlace mal copiado);
-// - con negocios pero sin data: la página pedida no existe. Se vuelve a la primera, con el rubro
-//   y la búsqueda.
+// - con negocios pero sin data: la página pedida no existe. Se vuelve a la primera, con los
+//   filtros activos.
 export function BusinessListEmpty({
   total,
   category,
   search,
+  openNow,
 }: {
   total: number;
   category?: string;
   search?: string;
+  openNow?: boolean;
 }) {
+  if (total === 0 && openNow && search && category) {
+    return (
+      <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
+        <p className="text-base">No encontramos «{search}» abierto ahora en este rubro.</p>
+        <div className="flex flex-wrap gap-3">
+          <Link href={listHref({ search, category })} className={linkClass}>
+            Ver todos, aunque estén cerrados
+          </Link>
+          <Link href={listHref({ search, openNow: true })} className={linkClass}>
+            Buscar en todos los rubros
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+
+  if (total === 0 && openNow && search) {
+    return (
+      <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
+        <p className="text-base">No encontramos negocios abiertos ahora para «{search}».</p>
+        <div className="flex flex-wrap gap-3">
+          <Link href={listHref({ search })} className={linkClass}>
+            Ver todos, aunque estén cerrados
+          </Link>
+          <Link href={listHref({ openNow: true })} className={linkClass}>
+            Borrar la búsqueda
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+
+  if (total === 0 && openNow && category) {
+    return (
+      <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
+        <p className="text-base">No hay negocios de este rubro abiertos ahora.</p>
+        <div className="flex flex-wrap gap-3">
+          <Link href={listHref({ category })} className={linkClass}>
+            Ver todos, aunque estén cerrados
+          </Link>
+          <Link href={listHref({ openNow: true })} className={linkClass}>
+            Ver abiertos en todos los rubros
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+
+  if (total === 0 && openNow) {
+    return (
+      <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
+        <div className="flex flex-col gap-1">
+          <p className="font-display text-xl font-bold">Nada abierto por ahora.</p>
+          <p className="text-base">Podés probar más tarde o ver todos los negocios de Mantilla.</p>
+        </div>
+        <Link href={listHref()} className={linkClass}>
+          Ver todos, aunque estén cerrados
+        </Link>
+      </Card>
+    );
+  }
+
   if (total === 0 && search && category) {
     return (
       <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
@@ -72,7 +142,7 @@ export function BusinessListEmpty({
   return (
     <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
       <p className="text-base">Esta página no tiene negocios.</p>
-      <Link href={listHref({ category, search })} className={linkClass}>
+      <Link href={listHref({ category, search, openNow })} className={linkClass}>
         Ir a la primera página
       </Link>
     </Card>
