@@ -4,11 +4,8 @@ import {
   businessListFixture,
   categoryListFixture,
 } from '@/modules/businesses/api/businesses.fixtures';
-import {
-  getBusiness,
-  listBusinesses,
-  listCategories,
-} from '@/modules/businesses/api/businesses.api';
+import { getBusiness, listBusinesses } from '@/modules/businesses/api/businesses.api';
+import { listCategories } from '@/modules/businesses/api/categories.api';
 import { ApiError } from '@/shared/api/api-error';
 import { cacheLife } from 'next/cache';
 
