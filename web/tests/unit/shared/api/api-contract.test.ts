@@ -16,9 +16,10 @@ import {
   type Category,
   type CategoryListResponse,
 } from '@/modules/businesses/schemas/category-list.schema';
-import type { components } from '@/shared/api/contract/api-types.generated';
+import type { components, paths } from '@/shared/api/contract/api-types.generated';
 
 type ApiSchemas = components['schemas'];
+type BusinessesQuery = paths['/businesses']['get']['parameters']['query'];
 
 describe('contrato de tipos con el backend (D-57)', () => {
   it('los esquemas Zod de businesses y categories coinciden con los tipos generados', () => {
@@ -28,6 +29,10 @@ describe('contrato de tipos con el backend (D-57)', () => {
     expectTypeOf<BusinessDetail>().toEqualTypeOf<ApiSchemas['BusinessDetail']>();
     expectTypeOf<Category>().toEqualTypeOf<ApiSchemas['Category']>();
     expectTypeOf<CategoryListResponse>().toEqualTypeOf<ApiSchemas['CategoryListResponse']>();
+  });
+
+  it('el parámetro openNow de GET /businesses existe en el contrato generado', () => {
+    expectTypeOf<NonNullable<BusinessesQuery>['openNow']>().toEqualTypeOf<string | undefined>();
   });
 });
 

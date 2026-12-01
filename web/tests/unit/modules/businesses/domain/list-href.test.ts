@@ -46,4 +46,15 @@ describe('listHref', () => {
   it('encodes the search', () => {
     expect(listHref({ search: 'café con leche' })).toBe('/?q=caf%C3%A9+con+leche');
   });
+
+  it('puts openNow in ?abierto=si and omits it when false', () => {
+    expect(listHref({ openNow: true })).toBe('/?abierto=si');
+    expect(listHref({ openNow: false })).toBe('/');
+  });
+
+  it('keeps search, category, openNow and page in that order', () => {
+    expect(listHref({ search: 'pan', category: 'panaderia', openNow: true, page: 2 })).toBe(
+      '/?q=pan&rubro=panaderia&abierto=si&pagina=2',
+    );
+  });
 });

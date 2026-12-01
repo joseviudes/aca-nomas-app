@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   businessListResponseSchema,
+  listOpenNowParamSchema,
   listPageParamSchema,
   listSearchParamSchema,
   MAX_SEARCH_LENGTH,
@@ -128,4 +129,22 @@ describe('listSearchParamSchema', () => {
   it('keeps the case and the accents, which the API handles', () => {
     expect(listSearchParamSchema.parse('Café')).toBe('Café');
   });
+});
+
+describe('listOpenNowParamSchema', () => {
+  it.each(['si', 'sí', 'SI', '  Si  '])('activates the filter for %j', (value) => {
+    expect(listOpenNowParamSchema.parse(value)).toBe(true);
+  });
+
+  it('takes the first value when the param is repeated', () => {
+    expect(listOpenNowParamSchema.parse(['si', 'no'])).toBe(true);
+    expect(listOpenNowParamSchema.parse(['no', 'si'])).toBe(false);
+  });
+
+  it.each([undefined, '', '   ', 'no', 'false', 'true', '1', 'abierto', 1])(
+    'falls back to false for %j',
+    (value) => {
+      expect(listOpenNowParamSchema.parse(value)).toBe(false);
+    },
+  );
 });
