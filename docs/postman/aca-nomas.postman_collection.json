@@ -70,7 +70,7 @@
           }
         },
         {
-          "name": "[Pendiente] Iniciar sesión",
+          "name": "Iniciar sesión",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -79,23 +79,23 @@
               "raw": "{\n  \"email\": \"owner1@example.com\",\n  \"password\": \"acanomas123\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
-            "description": "US-13. Usa una cuenta del seed. Deja la cookie de sesión, que Postman manda sola en los pedidos siguientes."
+            "description": "US-13. Usa una cuenta del seed. Deja la cookie de sesión, que Postman manda sola en los pedidos siguientes. 401 INVALID_CREDENTIALS si el email o la contraseña no son correctos; 429 después de 10 intentos fallidos desde la misma IP en 15 minutos."
           }
         },
         {
-          "name": "[Pendiente] Cerrar sesión",
+          "name": "Cerrar sesión",
           "request": {
             "method": "POST",
             "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth", "logout"] },
-            "description": "US-13. Borra la cookie de sesión."
+            "description": "US-13. Borra la cookie de sesión. Responde 204 aunque no hubiera sesión."
           }
         },
         {
-          "name": "[Pendiente] Ver la sesión actual",
+          "name": "Ver la sesión actual",
           "request": {
             "method": "GET",
             "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] },
-            "description": "US-14. Propuesta en docs/api.md. 401 sin sesión."
+            "description": "US-14. Devuelve id, email y rol. 401 sin sesión o con la sesión vencida."
           }
         }
       ]

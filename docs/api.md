@@ -90,10 +90,11 @@ La lista de la sección 4 es una guía sacada de las historias. Si al implementa
 
 ### Autenticación
 
-- Sesión con un JWT en una cookie `httpOnly` (D-10). El frontend no lee el token: el navegador lo manda solo.
+- Sesión con un JWT en una cookie `httpOnly` llamada `session` (D-10, D-63). El frontend no lee el token: el navegador lo manda solo. La sesión dura 8 horas y no se renueva: pasado ese tiempo, el dueño vuelve a iniciar sesión.
 - El frontend tiene que hacer las peticiones con `credentials: 'include'` para que viaje la cookie. El `http-client` de cada app ya lo hace (D-30).
 - La API solo acepta llamadas del navegador desde los orígenes de `CORS_ORIGINS` (D-28). En desarrollo, la web (`localhost:3001`) y el panel (`localhost:3002`).
-- Los endpoints del panel usan el middleware `requireAuth`: sin sesión responden `401`; sobre un negocio ajeno, `403` (US-14).
+- Los endpoints del panel usan el middleware `requireAuth`: sin sesión, o con la sesión vencida, responden `401`. Los que llevan el `slug` de un negocio suman `requireBusinessOwner`: sobre un negocio ajeno responden `403`, y si no existe, `404` (US-14, D-64).
+- `POST /api/auth/login` responde el mismo `401 INVALID_CREDENTIALS` si el email no existe o si la contraseña no coincide, así nadie averigua qué emails tienen cuenta. Después de 10 intentos fallidos desde la misma IP en 15 minutos responde `429` (D-64).
 
 ---
 
@@ -111,7 +112,7 @@ Formato único (D-11):
 
 ### Errores comunes
 
-Los usa cualquier endpoint. Ya existen en `backend/src/shared/errors/`, salvo los marcados como pendientes.
+Los usa cualquier endpoint. Ya existen en `backend/src/shared/errors/`.
 
 | HTTP | `code` | Cuándo |
 |---|---|---|
@@ -122,7 +123,7 @@ Los usa cualquier endpoint. Ya existen en `backend/src/shared/errors/`, salvo lo
 | 404 | `NOT_FOUND` | El recurso no existe. Cada módulo usa uno más específico, por ejemplo `BUSINESS_NOT_FOUND` |
 | 404 | `ROUTE_NOT_FOUND` | La ruta no existe |
 | 409 | `CONFLICT` | Choca con algo existente. Cada módulo usa uno más específico, por ejemplo `EMAIL_TAKEN` |
-| 429 | `TOO_MANY_REQUESTS` | Demasiados intentos de login (D-10). **Pendiente:** se agrega con US-13 |
+| 429 | `TOO_MANY_REQUESTS` | Demasiados intentos de login (D-10, D-64) |
 | 500 | `INTERNAL_ERROR` | Error inesperado. El detalle va al log, nunca a la respuesta |
 
 Ejemplo de `VALIDATION_ERROR`:
@@ -157,9 +158,9 @@ Los marcados como **propuesta** no tienen la ruta escrita en la historia. Quien 
 | Método y ruta | Qué hace | Historias |
 |---|---|---|
 | `POST /api/auth/register` | Crea la cuenta. `409 EMAIL_TAKEN` si el email ya existe | US-12 |
-| `POST /api/auth/login` | Inicia sesión y deja la cookie. Error genérico si las credenciales no son válidas | US-13 |
-| `POST /api/auth/logout` | Cierra la sesión y borra la cookie | US-13 |
-| `GET /api/auth/me` | Datos de la sesión actual. **Propuesta:** el panel lo necesita para saber si hay sesión y proteger sus rutas | US-14 |
+| `POST /api/auth/login` | Inicia sesión y deja la cookie. `401 INVALID_CREDENTIALS` genérico si las credenciales no son válidas, `429` si hay demasiados intentos. Devuelve id, email y rol | US-13 |
+| `POST /api/auth/logout` | Cierra la sesión y borra la cookie. Responde `204` aunque no hubiera sesión | US-13 |
+| `GET /api/auth/me` | Datos de la sesión actual (id, email y rol). El panel lo necesita para saber si hay sesión y proteger sus rutas (D-63) | US-14 |
 
 ### Panel del dueño (con sesión)
 
