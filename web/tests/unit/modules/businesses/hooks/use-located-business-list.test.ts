@@ -1,0 +1,166 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { businessListFixture } from '@/modules/businesses/api/businesses.fixtures';
+import {
+  useLocatedBusinessList,
+  type LocatedBusinessListFetcher,
+} from '@/modules/businesses/hooks/use-located-business-list';
+import type { BusinessListResponse } from '@/modules/businesses/schemas/business-list.schema';
+import { ApiError } from '@/shared/api/api-error';
+
+afterEach(() => {
+  cleanup();
+});
+
+const initialResult = businessListFixture({ page: 1, limit: 2 });
+const locatedResult: BusinessListResponse = {
+  ...initialResult,
+  data: [...initialResult.data].reverse(),
+};
+
+describe('useLocatedBusinessList', () => {
+  it('keeps initialResult when fetcher is omitted or coords are null', () => {
+    const fetcher = vi.fn<LocatedBusinessListFetcher>();
+
+    const withoutFetcher = renderHook(() =>
+      useLocatedBusinessList({
+        initialResult,
+        page: 1,
+        coords: { lat: -28.74, lng: -58.92 },
+      }),
+    );
+
+    expect(withoutFetcher.result.current).toEqual({
+      result: initialResult,
+      isUpdating: false,
+      hasLocatedResult: false,
+    });
+
+    const withoutCoords = renderHook(() =>
+      useLocatedBusinessList({
+        initialResult,
+        page: 1,
+        coords: null,
+        fetcher,
+      }),
+    );
+
+    expect(withoutCoords.result.current).toEqual({
+      result: initialResult,
+      isUpdating: false,
+      hasLocatedResult: false,
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('fetches located businesses with filters and updates the result', async () => {
+    let resolveFetch!: (value: BusinessListResponse) => void;
+    const fetcher = vi.fn<LocatedBusinessListFetcher>(
+      () =>
+        new Promise((resolve) => {
+          resolveFetch = resolve;
+        }),
+    );
+
+    const { result } = renderHook(() =>
+      useLocatedBusinessList({
+        initialResult,
+        page: 2,
+        category: 'panaderia',
+        search: 'pan',
+        openNow: true,
+        coords: { lat: -28.74, lng: -58.92 },
+        fetcher,
+      }),
+    );
+
+    expect(result.current.isUpdating).toBe(true);
+    expect(result.current.hasLocatedResult).toBe(false);
+    expect(fetcher).toHaveBeenCalledWith({
+      page: 2,
+      category: 'panaderia',
+      search: 'pan',
+      openNow: true,
+      lat: -28.74,
+      lng: -58.92,
+    });
+
+    act(() => {
+      resolveFetch(locatedResult);
+    });
+
+    await waitFor(() => {
+      expect(result.current.isUpdating).toBe(false);
+    });
+    expect(result.current.hasLocatedResult).toBe(true);
+    expect(result.current.result).toEqual(locatedResult);
+  });
+
+  it('keeps initialResult gracefully when fetcher rejects with ApiError', async () => {
+    const fetcher = vi
+      .fn<LocatedBusinessListFetcher>()
+      .mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Sin conexión'));
+
+    const { result } = renderHook(() =>
+      useLocatedBusinessList({
+        initialResult,
+        page: 1,
+        coords: { lat: -28.74, lng: -58.92 },
+        fetcher,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.isUpdating).toBe(false);
+    });
+    expect(result.current.hasLocatedResult).toBe(false);
+    expect(result.current.result).toEqual(initialResult);
+  });
+
+  it('discards out-of-order responses from older requests', async () => {
+    const resolvers: Array<(value: BusinessListResponse) => void> = [];
+    const fetcher = vi.fn<LocatedBusinessListFetcher>(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+
+    const secondLocatedResult: BusinessListResponse = {
+      ...initialResult,
+      total: 1,
+      data: [initialResult.data[0]],
+    };
+
+    const { result, rerender } = renderHook(
+      ({ lat }: { lat: number }) =>
+        useLocatedBusinessList({
+          initialResult,
+          page: 1,
+          coords: { lat, lng: -58.92 },
+          fetcher,
+        }),
+      { initialProps: { lat: -28.74 } },
+    );
+
+    rerender({ lat: -28.75 });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+
+    // Resuelve primero la segunda petición y después la primera (vieja).
+    act(() => {
+      resolvers[1](secondLocatedResult);
+    });
+    await waitFor(() => {
+      expect(result.current.result).toEqual(secondLocatedResult);
+    });
+
+    act(() => {
+      resolvers[0](locatedResult);
+    });
+
+    expect(result.current.result).toEqual(secondLocatedResult);
+    expect(result.current.hasLocatedResult).toBe(true);
+    expect(result.current.isUpdating).toBe(false);
+  });
+});

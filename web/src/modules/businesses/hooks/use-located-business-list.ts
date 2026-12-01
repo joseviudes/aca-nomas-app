@@ -1,0 +1,89 @@
+import { useEffect, useRef, useState } from 'react';
+import type { BusinessListResponse } from '../schemas/business-list.schema';
+import type { Coordinates } from './use-visitor-location';
+
+export type LocatedBusinessListFetcher = (params: {
+  page: number;
+  category?: string;
+  search?: string;
+  openNow?: boolean;
+  lat: number;
+  lng: number;
+}) => Promise<BusinessListResponse>;
+
+export type UseLocatedBusinessListParams = {
+  initialResult: BusinessListResponse;
+  page: number;
+  category?: string;
+  search?: string;
+  openNow?: boolean;
+  coords: Coordinates | null;
+  fetcher?: LocatedBusinessListFetcher;
+};
+
+export type LocatedBusinessListState = {
+  result: BusinessListResponse;
+  isUpdating: boolean;
+  hasLocatedResult: boolean;
+};
+
+type SettledFetch = {
+  key: string;
+  result: BusinessListResponse | null;
+};
+
+// Re-consulta el listado cuando hay coordenadas del visitante y un fetcher disponible (US-05 y
+// US-06, D-61). Si no hay fetcher o la consulta falla, conserva initialResult sin romper la vista.
+export function useLocatedBusinessList({
+  initialResult,
+  page,
+  category,
+  search,
+  openNow,
+  coords,
+  fetcher,
+}: UseLocatedBusinessListParams): LocatedBusinessListState {
+  const lat = coords?.lat;
+  const lng = coords?.lng;
+  const requestKey =
+    lat !== undefined && lng !== undefined && fetcher
+      ? `${page}|${category ?? ''}|${search ?? ''}|${openNow ? '1' : '0'}|${lat}|${lng}`
+      : null;
+
+  const [settled, setSettled] = useState<SettledFetch | null>(null);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    if (!requestKey || lat === undefined || lng === undefined || !fetcher) return;
+
+    let cancelled = false;
+    const currentRequestId = requestIdRef.current + 1;
+    requestIdRef.current = currentRequestId;
+
+    fetcher({ page, category, search, openNow, lat, lng })
+      .then((nextResult) => {
+        if (cancelled || requestIdRef.current !== currentRequestId) return;
+        setSettled({ key: requestKey, result: nextResult });
+      })
+      .catch(() => {
+        // Degradación elegante: si la API falla, se mantiene el listado inicial del servidor.
+        if (cancelled || requestIdRef.current !== currentRequestId) return;
+        setSettled({ key: requestKey, result: null });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [requestKey, page, category, search, openNow, lat, lng, fetcher]);
+
+  const isUpdating = requestKey !== null && settled?.key !== requestKey;
+  const hasLocatedResult =
+    requestKey !== null && settled?.key === requestKey && settled.result !== null;
+  const result = hasLocatedResult && settled?.result ? settled.result : initialResult;
+
+  return {
+    result,
+    isUpdating,
+    hasLocatedResult,
+  };
+}
