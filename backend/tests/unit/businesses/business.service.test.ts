@@ -125,6 +125,9 @@ describe('BusinessService.list', () => {
         photoUrl: null,
         // Abierta hasta las 13:00 de Mantilla, en UTC.
         status: { state: 'open', closesAt: '2026-11-17T16:00:00.000Z', nextOpeningAt: null },
+        // Sin lat y lng del visitante no hay distancia (US-06).
+        distanceMeters: null,
+        distanceFormatted: null,
       },
     ]);
   });

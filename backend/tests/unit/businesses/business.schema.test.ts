@@ -26,7 +26,7 @@ describe('businessListQuerySchema', () => {
     expect(businessListQuerySchema.safeParse(query).success).toBe(false);
   });
 
-  it('acepta q (US-02), category (US-03) y openNow (US-04), y descarta los filtros que el listado todavía no aplica', () => {
+  it('acepta q (US-02), category (US-03), openNow (US-04) y lat y lng (US-06)', () => {
     expect(
       businessListQuerySchema.parse({
         q: ' Café ',
@@ -41,7 +41,25 @@ describe('businessListQuerySchema', () => {
       q: 'Café',
       category: 'panaderia',
       openNow: true,
+      lat: -27.4512,
+      lng: -58.9867,
     });
+  });
+
+  it.each([
+    [{ lat: '-27.45' }, 'lng'],
+    [{ lng: '-58.98' }, 'lat'],
+    [{ lat: '91', lng: '0' }, 'lat'],
+    [{ lat: '0', lng: '181' }, 'lng'],
+  ])('rechaza la ubicación %o y marca %s', (query, path) => {
+    const result = businessListQuerySchema.safeParse(query);
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path[0])).toEqual([path]);
+  });
+
+  it('toma lat y lng vacías como ausentes', () => {
+    expect(businessListQuerySchema.parse({ lat: '', lng: '' })).toEqual({ page: 1, limit: 20 });
   });
 
   it.each([
@@ -190,6 +208,8 @@ const openBusiness: BusinessListItem = {
   category: { slug: 'panaderia', name: 'Panadería' },
   photoUrl: null,
   status: { state: 'open', closesAt: '2026-11-10T23:00:00.000Z', nextOpeningAt: null },
+  distanceMeters: null,
+  distanceFormatted: null,
 };
 
 const listOf = (...data: unknown[]) => ({ data, page: 1, limit: 20, total: data.length });
