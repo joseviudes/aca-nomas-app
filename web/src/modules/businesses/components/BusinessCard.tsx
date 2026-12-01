@@ -1,12 +1,19 @@
 import Link from 'next/link';
 import { businessDetailPath } from '../domain/business-display';
+import { formatBusinessCategoryMeta } from '../domain/distance';
 import type { BusinessListItem } from '../schemas/business-list.schema';
 import { BusinessPhoto } from './BusinessPhoto';
 import { BusinessStatusBadge } from './BusinessStatusBadge';
 
 // Negocio del listado (US-01). En el celular es una fila con la miniatura al costado; desde sm,
 // una tarjeta con la foto cuadrada arriba (mockup). Toda la tarjeta es el enlace a la ficha (US-08).
-export function BusinessCard({ business }: { business: BusinessListItem }) {
+export function BusinessCard({
+  business,
+  distanceLabel,
+}: {
+  business: BusinessListItem;
+  distanceLabel?: string | null;
+}) {
   return (
     <article>
       <Link
@@ -20,7 +27,9 @@ export function BusinessCard({ business }: { business: BusinessListItem }) {
         </BusinessPhoto>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 break-words sm:pt-4">
           <h3 className="text-base leading-tight font-bold sm:text-lg">{business.name}</h3>
-          <p className="text-sm text-muted">{business.category.name}</p>
+          <p className="text-sm text-muted">
+            {formatBusinessCategoryMeta(business.category.name, distanceLabel)}
+          </p>
           <div className="sm:hidden">
             <BusinessStatusBadge state={business.status.state} />
           </div>
