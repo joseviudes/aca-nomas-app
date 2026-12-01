@@ -9,6 +9,8 @@ export const DESKTOP = { width: 1440, height: 900 };
 
 export const searchBox = (page: Page) => page.getByRole('searchbox', { name: 'Buscar negocios' });
 
+export const openNowToggle = (page: Page) => page.getByRole('switch', { name: 'Abierto ahora' });
+
 // El nombre de cada negocio del listado es un h3 dentro del enlace a su ficha (BusinessCard).
 export const businessCard = (page: Page, name: string) =>
   page.getByRole('heading', { level: 3, name, exact: true });
