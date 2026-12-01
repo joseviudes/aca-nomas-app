@@ -16,9 +16,10 @@ import type { components } from '../../../../src/shared/api/contract/api-types.g
 type ApiSchemas = components['schemas'];
 
 describe('contrato de tipos y límites con el backend (D-57)', () => {
-  it('los esquemas Zod de auth coinciden con los tipos generados', () => {
-    expectTypeOf<RegisterFormValues>().toEqualTypeOf<ApiSchemas['RegisterBody']>();
-    expectTypeOf<RegisterResponse>().toEqualTypeOf<ApiSchemas['RegisterResponse']>();
+  it('los tipos generados del contrato cubren los esquemas Zod de auth', () => {
+    // Cambios aditivos del backend (campos nuevos aún no consumidos) son compatibles (D-60).
+    expectTypeOf<RegisterFormValues>().toExtend<ApiSchemas['RegisterBody']>();
+    expectTypeOf<ApiSchemas['RegisterResponse']>().toExtend<RegisterResponse>();
   });
 
   it('respeta los límites MIN_PASSWORD_LENGTH y MAX_PASSWORD_LENGTH del contrato', () => {
@@ -76,11 +77,11 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
     expect(schema?.properties?.password?.maxLength).toBe(MAX_PASSWORD_LENGTH);
 
     const example = exampleFromProperties(schema);
-    expect(registerFormSchema.parse(example)).toEqual(example);
+    expect(example).toMatchObject(registerFormSchema.parse(example));
   });
 
   it('RegisterResponse pasa registerResponseSchema', () => {
     const example = exampleFromProperties(document.components?.schemas?.RegisterResponse);
-    expect(registerResponseSchema.parse(example)).toEqual(example);
+    expect(example).toMatchObject(registerResponseSchema.parse(example));
   });
 });
