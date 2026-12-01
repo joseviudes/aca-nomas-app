@@ -1,5 +1,4 @@
 import type { OpeningHours } from '../../modules/opening-hours/domain/opening-hours.types.js';
-import type { PaginationQuery } from '../pagination/pagination.js';
 
 // Lo que el listado necesita de cada negocio guardado. Es el dato tal como está en la base: la
 // clave de la foto, no la URL (D-14), y el horario, no el estado calculado (D-22).
@@ -12,12 +11,9 @@ export interface BusinessListEntry {
   openingHours: OpeningHours;
   // Zona horaria IANA de la localidad del negocio (D-12).
   timezone: string;
-}
-
-export interface BusinessListPage {
-  items: BusinessListEntry[];
-  // Todos los negocios que cumplen los filtros, no solo los de esta página (D-25).
-  total: number;
+  // US-06: posición del negocio, para la distancia. La base los guarda juntos (D-22): los dos o ninguno.
+  latitude: number | null;
+  longitude: number | null;
 }
 
 // Lo que la ficha (US-08) necesita del negocio guardado. Como en el listado, la clave de la foto y
@@ -36,8 +32,8 @@ export interface BusinessDetailEntry {
 }
 
 // Los filtros que el repositorio resuelve en la base. El estado "abierto ahora" no está acá: no se
-// guarda (D-22), así que lo calcula el servicio con isOpenNow (D-59). Cada filtro de la base que se
-// sume (US-06) va acá y lo comparten findPage y findAll.
+// guarda (D-22), así que lo calcula el servicio con isOpenNow (D-59). Tampoco están la ubicación del
+// visitante ni el orden: la distancia y el orden también los resuelve el servicio (D-61).
 export interface BusinessListFilters {
   // US-02: texto a buscar en el nombre y en la descripción, ya sin espacios en los bordes. Ignora
   // mayúsculas y tildes ("cafe" encuentra "Café"). Sin él, no se filtra por texto. Se combina con
@@ -48,15 +44,9 @@ export interface BusinessListFilters {
   category?: string | undefined;
 }
 
-// Qué página del listado pedir y con qué filtros.
-export interface BusinessListCriteria extends PaginationQuery, BusinessListFilters {}
-
 export interface BusinessRepository {
-  // Ordenados por nombre. Una página fuera de rango devuelve items vacío, no un error.
-  // El total cuenta solo los negocios que cumplen los filtros.
-  findPage(criteria: BusinessListCriteria): Promise<BusinessListPage>;
-  // US-04: todos los negocios que cumplen los filtros, sin paginar y en el mismo orden que findPage.
-  // Lo usa el servicio cuando tiene que mirar el estado de cada negocio antes de paginar (D-59).
+  // Todos los negocios que cumplen los filtros, sin paginar y sin un orden en particular: el
+  // servicio necesita el estado y la distancia de cada uno para ordenar y paginar (D-59, D-61).
   findAll(filters: BusinessListFilters): Promise<BusinessListEntry[]>;
   // null si ningún negocio tiene ese slug.
   findBySlug(slug: string): Promise<BusinessDetailEntry | null>;

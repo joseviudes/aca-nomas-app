@@ -19,7 +19,7 @@ Qué muestra cada pantalla de la web pública en el mockup, con el detalle del l
 | 0.11 | 30/11/2026 | Tobias | Sección 1: sin JavaScript se muestra el aviso de D-54, que se aceptó |
 | 0.12 | 30/11/2026 | Tobias | Secciones 1 y 5: qué arma US-11 para la foto del negocio y el marcador por defecto (D-58) |
 | 0.13 | 01/12/2026 | Tobias | Sección 1: qué arma US-04 para el filtro "Abierto ahora" y el estado vacío contextual |
-| 0.14 | 01/12/2026 | Tobias | Secciones 1 y 2: qué arman US-05 y US-06 para el orden, la distancia y la versión celular del aviso de ubicación (D-61) |
+| 0.14 | 01/12/2026 | Tobias | Secciones 1 y 2: qué arman US-05 y US-06 para el orden, la distancia y la versión celular del aviso de ubicación (D-61 y D-62) |
 
 ## Índice
 
@@ -182,7 +182,7 @@ Diferencias con el mockup:
 
 US-05 y US-06 suman el orden por cercanía, la visualización de distancia junto al rubro (`"Panadería · 350 m"`, `"Almacén · 1,2 km"`) y el aviso de ubicación (`LocationBanner`) sobre el listado.
 
-El orden y las distancias se calculan siempre en la API (`GET /api/businesses` con `lat` y `lng`); la web no recalcula distancias. La geolocalización se solicita y recuerda solo en el navegador (`useVisitorLocation`, D-61): las coordenadas nunca se guardan en la URL. El servidor entrega primero el listado ordenado por estado y nombre (`"Abiertos primero, después por nombre"` en escritorio; `"Abiertos primero"` en celular), y cuando el navegador devuelve coordenadas, el cliente vuelve a consultar `GET /api/businesses` enviando `lat` y `lng` junto con la página y los filtros activos (`?rubro=`, `?q=`, `?abierto=si`). Al llegar la respuesta, el encabezado en escritorio cambia a `"Abiertos primero, después los más cercanos"` y cada negocio con distancia muestra `distanceFormatted` (con respaldo de `formatDistance(distanceMeters)`).
+El orden y las distancias se calculan siempre en la API (`GET /api/businesses` con `lat` y `lng`); la web no recalcula distancias. La geolocalización se solicita y recuerda solo en el navegador (`useVisitorLocation`, D-62): las coordenadas nunca se guardan en la URL. El servidor entrega primero el listado ordenado por estado y nombre (`"Abiertos primero, después por nombre"` en escritorio; `"Abiertos primero"` en celular), y cuando el navegador devuelve coordenadas, el cliente vuelve a consultar `GET /api/businesses` enviando `lat` y `lng` junto con la página y los filtros activos (`?rubro=`, `?q=`, `?abierto=si`). Al llegar la respuesta, el encabezado en escritorio cambia a `"Abiertos primero, después los más cercanos"` y cada negocio con distancia muestra `distanceFormatted` (con respaldo de `formatDistance(distanceMeters)`).
 
 Si el visitante niega el permiso, ocurre un error al ubicar o el navegador no soporta geolocalización, se muestra `LocationBanner` sobre el listado y todos los negocios siguen visibles sin distancia. Cuando el permiso fue denegado y el visitante vuelve a presionar `"Usar mi ubicación"`, se muestra una ayuda para habilitarlo desde el ícono junto a la barra de direcciones si el navegador no vuelve a preguntar. Si un negocio no tiene coordenadas cargadas (`distanceMeters` y `distanceFormatted` en `null`), muestra solo su rubro. Si la re-consulta con coordenadas falla, se conserva el listado inicial del servidor sin interrumpir la vista.
 

@@ -47,7 +47,8 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.39    | 30/11/2026 | José            | Agrega y acepta D-59: el filtro `openNow` calcula el estado de los negocios con `isOpenNow` y pagina el resultado en el servicio, de US-04                                                                            |
 | 0.40    | 01/12/2026 | Tobias          | La nota de D-44 suma `?abierto=si`, el parámetro del filtro "Abierto ahora" de US-04, y cómo se tratan valores inválidos                                                                                              |
 | 0.41    | 01/12/2026 | Tobias          | Agrega y acepta D-60: tarjetas, ramas y PR por grupo de funcionalidades y por área. Marca D-39 y D-40 como reemplazadas parcialmente                                                                                  |
-| 0.42    | 01/12/2026 | Tobias          | Agrega y acepta D-61: geolocalización del visitante en el cliente sin coordenadas en la URL. Actualiza la nota de D-44 sobre US-06                                                                                    |
+| 0.42    | 01/12/2026 | José            | Agrega y acepta D-61: el listado se ordena (abiertos primero y por cercanía) y suma la distancia en el servicio, de US-05 y US-06. D-59 pasa a reemplazada parcialmente                                               |
+| 0.43    | 01/12/2026 | Tobias          | Agrega y acepta D-62: geolocalización del visitante en el cliente sin coordenadas en la URL. Actualiza la nota de D-44 sobre US-06 (renumerada desde D-61 al integrar D-61 de US-05·06 BE)                             |
 
 ## Índice
 
@@ -111,9 +112,10 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-56 | Pruebas de punta a punta de la web con Playwright                                     | Aceptada                                                  |
 | D-57 | Contrato de la API compartido entre backend, web y panel                              | Aceptada                                                  |
 | D-58 | Foto del negocio con `<img>` nativo y marcador por defecto en `BusinessPhoto`         | Aceptada                                                  |
-| D-59 | Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio                  | Aceptada                                                  |
+| D-59 | Filtro `openNow` calculado con `isOpenNow` y paginado en el servicio                  | Reemplazada parcialmente por D-61                         |
 | D-60 | Tarjetas, ramas y PR por grupo de funcionalidades y por área                          | Aceptada                                                  |
-| D-61 | Geolocalización del visitante en el cliente sin coordenadas en la URL                 | Aceptada                                                  |
+| D-61 | Orden del listado y distancia calculados en el servicio                               | Aceptada                                                  |
+| D-62 | Geolocalización del visitante en el cliente sin coordenadas en la URL                 | Aceptada                                                  |
 
 ---
 
@@ -562,7 +564,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Motivo:** el vecino ve y comparte esas URLs, igual que las rutas (D-29), y D-29 cubre las rutas, pero no los parámetros. `q` es la convención de búsqueda de casi todos los sitios (Google, YouTube y la mayoría de los demás): cualquiera la reconoce, y un nombre en español sería más largo sin ser más claro.
 - **Descartado:** B, en inglés e iguales a la API (`/?page=2&category=panaderia`). No hay traducción, pero la URL que ve el vecino mezcla idiomas.
 - **Nota:**
-  - Estuvo pendiente desde la versión 0.23 con estas dos opciones, y mientras tanto rigió la opción A: el listado de US-01 usa `?pagina=`, el filtro de US-03 usa `?rubro=`, la búsqueda de US-02 usa `?q=` y el filtro "Abierto ahora" de US-04 usa `?abierto=si`. La ubicación del visitante de US-06 no viaja en la URL (D-61).
+  - Estuvo pendiente desde la versión 0.23 con estas dos opciones, y mientras tanto rigió la opción A: el listado de US-01 usa `?pagina=`, el filtro de US-03 usa `?rubro=`, la búsqueda de US-02 usa `?q=` y el filtro "Abierto ahora" de US-04 usa `?abierto=si`. La ubicación del visitante de US-06 no viaja en la URL (D-62).
   - Un parámetro de la URL mal formado o que no existe se ignora, sin mostrar un error. Un rubro inválido se muestra como "Todo", igual que una `?pagina=` inválida vuelve a la 1. Un rubro bien formado que no existe (`?rubro=heladeria`) muestra el estado vacío del listado con "Ver todos".
   - Un `q` vacío o de más de 100 caracteres (`MAX_SEARCH_LENGTH`) se ignora y el listado se muestra sin búsqueda: así la API nunca recibe un `q` que respondería con un 400.
   - Para US-04, el parámetro es `?abierto=si` (sin tilde, consistente con `?pagina=` y `?rubro=`), y la web lo traduce a `openNow=true` al pedir los datos a la API. Solo `si` (o `sí`, sin distinguir mayúsculas ni espacios en los bordes) activa el filtro; cualquier otro valor se trata como desactivado sin error, y cuando está desactivado se omite de la URL para mantener `/` limpio. Si llega repetido, vale el primer valor.
@@ -771,7 +773,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
     1. Pide al repositorio todos los negocios que cumplen `q` y `category`, sin paginar (`findAll`, con el mismo orden por nombre y slug que `findPage`).
     2. Calcula el estado de cada uno con `OpeningHoursService.currentStatus` (el mismo cálculo que usa el listado, RN-01) y se queda con los que están `open`.
     3. Pagina ese resultado en memoria con `page` y `limit`. El `total` es la cantidad de negocios abiertos, no la de la localidad.
-  - Sin `openNow=true`, el listado sigue como hasta ahora: `findPage` pagina en la base.
+  - Sin `openNow=true`, el listado seguía con `findPage` paginando en la base. **Reemplazado por D-61**: el listado pasa siempre por `findAll`.
   - Un negocio en pausa o con "hoy no abro" nunca queda en la lista, porque `isOpenNow` los resuelve antes que el horario semanal.
 - **Motivo:** el estado "abierto ahora" depende de la hora, de la zona horaria de la localidad y de la pausa (RN-01 y RN-10), y no se guarda en la base (D-22). Calcularlo en un solo lugar, `isOpenNow`, evita que la lista y la tarjeta digan cosas distintas. Una localidad tiene decenas de negocios, así que traerlos todos para filtrar y paginar en memoria alcanza. El `total` y las páginas salen del mismo resultado y son siempre coherentes.
 - **Descartado:**
@@ -780,7 +782,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Filtrar solo la página pedida.** Las páginas quedarían con cantidades distintas y el `total` no respetaría el filtro, contra el criterio de aceptación de US-04.
 - **Nota:**
   - Con `openNow=true`, el costo crece con la cantidad de negocios de la localidad que cumplen `q` y `category`. Si el catálogo crece mucho, se revisa esta decisión, igual que la de D-55.
-  - US-05 (abiertos primero) también necesita el estado de todos los negocios antes de ordenar, así que es probable que reutilice este camino.
+  - US-05 (abiertos primero) también necesita el estado de todos los negocios antes de ordenar, así que reutiliza este camino. D-61 lo extiende: ahora el listado pasa **siempre** por `findAll` y pagina en memoria, con o sin `openNow`.
   - Surgió en US-04.
 
 ## D-60 Tarjetas, ramas y PR por grupo de funcionalidades y por área
@@ -800,16 +802,41 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Unificar solo tareas del checklist dejando una tarjeta por US:** no elimina ramas compartidas ni reduce la cantidad de PR.
 - **Nota:** reemplaza parcialmente a D-39 (pasa de rama/PR por historia con rama compartida a rama/PR por grupo × área) y a D-40 (el contrato viaja en `backend/openapi.json` en `develop` en lugar de un primer commit sobre una rama compartida).
 
-## D-61 Geolocalización del visitante en el cliente sin coordenadas en la URL
+## D-61 Orden del listado y distancia calculados en el servicio
+
+- **Decisión:**
+  - `GET /api/businesses` ordena siempre igual: **los negocios abiertos primero** y, dentro de cada grupo (abiertos y no abiertos), **los más cercanos al visitante**.
+  - La ubicación del visitante llega en `lat` y `lng`, que van juntas: mandar una sola da `400 VALIDATION_ERROR`. Con ellas, cada negocio trae `distanceMeters` (metros enteros, en línea recta, con Haversine) y `distanceFormatted` (`"350 m"` por debajo de 1 km y `"1,2 km"` desde 1 km, con coma y un decimal). Sin ellas, o si el negocio no tiene coordenadas, los dos campos van en `null`.
+  - Sin ubicación, los abiertos siguen primero y el resto se ordena por nombre. Dentro de un mismo grupo, los negocios sin distancia van después de los que la tienen, por nombre. Un empate de distancia también se desempata por nombre y, si el nombre es igual, por `slug`.
+  - Esto vale con cualquier combinación de `q`, `category` y `openNow`.
+  - El repositorio ya no pagina ni ordena: `findPage` se elimina y `findAll(filters)` devuelve todos los negocios que cumplen `q` y `category`, junto con su latitud y longitud. `BusinessService.list` hace siempre esto:
+    1. Pide todos los negocios con `findAll`.
+    2. Calcula el estado (`isOpenNow`) y la distancia de cada uno.
+    3. Si `openNow=true`, se queda con los abiertos (D-59).
+    4. Ordena con `openFirstThenDistance` (`domain/business-sorting.ts`). El nombre se compara sin distinguir mayúsculas ni tildes (`byName`).
+    5. Pagina el resultado en memoria. El `total` es la cantidad de negocios que cumplen los filtros.
+  - El orden y la distancia son parte del contrato (D-57): la web y el panel muestran lo que devuelve la API y no repiten la fórmula.
+- **Motivo:** el orden depende del estado, que se calcula con la hora y la zona horaria y no se guarda (D-22 y D-59), y de la distancia, que depende de quien consulta. Ninguno de los dos se puede ordenar en la base sin duplicar RN-01 en SQL, así que se calcula en un solo lugar, el servicio. Ordenar antes de paginar hace que las páginas sean consecutivas del mismo orden, sin huecos ni repetidos. Una localidad tiene decenas de negocios, así que traerlos todos alcanza. Mandar el texto ya formateado evita que cada cliente decida el redondeo y el separador decimal.
+- **Descartado:**
+  - **Calcular la distancia en SQL** (PostGIS o la fórmula en una consulta). Obliga a duplicar el orden "abiertos primero" en la base o a ordenar en dos lugares, y hoy no hay extensión geográfica instalada.
+  - **Que la web calcule la distancia** con la ubicación del navegador. Cada cliente repetiría la fórmula y el redondeo, y el orden de la API no coincidiría con lo que se muestra.
+  - **Paginar en la base cuando no hay `openNow` ni ubicación.** Sería un orden distinto según los parámetros, y "abiertos primero" también aplica sin ubicación.
+  - **Una jerarquía de clases para los órdenes** (`OpenFirstThenDistance`, `ByName`). Con dos órdenes que se componen, dos funciones comparadoras (`BusinessSortStrategy`) resuelven lo mismo con menos código. Si aparece un tercer orden elegible por la consulta, se revisa.
+- **Nota:**
+  - Igual que en D-59, el costo crece con la cantidad de negocios de la localidad. Si el catálogo crece mucho, se revisa esta decisión.
+  - La distancia es en línea recta: no es el camino a pie ni en auto.
+  - Surgió en US-05 y US-06.
+
+## D-62 Geolocalización del visitante en el cliente sin coordenadas en la URL
 
 - **Decisión:**
   - **Hidratación progresiva híbrida:** la primera carga del listado sigue ocurriendo en el servidor (`BusinessListPage`, D-45) sin coordenadas, devolviendo los negocios abiertos primero y luego por nombre. Una vez montado en el navegador, `pages/BusinessListClient.tsx` solicita la geolocalización con `useVisitorLocation` y re-consulta el listado en el cliente con `useLocatedBusinessList`.
   - **Sin coordenadas en la URL ni en cookies:** las coordenadas del visitante (`lat`, `lng`) nunca se agregan a `searchParams` ni se persisten en cookies. Se mantienen en una caché de sesión en memoria de módulo en `use-visitor-location.ts` para sobrevivir al remontaje de `<Suspense key=...>` al cambiar de rubro, búsqueda, filtro o página.
   - **Degradación elegante:** si el permiso ya está denegado (`navigator.permissions.query`), el usuario lo rechaza, el navegador no soporta geolocalización o la re-consulta a la API falla, el listado inicial sigue visible y utilizable. En `denied`, `error` y `unavailable` se muestra `LocationBanner` con opción de reintento cuando aplica.
-  - **Formato de distancia:** `domain/distance.ts` formatea metros enteros por debajo de 1 km (`"350 m"`) y kilómetros con un decimal en formato `es-AR` desde 1 km (`"1,4 km"`), redondeando antes de evaluar el umbral para evitar `"1000 m"`.
+  - **Presentación de distancia:** la web muestra `distanceFormatted` devuelto por el contrato (D-61), usando `formatDistance(distanceMeters)` como respaldo puro si llegara sin formatear.
 - **Motivo:** compartir una URL con filtros (`/?rubro=panaderia&abierto=si`) no debe filtrar la ubicación exacta de quien la copió ni romper el modelo de `cacheComponents: true` (D-45). Mantener la consulta inicial en servidor conserva el primer render inmediato y evita parpadeos cuando el visitante no comparte su ubicación.
 - **Descartado:**
   - **Guardar `?lat=&lng=` en la URL:** expone la ubicación privada del visitante al compartir enlaces y contamina el historial del navegador.
   - **Guardar coordenadas en una cookie para leerlas en el servidor:** agrega datos personales persistentes enviados en cada petición HTTP y acopla la renderización SSR a un estado que solo existe en el navegador.
   - **Bloquear el render inicial hasta resolver la geolocalización:** degrada el tiempo de carga y deja la pantalla vacía mientras el usuario decide si concede el permiso.
-- **Nota:** surgió en US-05·06 (`[WEB] Orden y distancia`). `BusinessListClient` vive en `pages/` para respetar la regla de capas `pages → hooks → api` (D-31).
+- **Nota:** surgió en US-05·06 (`[WEB] Orden y distancia`). `BusinessListClient` vive en `pages/` para respetar la regla de capas `pages → hooks → api` (D-31). Se renumeró desde D-61 al integrar D-61 del backend.

@@ -22,13 +22,15 @@ type ApiSchemas = components['schemas'];
 type BusinessesQuery = paths['/businesses']['get']['parameters']['query'];
 
 describe('contrato de tipos con el backend (D-57)', () => {
-  it('los esquemas Zod de businesses y categories coinciden con los tipos generados', () => {
-    expectTypeOf<BusinessStatus>().toEqualTypeOf<ApiSchemas['BusinessStatus']>();
-    expectTypeOf<BusinessListItem>().toEqualTypeOf<ApiSchemas['BusinessListItem']>();
-    expectTypeOf<BusinessListResponse>().toEqualTypeOf<ApiSchemas['BusinessListResponse']>();
-    expectTypeOf<BusinessDetail>().toEqualTypeOf<ApiSchemas['BusinessDetail']>();
-    expectTypeOf<Category>().toEqualTypeOf<ApiSchemas['Category']>();
-    expectTypeOf<CategoryListResponse>().toEqualTypeOf<ApiSchemas['CategoryListResponse']>();
+  it('los tipos generados del contrato cubren los esquemas Zod de businesses y categories', () => {
+    // Cambios aditivos del backend (campos nuevos aún no consumidos) son compatibles (D-60).
+    // Cualquier campo borrado, renombrado o con tipo incompatible rompe este chequeo.
+    expectTypeOf<ApiSchemas['BusinessStatus']>().toExtend<BusinessStatus>();
+    expectTypeOf<ApiSchemas['BusinessListItem']>().toExtend<BusinessListItem>();
+    expectTypeOf<ApiSchemas['BusinessListResponse']>().toExtend<BusinessListResponse>();
+    expectTypeOf<ApiSchemas['BusinessDetail']>().toExtend<BusinessDetail>();
+    expectTypeOf<ApiSchemas['Category']>().toExtend<Category>();
+    expectTypeOf<ApiSchemas['CategoryListResponse']>().toExtend<CategoryListResponse>();
   });
 
   it('los parámetros openNow, lat y lng de GET /businesses existen en el contrato generado', () => {
@@ -60,18 +62,18 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
   it('BusinessListResponse pasa businessListResponseSchema', () => {
     const example = document.components?.schemas?.BusinessListResponse?.example;
     expect(example).toBeDefined();
-    expect(businessListResponseSchema.parse(example)).toEqual(example);
+    expect(example).toMatchObject(businessListResponseSchema.parse(example));
   });
 
   it('BusinessDetail pasa businessDetailSchema', () => {
     const example = document.components?.schemas?.BusinessDetail?.example;
     expect(example).toBeDefined();
-    expect(businessDetailSchema.parse(example)).toEqual(example);
+    expect(example).toMatchObject(businessDetailSchema.parse(example));
   });
 
   it('CategoryListResponse pasa categoryListResponseSchema', () => {
     const example = document.components?.schemas?.CategoryListResponse?.example;
     expect(example).toBeDefined();
-    expect(categoryListResponseSchema.parse(example)).toEqual(example);
+    expect(example).toMatchObject(categoryListResponseSchema.parse(example));
   });
 });

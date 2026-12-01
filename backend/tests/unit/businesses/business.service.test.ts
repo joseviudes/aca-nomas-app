@@ -6,24 +6,19 @@ import {
 import { BusinessService } from '../../../src/modules/businesses/services/business.service.js';
 import type { OpeningHours } from '../../../src/modules/opening-hours/domain/opening-hours.types.js';
 import { OpeningHoursService } from '../../../src/modules/opening-hours/services/opening-hours.service.js';
-import { toOffset } from '../../../src/shared/pagination/pagination.js';
 import { NotFoundError } from '../../../src/shared/errors/http-errors.js';
 import type {
   BusinessDetailEntry,
-  BusinessListCriteria,
   BusinessListEntry,
   BusinessListFilters,
-  BusinessListPage,
   BusinessRepository,
 } from '../../../src/shared/ports/business.repository.js';
 
-// Repositorio falso en memoria: filtra por texto y por rubro, pagina la lista que recibe y guarda con qué
-// criterios lo llamaron. Cuenta las llamadas a findPage y findAll para comprobar cuál usa el servicio.
+// Repositorio falso en memoria: filtra por texto y por rubro, devuelve los negocios en el orden en
+// que los recibió (como la base, sin un orden en particular) y guarda con qué filtros lo llamaron.
 // Las fichas van aparte porque llevan datos que el listado no trae, como la descripción.
 class InMemoryBusinessRepository implements BusinessRepository {
-  lastCriteria: BusinessListCriteria | undefined;
   lastFilters: BusinessListFilters | undefined;
-  findPageCalls = 0;
   findAllCalls = 0;
 
   constructor(
@@ -41,17 +36,6 @@ class InMemoryBusinessRepository implements BusinessRepository {
         (!filters.category || entry.category.slug === filters.category) &&
         (!filters.q || entry.name.toLowerCase().includes(filters.q.toLowerCase())),
     );
-  }
-
-  findPage(criteria: BusinessListCriteria): Promise<BusinessListPage> {
-    this.findPageCalls += 1;
-    this.lastCriteria = criteria;
-    const matching = this.matching(criteria);
-    const offset = toOffset(criteria);
-    return Promise.resolve({
-      items: matching.slice(offset, offset + criteria.limit),
-      total: matching.length,
-    });
   }
 
   findAll(filters: BusinessListFilters): Promise<BusinessListEntry[]> {
@@ -92,6 +76,8 @@ const bakery: BusinessListEntry = {
   category: { slug: 'panaderia', name: 'Panadería' },
   openingHours: MORNING_SHIFTS,
   timezone: TIMEZONE,
+  latitude: null,
+  longitude: null,
 };
 
 const hardware: BusinessListEntry = {
@@ -101,13 +87,16 @@ const hardware: BusinessListEntry = {
   category: { slug: 'ferreteria', name: 'Ferretería' },
   openingHours: { ...MORNING_SHIFTS, isPaused: true },
   timezone: TIMEZONE,
+  latitude: null,
+  longitude: null,
 };
 
+// El nombre lleva el número con dos cifras para que el orden por nombre sea el de la numeración.
 function entriesNamed(count: number): BusinessListEntry[] {
   return Array.from({ length: count }, (_, index) => ({
     ...bakery,
     slug: `negocio-${index + 1}`,
-    name: `Negocio ${index + 1}`,
+    name: `Negocio ${String(index + 1).padStart(2, '0')}`,
   }));
 }
 
@@ -191,12 +180,13 @@ describe('BusinessService.list', () => {
     expect(business).not.toHaveProperty('photoKey');
   });
 
-  it('pide al repositorio la página y el tamaño de la consulta', async () => {
+  it('pide al repositorio todos los negocios y pagina el resultado ordenado, no en la base', async () => {
     const { repository, service } = serviceWith(entriesNamed(5));
 
-    await service.list({ page: 2, limit: 2 });
+    const result = await service.list({ page: 2, limit: 2 });
 
-    expect(repository.lastCriteria).toMatchObject({ page: 2, limit: 2 });
+    expect(repository.findAllCalls).toBe(1);
+    expect(result.data.map(({ slug }) => slug)).toEqual(['negocio-3', 'negocio-4']);
   });
 
   describe('filtro por rubro (US-03)', () => {
@@ -207,7 +197,7 @@ describe('BusinessService.list', () => {
 
       await service.list({ page: 1, limit: 20, category: 'panaderia' });
 
-      expect(repository.lastCriteria).toEqual({ page: 1, limit: 20, category: 'panaderia' });
+      expect(repository.lastFilters).toEqual({ category: 'panaderia' });
     });
 
     it('lista solo los negocios del rubro y cuenta solo esos en el total', async () => {
@@ -215,9 +205,10 @@ describe('BusinessService.list', () => {
 
       const result = await service.list({ page: 1, limit: 20, category: 'panaderia' });
 
+      // Los dos abiertos, por nombre: Don José antes que La Espiga.
       expect(result.data.map((business) => business.slug)).toEqual([
-        'panaderia-la-espiga',
         'panaderia-don-jose',
+        'panaderia-la-espiga',
       ]);
       expect(result.total).toBe(2);
     });
@@ -227,7 +218,7 @@ describe('BusinessService.list', () => {
 
       const result = await service.list({ page: 2, limit: 1, category: 'panaderia' });
 
-      expect(result.data.map((business) => business.slug)).toEqual(['panaderia-don-jose']);
+      expect(result.data.map((business) => business.slug)).toEqual(['panaderia-la-espiga']);
       expect(result).toMatchObject({ page: 2, limit: 1, total: 2 });
     });
 
@@ -259,7 +250,7 @@ describe('BusinessService.list', () => {
 
       await service.list({ page: 1, limit: 20, q: 'espiga' });
 
-      expect(repository.lastCriteria).toEqual({ page: 1, limit: 20, q: 'espiga' });
+      expect(repository.lastFilters).toEqual({ q: 'espiga' });
     });
 
     it('lista solo los negocios encontrados y cuenta solo esos en el total', async () => {
@@ -276,12 +267,7 @@ describe('BusinessService.list', () => {
 
       const result = await service.list({ page: 1, limit: 20, q: 'don', category: 'ferreteria' });
 
-      expect(repository.lastCriteria).toEqual({
-        page: 1,
-        limit: 20,
-        q: 'don',
-        category: 'ferreteria',
-      });
+      expect(repository.lastFilters).toEqual({ q: 'don', category: 'ferreteria' });
       expect(result.data.map((business) => business.slug)).toEqual(['ferreteria-don-jose']);
       expect(result.total).toBe(1);
     });
@@ -428,15 +414,16 @@ describe('BusinessService.list', () => {
       expect(businessListResponseSchema.safeParse(result).success).toBe(true);
     });
 
-    it.each([undefined, false])('con openNow %s no filtra y pagina en la base', async (openNow) => {
-      const { repository, service } = serviceWith(mixed);
+    it.each([undefined, false])(
+      'con openNow %s no filtra: lista todos los negocios',
+      async (openNow) => {
+        const { service } = serviceWith(mixed);
 
-      const result = await service.list({ page: 1, limit: 20, openNow });
+        const result = await service.list({ page: 1, limit: 20, openNow });
 
-      expect(result.total).toBe(6);
-      expect(repository.findPageCalls).toBe(1);
-      expect(repository.findAllCalls).toBe(0);
-    });
+        expect(result.total).toBe(6);
+      },
+    );
 
     it('deja pasar el error del repositorio en vez de devolver una lista vacía', async () => {
       const repository = new InMemoryBusinessRepository([]);
@@ -446,6 +433,153 @@ describe('BusinessService.list', () => {
       await expect(service.list({ page: 1, limit: 20, openNow: true })).rejects.toThrow(
         'base caída',
       );
+    });
+  });
+
+  // US-05 y US-06. Los negocios están en el ecuador, sobre el meridiano de 0°: a 0,01° de longitud
+  // hay 1112 m, a 0,003° hay 334 m y a 0,0005° hay 56 m. El visitante está en (0, 0).
+  describe('orden y distancia (US-05 y US-06)', () => {
+    const visitor = { lat: 0, lng: 0 };
+    const at = (lng: number, overrides: Partial<BusinessListEntry>): BusinessListEntry => ({
+      ...bakery,
+      latitude: 0,
+      longitude: lng,
+      ...overrides,
+    });
+    const closedHours = hours({ shifts: [{ dayOfWeek: 2, opensAt: '16:00', closesAt: '20:00' }] });
+    const slugs = (result: { data: { slug: string }[] }) => result.data.map(({ slug }) => slug);
+
+    const farOpen = at(0.01, { slug: 'lejos-abierto', name: 'Lejos abierto' });
+    const midOpen = at(0.003, { slug: 'medio-abierto', name: 'Medio abierto' });
+    const nearClosed = at(0.0005, {
+      slug: 'cerca-cerrado',
+      name: 'Cerca cerrado',
+      openingHours: closedHours,
+    });
+    const nearPaused = at(0.0004, {
+      slug: 'cerca-pausado',
+      name: 'Cerca pausado',
+      openingHours: { ...MORNING_SHIFTS, isPaused: true },
+    });
+
+    it('con ubicación, los abiertos van primero y, dentro de cada grupo, los más cercanos', async () => {
+      const { service } = serviceWith([nearClosed, farOpen, nearPaused, midOpen]);
+
+      const result = await service.list({ page: 1, limit: 20, ...visitor });
+
+      expect(slugs(result)).toEqual([
+        'medio-abierto',
+        'lejos-abierto',
+        // Cerrados: el más cercano primero, aunque estén más cerca que los abiertos.
+        'cerca-pausado',
+        'cerca-cerrado',
+      ]);
+    });
+
+    it('trae la distancia en metros y lista para mostrar', async () => {
+      const { service } = serviceWith([farOpen, midOpen, nearClosed]);
+
+      const result = await service.list({ page: 1, limit: 20, ...visitor });
+
+      expect(
+        result.data.map(({ distanceMeters, distanceFormatted }) => [
+          distanceMeters,
+          distanceFormatted,
+        ]),
+      ).toEqual([
+        [334, '334 m'],
+        [1112, '1,1 km'],
+        [56, '56 m'],
+      ]);
+    });
+
+    it('sin ubicación, los abiertos van primero y el resto por nombre, sin distancia', async () => {
+      const { service } = serviceWith([nearClosed, farOpen, nearPaused, midOpen]);
+
+      const result = await service.list({ page: 1, limit: 20 });
+
+      expect(slugs(result)).toEqual([
+        'lejos-abierto',
+        'medio-abierto',
+        'cerca-cerrado',
+        'cerca-pausado',
+      ]);
+      expect(result.data.every(({ distanceMeters }) => distanceMeters === null)).toBe(true);
+      expect(result.data.every(({ distanceFormatted }) => distanceFormatted === null)).toBe(true);
+    });
+
+    it('un negocio sin coordenadas no tiene distancia y va después de los que sí, en su grupo', async () => {
+      const noCoordinates = { ...midOpen, slug: 'a-sin-coordenadas', name: 'A sin coordenadas' };
+      noCoordinates.latitude = null;
+      noCoordinates.longitude = null;
+      const { service } = serviceWith([noCoordinates, farOpen, midOpen]);
+
+      const result = await service.list({ page: 1, limit: 20, ...visitor });
+
+      expect(slugs(result)).toEqual(['medio-abierto', 'lejos-abierto', 'a-sin-coordenadas']);
+      expect(result.data[2]).toMatchObject({ distanceMeters: null, distanceFormatted: null });
+    });
+
+    it('con la misma distancia, desempata por nombre', async () => {
+      const { service } = serviceWith([
+        { ...midOpen, slug: 'b', name: 'Beta' },
+        { ...midOpen, slug: 'a', name: 'Alfa' },
+      ]);
+
+      const result = await service.list({ page: 1, limit: 20, ...visitor });
+
+      expect(slugs(result)).toEqual(['a', 'b']);
+    });
+
+    it('con openNow y ubicación, lista solo los abiertos, del más cercano al más lejano', async () => {
+      const { service } = serviceWith([nearClosed, farOpen, midOpen]);
+
+      const result = await service.list({ page: 1, limit: 20, openNow: true, ...visitor });
+
+      expect(slugs(result)).toEqual(['medio-abierto', 'lejos-abierto']);
+      expect(result.total).toBe(2);
+    });
+
+    it('pagina sobre el orden completo: las páginas son consecutivas, sin huecos ni repetidos', async () => {
+      const { service } = serviceWith([nearClosed, farOpen, nearPaused, midOpen]);
+
+      const pages = await Promise.all(
+        [1, 2, 3, 4].map((page) => service.list({ page, limit: 1, ...visitor })),
+      );
+
+      expect(pages.flatMap(slugs)).toEqual([
+        'medio-abierto',
+        'lejos-abierto',
+        'cerca-pausado',
+        'cerca-cerrado',
+      ]);
+      expect(pages.every(({ total }) => total === 4)).toBe(true);
+    });
+
+    it('con ubicación en el mismo lugar del negocio, la distancia es 0 m', async () => {
+      const { service } = serviceWith([at(0, { slug: 'aca', name: 'Acá' })]);
+
+      const [business] = (await service.list({ page: 1, limit: 20, ...visitor })).data;
+
+      expect(business).toMatchObject({ distanceMeters: 0, distanceFormatted: '0 m' });
+    });
+
+    it('devuelve una respuesta que cumple el contrato del endpoint, con y sin ubicación', async () => {
+      const { service } = serviceWith([nearClosed, farOpen, midOpen]);
+
+      const withLocation = await service.list({ page: 1, limit: 20, ...visitor });
+      const withoutLocation = await service.list({ page: 1, limit: 20 });
+
+      expect(businessListResponseSchema.safeParse(withLocation).success).toBe(true);
+      expect(businessListResponseSchema.safeParse(withoutLocation).success).toBe(true);
+    });
+
+    it('no pasa la ubicación del visitante al repositorio: la distancia no se calcula en la base', async () => {
+      const { repository, service } = serviceWith([midOpen]);
+
+      await service.list({ page: 1, limit: 20, ...visitor });
+
+      expect(repository.lastFilters).toEqual({});
     });
   });
 
@@ -485,7 +619,6 @@ describe('BusinessService.list', () => {
   it('deja pasar el error del repositorio en vez de devolver una lista vacía', async () => {
     const failure = new Error('Se cortó la conexión con la base');
     const failingRepository: BusinessRepository = {
-      findPage: () => Promise.reject(failure),
       findAll: () => Promise.reject(failure),
       findBySlug: () => Promise.reject(failure),
     };
@@ -650,7 +783,6 @@ describe('BusinessService.getBySlug', () => {
   it('deja pasar el error del repositorio en vez de responder 404', async () => {
     const failure = new Error('Se cortó la conexión con la base');
     const failingRepository: BusinessRepository = {
-      findPage: () => Promise.reject(failure),
       findAll: () => Promise.reject(failure),
       findBySlug: () => Promise.reject(failure),
     };
