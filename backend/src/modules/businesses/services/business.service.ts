@@ -68,6 +68,13 @@ export class BusinessService implements BusinessOwnership {
         this.openingHoursService.currentStatus(entry.openingHours, entry.timezone),
       ),
       schedule: this.openingHoursService.weeklySchedule(entry.openingHours, entry.timezone),
+      // RN-06: un canal oculto no sale de la API pública. Se filtra acá, en el único lugar que arma
+      // la ficha, y no se manda el interruptor: lo que llega es visible por definición.
+      channels: entry.channels
+        .filter((channel) => channel.isPublic)
+        .map(({ type, value }) => ({ type, value })),
+      paymentMethods: entry.paymentMethods,
+      offersDelivery: entry.offersDelivery,
     };
   }
 
