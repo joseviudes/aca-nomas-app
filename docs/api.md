@@ -13,6 +13,7 @@ Las reglas comunes a todos los endpoints y la lista de endpoints del MVP. El det
 | 0.5 | 10/11/2026 | José | `errorResponse` acepta un ejemplo del error (sección 5) |
 | 0.6 | 10/11/2026 | José | Los mensajes de `details` salen en español (sección 3) |
 | 0.7 | 01/12/2026 | José | El listado de negocios suma `lat`, `lng` y la distancia, y se ordena con los abiertos primero (D-61) |
+| 0.8 | 01/12/2026 | José | Implementa `GET /api/me/businesses`, `POST /api/businesses` y `PATCH /api/businesses/:slug` (D-65). La ficha pública suma canales visibles, medios de pago y entregas |
 
 ## Índice
 
@@ -150,7 +151,7 @@ Los marcados como **propuesta** no tienen la ruta escrita en la historia. Quien 
 |---|---|---|
 | `GET /api/health` | Comprueba que la API responde. **Ya existe** | — |
 | `GET /api/businesses` | Listado paginado de negocios de la localidad. Filtros: `q` (texto), `category` (slug del rubro), `openNow`, `lat` y `lng` (ubicación del visitante, van juntas). Orden: abiertos primero y los más cercanos (D-61). Incluye estado y distancia | US-01 a US-07 |
-| `GET /api/businesses/:slug` | Ficha pública: datos, estado actual, hora de cierre o próxima apertura, horario semanal, canales visibles y foto | US-08 a US-11, US-16, US-17 |
+| `GET /api/businesses/:slug` | Ficha pública: datos, estado actual, hora de cierre o próxima apertura, horario semanal, canales visibles (los ocultos no salen, RN-06), medios de pago, entregas y foto | US-08 a US-11, US-16, US-17 |
 | `GET /api/categories` | Lista de rubros para el filtro | US-03 |
 
 ### Cuenta del dueño
@@ -164,13 +165,13 @@ Los marcados como **propuesta** no tienen la ruta escrita en la historia. Quien 
 
 ### Panel del dueño (con sesión)
 
-Todos responden `401` sin sesión y `403` si el negocio es de otro dueño.
+Todos responden `401` sin sesión. Los que llevan el `slug` de un negocio responden además `403` si es de otro dueño y `404` si no existe.
 
 | Método y ruta | Qué hace | Historias |
 |---|---|---|
-| `GET /api/me/businesses` | Los negocios del dueño con todos sus datos, incluidos los canales ocultos, y el estado actual con su motivo. **Propuesta** | US-15, US-25 |
-| `POST /api/businesses` | Crea la ficha. Genera el slug a partir del nombre | US-15 |
-| `PATCH /api/businesses/:slug` | Edita la ficha: nombre, rubro, descripción, canales y su visibilidad, medios de pago, entregas y ubicación | US-15 a US-18 |
+| `GET /api/me/businesses` | Los negocios del dueño con todos sus datos, incluidos los canales ocultos y su interruptor. Paginada; con un negocio por dueño (D-65) trae 0 o 1. Solo pide sesión. El estado actual con su motivo llega con US-25 | US-15, US-25 |
+| `POST /api/businesses` | Crea la ficha del dueño. Genera el slug a partir del nombre y asigna la localidad del MVP. `409 BUSINESS_ALREADY_EXISTS` si el dueño ya tiene un negocio (D-65). Solo pide sesión | US-15 a US-17 |
+| `PATCH /api/businesses/:slug` | Edita la ficha: nombre, rubro, descripción, canales y su visibilidad, medios de pago y entregas. El slug no cambia (RN-05). La ubicación llega con US-18 | US-15 a US-17 |
 | `PUT /api/businesses/:slug/photo` | Sube o reemplaza la foto (`multipart/form-data`, JPG, PNG o WebP de hasta 5 MB). **Propuesta** | US-19 |
 | `PUT /api/businesses/:slug/opening-hours` | Reemplaza el horario semanal completo. Valida hasta dos turnos por día y sin superposición | US-21, US-22 |
 | `PUT /api/businesses/:slug/closed-today` | Marca "hoy no abro" con la fecha local de hoy. **Propuesta** | US-23 |
