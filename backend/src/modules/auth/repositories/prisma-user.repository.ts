@@ -1,5 +1,10 @@
 import type { prisma } from '../../../infrastructure/database/prisma.js';
-import type { NewUser, UserRecord, UserRepository } from '../../../shared/ports/user.repository.js';
+import type {
+  NewUser,
+  UserCredentials,
+  UserRecord,
+  UserRepository,
+} from '../../../shared/ports/user.repository.js';
 import { EmailTakenError } from '../domain/auth.errors.js';
 
 // Código de Prisma para "violación de restricción única".
@@ -21,6 +26,17 @@ export class PrismaUserRepository implements UserRepository {
 
   findByEmail(email: string): Promise<UserRecord | null> {
     return this.db.user.findUnique({ where: { email }, select: PUBLIC_FIELDS });
+  }
+
+  findCredentialsByEmail(email: string): Promise<UserCredentials | null> {
+    return this.db.user.findUnique({
+      where: { email },
+      select: { ...PUBLIC_FIELDS, passwordHash: true },
+    });
+  }
+
+  findById(id: string): Promise<UserRecord | null> {
+    return this.db.user.findUnique({ where: { id }, select: PUBLIC_FIELDS });
   }
 
   async create(data: NewUser): Promise<UserRecord> {

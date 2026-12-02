@@ -34,3 +34,12 @@ export class ConflictError extends AppError {
     super(409, code, message);
   }
 }
+
+export class TooManyRequestsError extends AppError {
+  constructor(
+    message = 'Demasiados intentos. Probá de nuevo en unos minutos',
+    code = 'TOO_MANY_REQUESTS',
+  ) {
+    super(429, code, message);
+  }
+}

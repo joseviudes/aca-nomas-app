@@ -1,5 +1,8 @@
+import { env } from './config/env.js';
+import { JwtTokenService } from './infrastructure/auth/jwt-token.service.js';
 import { prisma } from './infrastructure/database/prisma.js';
 import { AuthController } from './modules/auth/controllers/auth.controller.js';
+import { SESSION_TTL_SECONDS } from './modules/auth/domain/session.js';
 import { PrismaUserRepository } from './modules/auth/repositories/prisma-user.repository.js';
 import { AuthService } from './modules/auth/services/auth.service.js';
 import { BusinessController } from './modules/businesses/controllers/business.controller.js';
@@ -9,11 +12,24 @@ import { PrismaCategoryRepository } from './modules/businesses/repositories/pris
 import { BusinessService } from './modules/businesses/services/business.service.js';
 import { CategoryService } from './modules/businesses/services/category.service.js';
 import { OpeningHoursService } from './modules/opening-hours/services/opening-hours.service.js';
+import { SessionCookie } from './shared/http/session-cookie.js';
+import { createLoginRateLimit } from './shared/middlewares/login-rate-limit.js';
+import { createRequireAuth } from './shared/middlewares/require-auth.js';
+import { createRequireBusinessOwner } from './shared/middlewares/require-business-owner.js';
+
+// Login: 10 intentos fallidos por IP cada 15 minutos (D-10).
+const LOGIN_RATE_LIMIT = { windowMs: 15 * 60 * 1000, maxFailedAttempts: 10 };
 
 // Raíz de composición (D-06): el único lugar que conoce las implementaciones concretas.
 // Cada módulo se conecta acá por constructor, de abajo hacia arriba.
 const userRepository = new PrismaUserRepository(prisma);
-const authService = new AuthService(userRepository);
+const tokenService = new JwtTokenService(env.JWT_SECRET, SESSION_TTL_SECONDS);
+const sessionCookie = new SessionCookie({
+  secure: env.NODE_ENV === 'production',
+  sameSite: env.COOKIE_SAME_SITE,
+  maxAgeMs: SESSION_TTL_SECONDS * 1000,
+});
+const authService = new AuthService(userRepository, tokenService);
 
 const openingHoursService = new OpeningHoursService();
 const businessRepository = new PrismaBusinessRepository(prisma);
@@ -22,7 +38,12 @@ const categoryRepository = new PrismaCategoryRepository(prisma);
 const categoryService = new CategoryService(categoryRepository);
 
 export const container = {
-  authController: new AuthController(authService),
+  authController: new AuthController(authService, sessionCookie),
+  // Para las rutas del panel (US-14): requireAuth primero y, si el negocio va en la ruta,
+  // requireBusinessOwner después.
+  requireAuth: createRequireAuth(sessionCookie, tokenService),
+  requireBusinessOwner: createRequireBusinessOwner(businessService),
+  loginRateLimit: createLoginRateLimit(LOGIN_RATE_LIMIT),
   businessController: new BusinessController(businessService),
   categoryController: new CategoryController(categoryService),
 };

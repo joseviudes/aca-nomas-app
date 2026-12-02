@@ -3,6 +3,7 @@ import { createDocument, type ZodOpenApiPathsObject } from 'zod-openapi';
 import { authPaths } from './modules/auth/routes/auth.openapi.js';
 import { businessesPaths } from './modules/businesses/routes/businesses.openapi.js';
 import { categoriesPaths } from './modules/businesses/routes/categories.openapi.js';
+import { SESSION_COOKIE_NAME } from './shared/http/session-cookie.js';
 import { errorResponseSchema } from './shared/openapi/common.schemas.js';
 
 // Registro central de la documentación (D-34), igual que routes.ts para las rutas (D-23).
@@ -43,6 +44,12 @@ export function createOpenApiDocument() {
       ...categoriesPaths,
     },
     // Se registra una vez y cada respuesta de error lo referencia.
-    components: { schemas: { ErrorResponse: errorResponseSchema } },
+    components: {
+      schemas: { ErrorResponse: errorResponseSchema },
+      // La sesión viaja en una cookie httpOnly que deja POST /auth/login (D-10).
+      securitySchemes: {
+        sessionCookie: { type: 'apiKey', in: 'cookie', name: SESSION_COOKIE_NAME },
+      },
+    },
   });
 }

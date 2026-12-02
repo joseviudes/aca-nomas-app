@@ -49,6 +49,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.41    | 01/12/2026 | Tobias          | Agrega y acepta D-60: tarjetas, ramas y PR por grupo de funcionalidades y por área. Marca D-39 y D-40 como reemplazadas parcialmente                                                                                  |
 | 0.42    | 01/12/2026 | José            | Agrega y acepta D-61: el listado se ordena (abiertos primero y por cercanía) y suma la distancia en el servicio, de US-05 y US-06. D-59 pasa a reemplazada parcialmente                                               |
 | 0.43    | 01/12/2026 | Tobias          | Agrega y acepta D-62: geolocalización del visitante en el cliente sin coordenadas en la URL. Actualiza la nota de D-44 sobre US-06 (renumerada desde D-61 al integrar D-61 de US-05·06 BE)                             |
+| 0.44    | 01/12/2026 | José            | Agrega y acepta D-63 y D-64: la sesión (JWT en cookie, `GET /api/auth/me`, `JWT_SECRET`) y el control de acceso del panel (límite de login, `requireAuth`, `requireBusinessOwner`), de US-13·14 BE. Completa D-10 |
 
 ## Índice
 
@@ -116,6 +117,8 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-60 | Tarjetas, ramas y PR por grupo de funcionalidades y por área                          | Aceptada                                                  |
 | D-61 | Orden del listado y distancia calculados en el servicio                               | Aceptada                                                  |
 | D-62 | Geolocalización del visitante en el cliente sin coordenadas en la URL                 | Aceptada                                                  |
+| D-63 | Sesión con JWT en cookie `session`, `GET /api/auth/me` y `JWT_SECRET`                 | Aceptada                                                  |
+| D-64 | Control de acceso del panel: límite de login, `requireAuth` y `requireBusinessOwner`  | Aceptada                                                  |
 
 ---
 
@@ -840,3 +843,39 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Guardar coordenadas en una cookie para leerlas en el servidor:** agrega datos personales persistentes enviados en cada petición HTTP y acopla la renderización SSR a un estado que solo existe en el navegador.
   - **Bloquear el render inicial hasta resolver la geolocalización:** degrada el tiempo de carga y deja la pantalla vacía mientras el usuario decide si concede el permiso.
 - **Nota:** surgió en US-05·06 (`[WEB] Orden y distancia`). `BusinessListClient` vive en `pages/` para respetar la regla de capas `pages → hooks → api` (D-31). Se renumeró desde D-61 al integrar D-61 del backend.
+
+## D-63 Sesión con JWT en cookie `session`, `GET /api/auth/me` y `JWT_SECRET`
+
+- **Decisión:** completa D-10 con los valores que dejó abiertos.
+  - **Token:** JWT firmado con HS256 que lleva solo el id del usuario (`sub`) y su rol (`role`). Vive **8 horas** (`SESSION_TTL_SECONDS`, `modules/auth/domain/session.ts`) y no se renueva: pasado ese tiempo, el dueño vuelve a iniciar sesión. Al leerlo se fija el algoritmo, así que un token sin firma o firmado con otro algoritmo no pasa.
+  - **Cookie:** se llama `session`, es `httpOnly`, con `Path=/` y la misma vida que el token. `Secure` solo en producción. `SameSite` sale de la variable `COOKIE_SAME_SITE` (`lax` por defecto). Con la web, el panel y la API en el mismo sitio alcanza `lax`; si en producción están en dominios distintos hace falta `none`, que obliga a `Secure`.
+  - **`JWT_SECRET`:** variable de entorno de al menos 32 caracteres. Fuera de producción tiene un valor por defecto público (solo sirve para desarrollar); en producción es obligatoria y, si falta, la API no arranca, igual que `CORS_ORIGINS` (D-28). Nunca se sube al repositorio.
+  - **Puerto `TokenService`** (`shared/ports/token.service.ts`) implementado por `JwtTokenService` (`infrastructure/auth/`): el dominio no importa `jsonwebtoken` (D-06).
+  - **Login:** si el email no existe o la contraseña no coincide, responde el mismo `401 INVALID_CREDENTIALS` con el mismo mensaje. Cuando el email no existe, igual se compara contra un hash de relleno para que el tiempo de respuesta no delate qué emails tienen cuenta. La contraseña del login no se valida contra el largo mínimo: una cuenta vieja no tiene por qué cumplir las reglas de hoy.
+  - **Logout:** borra la cookie y siempre responde `204`.
+  - **`GET /api/auth/me`** (propuesta de `docs/api.md`, confirmada): devuelve `{ id, email, role }` de la sesión. El panel lo usa para saber si hay sesión y proteger sus rutas. Si el token es válido pero la cuenta ya no existe, responde `401`.
+- **Motivo:** el panel necesita saber si hay sesión sin poder leer la cookie, porque es `httpOnly`. El token con solo `id` y `role` evita datos desactualizados dentro del token: lo demás se consulta cuando hace falta. Una vida de 8 horas cubre una jornada de trabajo sin pedir la contraseña a cada rato y, a la vez, limita lo que puede hacer un token robado.
+- **Descartado:**
+  - **Refresh token o renovación automática.** Suma una segunda cookie, una tabla o una lista y rutas nuevas para un panel que usa una persona por negocio. Si las 8 horas se quedan cortas, se revisa.
+  - **Lista de tokens revocados para el logout.** Cerrar sesión borra la cookie del navegador, pero un token copiado antes sigue valiendo hasta que vence. Con una vida corta y sin una lista que mantener se acepta ese riesgo.
+  - **Guardar el token en `localStorage`.** Cualquier script de la página podría leerlo; con `httpOnly`, no (D-10).
+  - **Un error distinto para "email inexistente" y "contraseña incorrecta".** Permite averiguar qué emails tienen cuenta.
+- **Nota:** surgió en US-13·14 (`[BE] Sesión y permisos`). Pendiente de confirmar con el equipo antes del despliegue: en qué dominios queda cada pieza (de eso depende `COOKIE_SAME_SITE`) y si el proxy del hosting manda `X-Forwarded-For` (ver D-64).
+
+## D-64 Control de acceso del panel: límite de login, `requireAuth` y `requireBusinessOwner`
+
+- **Decisión:**
+  - **Límite de intentos:** `POST /api/auth/login` acepta **10 intentos fallidos por IP cada 15 minutos** (`express-rate-limit`). Solo cuentan los fallidos (`401` y `400`): un login correcto no gasta intentos. Al pasarse responde `429 TOO_MANY_REQUESTS` con el formato de errores común y el encabezado `Retry-After`, y mientras dura el bloqueo ni la contraseña correcta inicia sesión. El contador vive en la memoria del proceso: se reinicia al reiniciar la API.
+  - **`requireAuth`** (`shared/middlewares/require-auth.ts`): lee la cookie, verifica el token y deja `{ id, role }` en `req.user`. Sin cookie, o con un token alterado o vencido, responde `401 UNAUTHORIZED` sin distinguir el motivo.
+  - **`requireBusinessOwner`** (`shared/middlewares/require-business-owner.ts`) para las rutas `/businesses/:slug/...` del panel, después de `requireAuth`: el negocio tiene que ser del usuario de la sesión. Responde `403 FORBIDDEN` sobre el negocio de otro dueño y `404 BUSINESS_NOT_FOUND` si no existe. El middleware solo conoce el puerto `BusinessOwnership` (`shared/ports/business-ownership.ts`), que implementa `BusinessService.assertOwner` con `BusinessRepository.findOwnerIdBySlug`: así el middleware compartido no entra al módulo de negocios (regla 1).
+  - **Solo el dueño del negocio:** el rol `admin` no se salta la comprobación. Si hace falta que un admin edite negocios ajenos, se decide aparte.
+  - **Helmet** en `app.ts` para los encabezados de seguridad. La política de contenido (CSP) se desactiva cuando Swagger está activo (D-34), porque Swagger UI carga recursos propios; en producción, sin Swagger, queda activa.
+- **Motivo:** el límite por IP frena la fuerza bruta sin bloquear la cuenta de un dueño por culpa de un tercero. Un middleware por responsabilidad (quién eres, de quién es el negocio) permite que cada endpoint del panel pida solo lo que necesita y que 401 y 403 se prueben en un solo lugar.
+- **Descartado:**
+  - **Bloquear por email.** Cualquiera podría dejar sin acceso a un dueño mandando intentos con su email.
+  - **Un contador compartido en la base o en Redis.** Con una sola instancia de la API la memoria alcanza. Si se despliegan varias, hay que moverlo.
+  - **Responder `404` para el negocio ajeno.** Esconde que existe, pero los slugs son públicos (`/negocios/[slug]`), así que no hay nada que ocultar y el `403` le dice al panel qué pasó.
+  - **Que `requireBusinessOwner` use `BusinessRepository` directamente.** Salteaba la capa de servicio.
+- **Nota:**
+  - **Pendiente:** detrás de un proxy (el hosting) todas las requests pueden llegar con la IP del proxy, y entonces el límite sería compartido por todos los usuarios. Al desplegar hay que configurar `trust proxy` en Express si corresponde.
+  - Surgió en US-13·14 (`[BE] Sesión y permisos`).

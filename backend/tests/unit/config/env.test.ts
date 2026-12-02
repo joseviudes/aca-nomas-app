@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { EnvValidationError, parseEnv } from '../../../src/config/env.js';
 
 const DATABASE_URL = 'postgresql://user:password@localhost:5432/aca_nomas';
+// Valor de prueba: no es un secreto real.
+const JWT_SECRET = 'clave-de-prueba-de-al-menos-32-caracteres';
 
 describe('parseEnv', () => {
   it('applies defaults when optional variables are missing', () => {
@@ -10,6 +12,8 @@ describe('parseEnv', () => {
       PORT: 3000,
       DATABASE_URL,
       CORS_ORIGINS: ['http://localhost:3001', 'http://localhost:3002'],
+      JWT_SECRET: expect.any(String),
+      COOKIE_SAME_SITE: 'lax',
     });
   });
 
@@ -30,12 +34,37 @@ describe('parseEnv', () => {
       DATABASE_URL,
       NODE_ENV: 'production',
       CORS_ORIGINS: 'https://acanomas.com',
+      JWT_SECRET,
     });
     expect(env.CORS_ORIGINS).toEqual(['https://acanomas.com']);
   });
 
   it.each(['', ' , ', 'not-a-url', 'ftp://acanomas.com'])('rejects CORS_ORIGINS=%j', (origins) => {
     expect(() => parseEnv({ DATABASE_URL, CORS_ORIGINS: origins })).toThrow(EnvValidationError);
+  });
+
+  it('requires JWT_SECRET in production', () => {
+    expect(() =>
+      parseEnv({ DATABASE_URL, NODE_ENV: 'production', CORS_ORIGINS: 'https://acanomas.com' }),
+    ).toThrow(/JWT_SECRET/);
+  });
+
+  it('uses the JWT_SECRET it is given', () => {
+    expect(parseEnv({ DATABASE_URL, JWT_SECRET }).JWT_SECRET).toBe(JWT_SECRET);
+  });
+
+  it('rejects a JWT_SECRET shorter than 32 characters', () => {
+    expect(() => parseEnv({ DATABASE_URL, JWT_SECRET: 'corta' })).toThrow(EnvValidationError);
+  });
+
+  it.each(['lax', 'strict', 'none'])('accepts COOKIE_SAME_SITE=%s', (sameSite) => {
+    expect(parseEnv({ DATABASE_URL, COOKIE_SAME_SITE: sameSite }).COOKIE_SAME_SITE).toBe(sameSite);
+  });
+
+  it('rejects an unknown COOKIE_SAME_SITE', () => {
+    expect(() => parseEnv({ DATABASE_URL, COOKIE_SAME_SITE: 'cualquiera' })).toThrow(
+      EnvValidationError,
+    );
   });
 
   it('converts PORT from string to number', () => {

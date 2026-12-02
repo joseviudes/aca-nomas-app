@@ -133,4 +133,12 @@ export class PrismaBusinessRepository implements BusinessRepository {
       openingHours: toOpeningHours(row),
     };
   }
+
+  async findOwnerIdBySlug(slug: string): Promise<string | null> {
+    const row = await this.prisma.business.findUnique({
+      where: { slug },
+      select: { ownerId: true },
+    });
+    return row?.ownerId ?? null;
+  }
 }
