@@ -52,6 +52,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.44    | 01/12/2026 | José            | Agrega y acepta D-63 y D-64: la sesión (JWT en cookie, `GET /api/auth/me`, `JWT_SECRET`) y el control de acceso del panel (límite de login, `requireAuth`, `requireBusinessOwner`), de US-13·14 BE. Completa D-10 |
 | 0.45    | 01/12/2026 | José            | Agrega y acepta D-65: ficha del dueño (un negocio por dueño, localidad asignada por el servidor, formato de los canales, slug), de US-15·16·17 BE. Resuelve en D-20 "un dueño con varios negocios" para el MVP |
 | 0.46    | 03/12/2026 | José            | Agrega y acepta D-66: horario semanal, "hoy no abro", pausa y estado con motivo del dueño (rutas, forma del estado y reglas de los turnos), de US-21·23·24·25 BE                                               |
+| 0.47    | 03/12/2026 | José            | Agrega y acepta D-67: enlaces de contacto de la ficha pública (`url` en cada canal y `directionsUrl` para "Cómo llegar"), de US-10 BE |
 
 ## Índice
 
@@ -123,6 +124,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-64 | Control de acceso del panel: límite de login, `requireAuth` y `requireBusinessOwner`  | Aceptada                                                  |
 | D-65 | Ficha del dueño: un negocio por dueño, localidad del servidor, canales y slug         | Aceptada                                                  |
 | D-66 | Horario semanal, "hoy no abro", pausa y estado con motivo del dueño                   | Aceptada                                                  |
+| D-67 | Enlaces de contacto de la ficha pública: `url` en cada canal y `directionsUrl`          | Aceptada                                                  |
 
 ---
 
@@ -956,3 +958,27 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:**
   - Surgió en US-21·23·24·25 (`[BE] Horarios y estado`). El contrato se publica primero (D-60); la implementación llega en otro PR.
   - `GET /api/businesses/:slug/status` es una propuesta de esta decisión: `docs/api.md` no la tenía. Si el equipo prefiere otra ruta, se cambia antes de que el panel se conecte.
+
+## D-67 Enlaces de contacto de la ficha pública: `url` en cada canal y `directionsUrl`
+
+- **Decisión:** completa lo que D-65 dejó para US-10. `GET /api/businesses/:slug` devuelve los enlaces ya armados, para que la web no repita las reglas de cada canal (D-57).
+  - **Cada canal visible suma `url`.** `channels` pasa de `{ type, value }` a `{ type, value, url }`. `value` queda para mostrar el dato (el número o el usuario) y `url` es el enlace del botón, que la web usa tal cual:
+    - **WhatsApp:** `https://wa.me/<número sin +>?text=<mensaje>`. Se sacan todos los caracteres que no son dígitos, así que sirve también un número guardado sin `+`. El mensaje inicial es "Hola, vi tu negocio en AcáNomás y quiero hacerte una consulta." (el ERS pide un mensaje inicial): el visitante lo puede editar antes de mandarlo.
+    - **Instagram:** `https://www.instagram.com/<usuario>`. El usuario se guarda sin `@` (D-65); si llegara con uno, se saca. Se codifica para que ningún valor guardado cambie la ruta del enlace.
+  - **"Cómo llegar" es `directionsUrl`, un campo de la ficha y no un canal.** No lo carga el dueño ni tiene interruptor: sale de la ubicación del negocio (`latitude` y `longitude`, que el repositorio de la ficha ahora también lee). Es `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lng>`, el enlace universal de Google Maps: abre la app en el celular y el sitio en la computadora.
+  - **Sin ubicación, `directionsUrl` es `null`.** Hoy es el caso de todo negocio creado desde el panel, porque la ubicación llega con US-18; solo los del seed la tienen. La web no muestra el botón cuando viene `null`. El campo siempre está presente: no se omite.
+  - **Los canales ocultos siguen sin salir** (RN-06, D-65): ni el valor ni el enlace. "Cómo llegar" no depende de los canales: sale aunque el dueño los haya ocultado todos.
+  - **Dónde se arma.** Una función pura, `buildContactLinks`, en `modules/businesses/domain/contact-links.ts`. Recibe los canales guardados y las coordenadas, deja solo los visibles y arma los enlaces. `BusinessService.getBySlug` la llama: sigue siendo el único lugar que arma la ficha pública, y el filtro de visibilidad pasó de ahí a la función.
+  - **`GET /api/me/businesses`, `POST` y `PATCH` no cambian.** El dueño ve sus canales con `value` e `isPublic`, sin enlaces: no los necesita para editar.
+- **Motivo:** los enlaces tienen reglas que no son de la pantalla (quitar el `+`, codificar el usuario, qué hacer sin coordenadas) y las necesitan la web y, después, la vista previa del panel (US-20). Armarlas una vez en el backend, con pruebas, evita que cada pantalla las copie (D-57). Poner `url` dentro de cada canal deja un solo lugar donde se decide qué es visible y suma un campo sin romper a quien ya lea `type` y `value`. "Cómo llegar" va aparte porque no es un canal: no tiene valor para mostrar ni interruptor.
+- **Descartado:**
+  - **Un objeto aparte (`links: { whatsapp, instagram, directions }`).** Repite lo que ya dice `channels` y obliga a mantener dos listas de lo visible.
+  - **Que la web arme los enlaces con `value`.** Es lo que D-57 evita: cada pantalla repetiría las reglas, y un cambio obligaría a tocar la web y el panel.
+  - **Poner "Cómo llegar" como un tercer tipo de canal.** No es un dato del dueño, y obligaría a inventar un `value` y un `isPublic` que no significan nada.
+  - **Omitir `directionsUrl` si no hay ubicación.** El contrato generado lo marcaría como opcional y la web tendría que distinguir "no vino" de "no hay".
+  - **Un enlace `geo:` o el de OpenStreetMap.** `geo:` no abre nada en la computadora, y OpenStreetMap abre su sitio en lugar de la app de mapas que el visitante ya tiene en el celular.
+  - **WhatsApp sin mensaje inicial.** El ERS lo pide, y es lo único que cuesta cambiar si el equipo prefiere otro texto.
+- **Nota:**
+  - **A confirmar con el equipo:** el texto del mensaje de WhatsApp (`WHATSAPP_GREETING`) y que el mapa sea Google Maps. Los dos viven en `contact-links.ts`, así que cambiarlos no cambia el contrato.
+  - El seed guardaba los WhatsApp sin el `+` que pide D-65 (`5493794000001`). Se corrigió a `+5493794000001`; la función igual funciona con ambos formatos.
+  - Surgió en US-10 (`[BE] Contacto del negocio`). Como la ficha pública ya existía, el contrato y su lógica van en el mismo PR: separar el esquema de su lógica dejaría a la API respondiendo distinto de lo que dice Swagger.
