@@ -1,13 +1,24 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  createFixtureOpeningHoursAdapter,
-  type OpeningHoursAdapter,
-} from '../../../../../src/modules/opening-hours/api/opening-hours.api';
-import { WEEKLY_HOURS_FIXTURE } from '../../../../../src/modules/opening-hours/api/opening-hours.fixtures';
+import type { OpeningHoursAdapter } from '../../../../../src/modules/opening-hours/api/opening-hours.api';
 import { useWeeklyHours } from '../../../../../src/modules/opening-hours/hooks/use-weekly-hours';
+import type { WeeklyHoursData } from '../../../../../src/modules/opening-hours/schemas/opening-hours.schema';
 import { ApiError } from '../../../../../src/shared/api/api-error';
+import { WEEKLY_HOURS_DATA_FIXTURE } from '../opening-hours.test-fixtures';
+
+function createMockAdapter(
+  initial: WeeklyHoursData = WEEKLY_HOURS_DATA_FIXTURE,
+): OpeningHoursAdapter {
+  let state: WeeklyHoursData = structuredClone(initial);
+  return {
+    getWeeklyHours: vi.fn(async () => structuredClone(state)),
+    saveWeeklyHours: vi.fn(async (businessSlug, days) => {
+      state = { ...state, businessSlug, days: structuredClone(days) };
+      return structuredClone(state);
+    }),
+  };
+}
 
 afterEach(() => {
   cleanup();
@@ -15,7 +26,7 @@ afterEach(() => {
 
 describe('useWeeklyHours', () => {
   it('loads weekly hours from the adapter and becomes ready', async () => {
-    const adapter = createFixtureOpeningHoursAdapter(WEEKLY_HOURS_FIXTURE);
+    const adapter = createMockAdapter();
     const { result } = renderHook(() => useWeeklyHours(adapter));
 
     await waitFor(() => {
@@ -31,7 +42,7 @@ describe('useWeeklyHours', () => {
     const getWeeklyHours = vi
       .fn<OpeningHoursAdapter['getWeeklyHours']>()
       .mockRejectedValueOnce(ApiError.network())
-      .mockResolvedValueOnce(WEEKLY_HOURS_FIXTURE);
+      .mockResolvedValueOnce(WEEKLY_HOURS_DATA_FIXTURE);
 
     const adapter: OpeningHoursAdapter = {
       getWeeklyHours,
@@ -55,13 +66,9 @@ describe('useWeeklyHours', () => {
     expect(getWeeklyHours).toHaveBeenCalledTimes(2);
   });
 
-  it('transitions to empty state when the adapter returns no days', async () => {
+  it('transitions to empty state when the owner has no business yet (adapter returns null)', async () => {
     const adapter: OpeningHoursAdapter = {
-      getWeeklyHours: vi.fn().mockResolvedValue({
-        businessSlug: 'negocio-vacio',
-        today: 1,
-        days: [],
-      }),
+      getWeeklyHours: vi.fn().mockResolvedValue(null),
       saveWeeklyHours: vi.fn(),
     };
 
@@ -71,10 +78,11 @@ describe('useWeeklyHours', () => {
       expect(result.current.status).toBe('empty');
     });
     expect(result.current.days).toEqual([]);
+    expect(result.current.today).toBeNull();
   });
 
   it('edits days with toggle, update, add and remove shift actions', async () => {
-    const adapter = createFixtureOpeningHoursAdapter(WEEKLY_HOURS_FIXTURE);
+    const adapter = createMockAdapter();
     const { result } = renderHook(() => useWeeklyHours(adapter));
 
     await waitFor(() => {
@@ -114,7 +122,7 @@ describe('useWeeklyHours', () => {
   it('blocks saving when a day has overlapping shifts', async () => {
     const saveWeeklyHours = vi.fn<OpeningHoursAdapter['saveWeeklyHours']>();
     const adapter: OpeningHoursAdapter = {
-      getWeeklyHours: vi.fn().mockResolvedValue(WEEKLY_HOURS_FIXTURE),
+      getWeeklyHours: vi.fn().mockResolvedValue(WEEKLY_HOURS_DATA_FIXTURE),
       saveWeeklyHours,
     };
 
@@ -140,13 +148,16 @@ describe('useWeeklyHours', () => {
     expect(result.current.saveError).toContain('Revisá los días');
   });
 
-  it('saves normalized days and clears isDirty on success', async () => {
-    const saveWeeklyHours = vi.fn<OpeningHoursAdapter['saveWeeklyHours']>(async (days) => ({
-      ...WEEKLY_HOURS_FIXTURE,
-      days,
-    }));
+  it('saves normalized days with businessSlug and clears isDirty on success', async () => {
+    const saveWeeklyHours = vi.fn<OpeningHoursAdapter['saveWeeklyHours']>(
+      async (businessSlug, days) => ({
+        ...WEEKLY_HOURS_DATA_FIXTURE,
+        businessSlug,
+        days,
+      }),
+    );
     const adapter: OpeningHoursAdapter = {
-      getWeeklyHours: vi.fn().mockResolvedValue(WEEKLY_HOURS_FIXTURE),
+      getWeeklyHours: vi.fn().mockResolvedValue(WEEKLY_HOURS_DATA_FIXTURE),
       saveWeeklyHours,
     };
 
@@ -171,7 +182,8 @@ describe('useWeeklyHours', () => {
 
     expect(saved).toBe(true);
     expect(saveWeeklyHours).toHaveBeenCalledTimes(1);
-    const savedMonday = saveWeeklyHours.mock.calls[0][0].find((day) => day.dayOfWeek === 1);
+    expect(saveWeeklyHours.mock.calls[0][0]).toBe(WEEKLY_HOURS_DATA_FIXTURE.businessSlug);
+    const savedMonday = saveWeeklyHours.mock.calls[0][1].find((day) => day.dayOfWeek === 1);
     expect(savedMonday?.shifts).toEqual([
       { opensAt: '08:00', closesAt: '12:00' },
       { opensAt: '17:00', closesAt: '21:00' },
@@ -180,12 +192,16 @@ describe('useWeeklyHours', () => {
     expect(result.current.saveSuccess).toBe('Horario guardado.');
   });
 
-  it('maps API errors when saving fails', async () => {
+  it.each([
+    { status: 400, code: 'VALIDATION_ERROR', expected: 'Revisá los horarios' },
+    { status: 401, code: 'UNAUTHORIZED', expected: 'sesión venció' },
+    { status: 403, code: 'FORBIDDEN', expected: 'permisos' },
+    { status: 404, code: 'BUSINESS_NOT_FOUND', expected: 'No encontramos' },
+    { status: 0, code: 'NETWORK_ERROR', expected: 'conectar con el servidor' },
+  ])('maps $code API error when saving fails', async ({ status, code, expected }) => {
     const adapter: OpeningHoursAdapter = {
-      getWeeklyHours: vi.fn().mockResolvedValue(WEEKLY_HOURS_FIXTURE),
-      saveWeeklyHours: vi
-        .fn()
-        .mockRejectedValue(new ApiError(401, 'UNAUTHORIZED', 'Session expired')),
+      getWeeklyHours: vi.fn().mockResolvedValue(WEEKLY_HOURS_DATA_FIXTURE),
+      saveWeeklyHours: vi.fn().mockRejectedValue(new ApiError(status, code, 'Error')),
     };
 
     const { result } = renderHook(() => useWeeklyHours(adapter));
@@ -204,7 +220,7 @@ describe('useWeeklyHours', () => {
     });
 
     expect(saved).toBe(false);
-    expect(result.current.saveError).toContain('sesión venció');
+    expect(result.current.saveError).toContain(expected);
     expect(result.current.isDirty).toBe(true);
   });
 });

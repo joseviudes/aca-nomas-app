@@ -1,19 +1,26 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WEEKLY_HOURS_FIXTURE } from '../../../../../src/modules/opening-hours/api/opening-hours.fixtures';
 import { WeeklyHoursEditor } from '../../../../../src/modules/opening-hours/components/WeeklyHoursEditor';
 import { OpeningHoursPage } from '../../../../../src/modules/opening-hours/pages/OpeningHoursPage';
+import {
+  BUSINESS_DETAIL_RESPONSE_FIXTURE,
+  OWNER_BUSINESSES_RESPONSE_FIXTURE,
+  WEEKLY_HOURS_DATA_FIXTURE,
+} from '../opening-hours.test-fixtures';
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe('WeeklyHoursEditor', () => {
   it('renders all 7 days, highlights today, and displays closed days', () => {
     render(
       <WeeklyHoursEditor
-        days={WEEKLY_HOURS_FIXTURE.days}
+        days={WEEKLY_HOURS_DATA_FIXTURE.days}
         today={2}
         dayErrors={{}}
         onToggleDay={vi.fn()}
@@ -45,7 +52,7 @@ describe('WeeklyHoursEditor', () => {
 
     render(
       <WeeklyHoursEditor
-        days={WEEKLY_HOURS_FIXTURE.days}
+        days={WEEKLY_HOURS_DATA_FIXTURE.days}
         today={2}
         dayErrors={{ 1: 'Los turnos del mismo día no se pueden superponer.' }}
         onToggleDay={onToggleDay}
@@ -72,8 +79,28 @@ describe('WeeklyHoursEditor', () => {
   });
 });
 
-describe('OpeningHoursPage — Copy day to all flow (US-22)', () => {
+describe('OpeningHoursPage — Copy day to all flow (US-22) and empty business state', () => {
+  it('shows an informative empty state when the owner has no business yet', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(json({ data: [], page: 1, limit: 20, total: 0 }, 200))),
+    );
+
+    render(<OpeningHoursPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/no hay un negocio registrado/i)).toBeTruthy();
+    });
+    expect(screen.queryByRole('button', { name: 'Guardar horario' })).toBeNull();
+  });
+
   it('cancels without changing any day and confirms to replace the other 6 days keeping source intact', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(OWNER_BUSINESSES_RESPONSE_FIXTURE, 200))
+      .mockResolvedValueOnce(json(BUSINESS_DETAIL_RESPONSE_FIXTURE, 200));
+    vi.stubGlobal('fetch', fetchMock);
+
     render(<OpeningHoursPage />);
 
     await waitFor(() => {

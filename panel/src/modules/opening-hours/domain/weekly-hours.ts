@@ -1,7 +1,10 @@
-import { LOCAL_TIME_PATTERN_SOURCE } from '../../../shared/api/contract/api-constants.generated';
+import {
+  LOCAL_TIME_PATTERN_SOURCE,
+  MAX_SHIFTS_PER_DAY,
+} from '../../../shared/api/contract/api-constants.generated';
 import type { DayOfWeek, DaySchedule, Shift } from '../schemas/opening-hours.schema';
 
-export const MAX_SHIFTS_PER_DAY = 2;
+export { MAX_SHIFTS_PER_DAY };
 
 export const DAY_LABELS: Record<DayOfWeek, string> = {
   1: 'Lunes',

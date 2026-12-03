@@ -1,46 +1,72 @@
+import { http } from '../../../shared/api/http-client';
 import { normalizeWeeklyDays } from '../domain/weekly-hours';
 import {
-  weeklyHoursDataSchema,
-  weeklyScheduleSchema,
+  businessDetailScheduleSchema,
+  ownerBusinessListResponseSchema,
+  updateOpeningHoursBodySchema,
+  weeklyScheduleResponseSchema,
   type DaySchedule,
   type WeeklyHoursData,
 } from '../schemas/opening-hours.schema';
-import { WEEKLY_HOURS_FIXTURE } from './opening-hours.fixtures';
 
 export interface OpeningHoursAdapter {
-  getWeeklyHours(): Promise<WeeklyHoursData>;
-  saveWeeklyHours(days: DaySchedule[]): Promise<WeeklyHoursData>;
+  getWeeklyHours(): Promise<WeeklyHoursData | null>;
+  saveWeeklyHours(businessSlug: string, days: DaySchedule[]): Promise<WeeklyHoursData>;
 }
 
-function cloneWeeklyHoursData(data: WeeklyHoursData): WeeklyHoursData {
+export async function getOwnerBusinessSlug(): Promise<string | null> {
+  const response = await http.get('/me/businesses', {
+    schema: ownerBusinessListResponseSchema,
+  });
+  return response.data[0]?.slug ?? null;
+}
+
+export async function getBusinessWeeklyHours(businessSlug: string): Promise<WeeklyHoursData> {
+  const detail = await http.get(`/businesses/${encodeURIComponent(businessSlug)}`, {
+    schema: businessDetailScheduleSchema,
+  });
+
   return {
-    businessSlug: data.businessSlug,
-    today: data.today,
-    days: normalizeWeeklyDays(data.days),
+    businessSlug: detail.slug,
+    timezone: detail.schedule.timezone,
+    today: detail.schedule.today,
+    days: normalizeWeeklyDays(detail.schedule.days),
   };
 }
 
-// Adaptador en memoria para Fase A (D-40). En Fase B se reemplaza por httpOpeningHoursAdapter.
-export function createFixtureOpeningHoursAdapter(
-  initialData: WeeklyHoursData = WEEKLY_HOURS_FIXTURE,
-): OpeningHoursAdapter {
-  let state = cloneWeeklyHoursData(weeklyHoursDataSchema.parse(initialData));
+export async function getWeeklyHours(): Promise<WeeklyHoursData | null> {
+  const slug = await getOwnerBusinessSlug();
+  if (slug === null) {
+    return null;
+  }
+  return getBusinessWeeklyHours(slug);
+}
+
+export async function saveWeeklyHours(
+  businessSlug: string,
+  days: DaySchedule[],
+): Promise<WeeklyHoursData> {
+  const payload = updateOpeningHoursBodySchema.parse({
+    days: normalizeWeeklyDays(days),
+  });
+
+  const schedule = await http.put(
+    `/businesses/${encodeURIComponent(businessSlug)}/opening-hours`,
+    payload,
+    { schema: weeklyScheduleResponseSchema },
+  );
 
   return {
-    async getWeeklyHours() {
-      return cloneWeeklyHoursData(weeklyHoursDataSchema.parse(state));
-    },
-    async saveWeeklyHours(days) {
-      const parsed = weeklyScheduleSchema.parse({ days });
-      state = cloneWeeklyHoursData(
-        weeklyHoursDataSchema.parse({
-          ...state,
-          days: parsed.days,
-        }),
-      );
-      return cloneWeeklyHoursData(state);
-    },
+    businessSlug,
+    timezone: schedule.timezone,
+    today: schedule.today,
+    days: normalizeWeeklyDays(schedule.days),
   };
 }
 
-export const defaultOpeningHoursAdapter: OpeningHoursAdapter = createFixtureOpeningHoursAdapter();
+export const httpOpeningHoursAdapter: OpeningHoursAdapter = {
+  getWeeklyHours,
+  saveWeeklyHours,
+};
+
+export const defaultOpeningHoursAdapter: OpeningHoursAdapter = httpOpeningHoursAdapter;

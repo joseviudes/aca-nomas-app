@@ -78,7 +78,10 @@ export function OpeningHoursPage() {
 
       {status === 'empty' && (
         <Card tone="sand" className="flex flex-col items-start gap-4">
-          <p className="text-base text-ink">Todavía no tenés un horario semanal cargado.</p>
+          <p className="text-base text-ink">
+            Todavía no hay un negocio registrado en esta cuenta. Creá primero la ficha del negocio
+            para configurar el horario semanal.
+          </p>
           <Button variant="brand" onClick={retry}>
             Reintentar
           </Button>

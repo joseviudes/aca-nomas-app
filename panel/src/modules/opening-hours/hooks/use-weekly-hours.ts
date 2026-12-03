@@ -20,6 +20,7 @@ function getErrorCode(error: unknown): string | null {
 
 export function useWeeklyHours(adapter: OpeningHoursAdapter = defaultOpeningHoursAdapter) {
   const [status, setStatus] = useState<WeeklyHoursStatus>('loading');
+  const [businessSlug, setBusinessSlug] = useState<string | null>(null);
   const [days, setDays] = useState<DaySchedule[]>([]);
   const [today, setToday] = useState<DayOfWeek | null>(null);
   const [dayErrors, setDayErrors] = useState<Partial<Record<DayOfWeek, string>>>({});
@@ -51,16 +52,19 @@ export function useWeeklyHours(adapter: OpeningHoursAdapter = defaultOpeningHour
           return;
         }
 
-        setToday(data.today);
         setDayErrors({});
         setIsDirty(false);
 
-        if (data.days.length === 0) {
+        if (data === null || data.days.length === 0) {
+          setBusinessSlug(null);
+          setToday(null);
           setDays([]);
           setStatus('empty');
           return;
         }
 
+        setBusinessSlug(data.businessSlug);
+        setToday(data.today);
         setDays(normalizeWeeklyDays(data.days));
         setStatus('ready');
       })
@@ -188,6 +192,10 @@ export function useWeeklyHours(adapter: OpeningHoursAdapter = defaultOpeningHour
   );
 
   const save = useCallback(async () => {
+    if (businessSlug === null) {
+      return false;
+    }
+
     const errors = validateWeeklyDays(days);
     if (Object.keys(errors).length > 0) {
       setDayErrors(errors);
@@ -202,11 +210,12 @@ export function useWeeklyHours(adapter: OpeningHoursAdapter = defaultOpeningHour
 
     try {
       const normalized = normalizeWeeklyDays(days);
-      const saved = await adapter.saveWeeklyHours(normalized);
+      const saved = await adapter.saveWeeklyHours(businessSlug, normalized);
       if (!isMountedRef.current) {
         return false;
       }
 
+      setBusinessSlug(saved.businessSlug);
       setDays(normalizeWeeklyDays(saved.days));
       setToday(saved.today);
       setDayErrors({});
@@ -224,7 +233,7 @@ export function useWeeklyHours(adapter: OpeningHoursAdapter = defaultOpeningHour
         setIsSaving(false);
       }
     }
-  }, [adapter, days]);
+  }, [adapter, businessSlug, days]);
 
   const retry = useCallback(() => {
     setStatus('loading');
