@@ -1,7 +1,10 @@
 import { assertValidTimezone } from '../domain/invalid-timezone.error.js';
 import { isOpenNow } from '../domain/is-open-now.js';
+import { localDate } from '../domain/local-date.js';
 import type { BusinessStatus, OpeningHours } from '../domain/opening-hours.types.js';
+import { statusReason } from '../domain/status-reason.js';
 import { weeklySchedule, type WeeklySchedule } from '../domain/weekly-schedule.js';
+import type { StatusReason } from '../../../shared/contract/constants.js';
 
 // Puerta de entrada de otros módulos al cálculo de "abierto ahora": lo usan por este servicio,
 // no por el dominio. isOpenNow no lee el reloj (RN-10); acá se le pasa la hora actual.
@@ -18,5 +21,16 @@ export class OpeningHoursService {
   weeklySchedule(hours: OpeningHours, timezone: string): WeeklySchedule {
     assertValidTimezone(timezone);
     return weeklySchedule(hours.shifts, this.now(), timezone);
+  }
+
+  // Fecha de hoy en la localidad (`AAAA-MM-DD`), para guardar y comparar "hoy no abro" (US-23).
+  localDate(timezone: string): string {
+    assertValidTimezone(timezone);
+    return localDate(this.now(), timezone);
+  }
+
+  // Por qué figura así el negocio (US-25).
+  statusReason(hours: OpeningHours, status: BusinessStatus): StatusReason {
+    return statusReason(hours, status);
   }
 }

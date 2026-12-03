@@ -50,6 +50,9 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.42    | 01/12/2026 | José            | Agrega y acepta D-61: el listado se ordena (abiertos primero y por cercanía) y suma la distancia en el servicio, de US-05 y US-06. D-59 pasa a reemplazada parcialmente                                               |
 | 0.43    | 01/12/2026 | Tobias          | Agrega y acepta D-62: geolocalización del visitante en el cliente sin coordenadas en la URL. Actualiza la nota de D-44 sobre US-06 (renumerada desde D-61 al integrar D-61 de US-05·06 BE)                             |
 | 0.44    | 01/12/2026 | José            | Agrega y acepta D-63 y D-64: la sesión (JWT en cookie, `GET /api/auth/me`, `JWT_SECRET`) y el control de acceso del panel (límite de login, `requireAuth`, `requireBusinessOwner`), de US-13·14 BE. Completa D-10 |
+| 0.45    | 01/12/2026 | José            | Agrega y acepta D-65: ficha del dueño (un negocio por dueño, localidad asignada por el servidor, formato de los canales, slug), de US-15·16·17 BE. Resuelve en D-20 "un dueño con varios negocios" para el MVP |
+| 0.46    | 03/12/2026 | José            | Agrega y acepta D-66: horario semanal, "hoy no abro", pausa y estado con motivo del dueño (rutas, forma del estado y reglas de los turnos), de US-21·23·24·25 BE                                               |
+| 0.47    | 03/12/2026 | José            | Agrega y acepta D-67: enlaces de contacto de la ficha pública (`url` en cada canal y `directionsUrl` para "Cómo llegar"), de US-10 BE |
 
 ## Índice
 
@@ -119,6 +122,9 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-62 | Geolocalización del visitante en el cliente sin coordenadas en la URL                 | Aceptada                                                  |
 | D-63 | Sesión con JWT en cookie `session`, `GET /api/auth/me` y `JWT_SECRET`                 | Aceptada                                                  |
 | D-64 | Control de acceso del panel: límite de login, `requireAuth` y `requireBusinessOwner`  | Aceptada                                                  |
+| D-65 | Ficha del dueño: un negocio por dueño, localidad del servidor, canales y slug         | Aceptada                                                  |
+| D-66 | Horario semanal, "hoy no abro", pausa y estado con motivo del dueño                   | Aceptada                                                  |
+| D-67 | Enlaces de contacto de la ficha pública: `url` en cada canal y `directionsUrl`          | Aceptada                                                  |
 
 ---
 
@@ -303,7 +309,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | ------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | Localidad inicial              | Mantilla, Corrientes. El seed la usa con centro en la plaza                                        | Resuelta                              |
 | Aprobación de fichas nuevas    | Se publican de inmediato                                                                           | A confirmar                           |
-| Un dueño con varios negocios   | El modelo lo permite; la interfaz del MVP muestra uno                                              | A confirmar                           |
+| Un dueño con varios negocios   | El modelo lo permite; la interfaz del MVP muestra uno                                              | Resuelta para el MVP en D-65          |
 | Rubros                         | Lista fija chica por seed; administración en otra fase                                             | A definir                             |
 | Frontend de la web pública     | Next.js o renderizado en el servidor para vistas previas al compartir; panel como SPA con Vite     | Resuelta en D-27                      |
 | Hosting del primer despliegue  | Sin definir                                                                                        | Pendiente                             |
@@ -879,3 +885,100 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:**
   - **Pendiente:** detrás de un proxy (el hosting) todas las requests pueden llegar con la IP del proxy, y entonces el límite sería compartido por todos los usuarios. Al desplegar hay que configurar `trust proxy` en Express si corresponde.
   - Surgió en US-13·14 (`[BE] Sesión y permisos`).
+
+## D-65 Ficha del dueño: un negocio por dueño, localidad del servidor, canales y slug
+
+- **Decisión:** completa lo que D-20 y D-22 dejaron abierto para US-15, US-16 y US-17.
+  - **Un negocio por dueño.** `POST /api/businesses` responde `409 BUSINESS_ALREADY_EXISTS` si el dueño de la sesión ya tiene uno. Es una regla del servicio: el modelo sigue permitiendo varios (D-22), así que levantarla no necesita migración. `GET /api/me/businesses` devuelve la lista paginada de siempre (D-25) con 0 o 1 elemento, para que el contrato no cambie si algún día son varios.
+  - **La localidad la asigna el servidor.** El cuerpo no trae localidad: el servicio usa la más antigua de la tabla `localities`, que en el MVP es la única (Mantilla, D-20). Si la tabla está vacía, responde `500` y el detalle queda en el log, porque falta cargar el seed y no es un error del cliente.
+  - **Dirección y teléfono quedan afuera del MVP.** El ERS y las historias (RF-16 a RF-18) no los piden: el contacto es WhatsApp e Instagram (RN-06) y el lugar lo da el pin del mapa (US-18). No hay migración. Si se quieren, se suman con una decisión nueva.
+  - **Formato de los canales**, validado con Zod en el borde:
+    - **WhatsApp:** formato internacional (E.164): `+` y de 8 a 15 dígitos, el primero distinto de 0. Antes de validar se sacan los espacios, guiones y paréntesis, así `+54 9 379 412-3456` se guarda como `+5493794123456`.
+    - **Instagram:** usuario sin `@`, de 1 a 30 caracteres entre letras, números, punto y guion bajo. Si llega con `@` al principio, se saca.
+    - **Interruptor obligatorio:** cada canal que se manda lleva `value` e `isPublic` juntos. Un `isPublic` con valor por defecto permitiría que editar el número de un canal oculto lo dejara público sin que el dueño lo note (RN-06).
+    - **Alta y borrado:** al editar, un canal sin la clave queda como está y con `null` se borra. Un canal en `null` al crear no se guarda.
+  - **Los canales ocultos no salen de la API pública.** `GET /api/businesses/:slug` devuelve `channels` como una lista de `{ type, value }` con solo los visibles, sin el interruptor. Lo filtra `BusinessService.getBySlug`, el único lugar que arma esa respuesta; el repositorio devuelve todos. El dueño los ve todos, con su `isPublic`, en `GET /api/me/businesses` y en las respuestas de `POST` y `PATCH`.
+  - **El slug sale del nombre y no cambia.** Se genera con `toUniqueSlug` al crear: `panaderia-la-espiga`, y `panaderia-la-espiga-2` si ya existe (RN-05). Al editar el nombre no se toca: la dirección de la ficha pública no se rompe. Si `PATCH` trae un `slug`, se ignora.
+  - **Rubro por slug.** El cuerpo trae `categorySlug` (el de `GET /api/categories`). Un rubro que no existe responde `400 VALIDATION_ERROR` con `body.categorySlug` en `details`, como cualquier dato mal enviado.
+  - **Edición parcial.** `PATCH` manda solo lo que cambia y tiene que traer al menos un dato (si no, `400`). `paymentMethods` reemplaza la lista entera; una lista vacía quita todos los medios de pago. `description` en `null` o vacía deja el negocio sin descripción.
+  - **Tope del nombre:** 100 caracteres (`MAX_NAME_LENGTH`), el mismo que el texto de búsqueda (D-57). La descripción sigue en 80 (RF-16).
+  - **Respuesta del panel:** `POST` (`201`) y `PATCH` (`200`) devuelven la ficha completa tal como la ve el dueño (`OwnerBusiness`), así el panel no necesita pedirla de nuevo. No lleva el estado actual: el estado con su motivo es de US-25.
+  - **Puerto aparte.** Las escrituras van por `OwnerBusinessRepository` (`shared/ports/`) y `OwnerBusinessService`, separados de `BusinessRepository` y `BusinessService`, que quedan para la lectura pública.
+- **Motivo:** el MVP muestra un negocio por dueño y una localidad (D-20), así que pedirle al panel que elija localidad o negocio sumaría pantallas y un endpoint de localidades que nadie usa. Dejar la regla en el servicio y no en la base permite levantarla sin migrar. Aceptar el formato que escribe el dueño y normalizarlo en el borde evita que el panel tenga que limpiar los textos y deja un valor guardado uniforme, que es el que después usan los enlaces de WhatsApp e Instagram. Filtrar los canales ocultos en el único lugar que arma la ficha pública hace que no haya otra ruta por la que se escapen (RN-06).
+- **Descartado:**
+  - **Que el cliente mande `localityId`.** Obliga a exponer la lista de localidades y deja que se cree un negocio en una localidad que no existe en la interfaz.
+  - **Una variable de entorno con la localidad por defecto.** Suma una variable y su validación para algo que la base ya sabe.
+  - **Varios negocios por dueño desde ya.** El modelo lo permite, pero faltaría decidir en el panel cuál se edita; sin esa decisión, solo suma casos sin pantalla.
+  - **Agregar `address` o un canal `phone`.** Necesitan migración, seed y cambios de ERS para un dato que ninguna historia pide.
+  - **`isPublic` con valor por defecto `true`.** Ver "Interruptor obligatorio".
+  - **Rechazar con `400` los formatos con espacios o con `@`.** Obliga al panel a limpiar lo que escribe el dueño antes de mandarlo.
+  - **Devolver los canales ocultos en la API pública con un `isPublic` para que la web los ignore.** Un canal oculto no tiene que salir del servidor (RN-06).
+- **Nota:**
+  - **Condición de carrera conocida:** dos altas simultáneas con el mismo nombre pueden calcular el mismo slug; la restricción única de la base rechaza la segunda y sale como `500`. Con una sola localidad y altas manuales no se espera, y no se agrega un reintento hasta que aparezca. Lo mismo vale para "un negocio por dueño": la comprobación no es atómica porque la base no tiene una restricción única sobre `owner_id` (D-22).
+  - `POST /api/businesses` pide sesión pero no revisa el rol: cualquier usuario con sesión puede crear su ficha. El MVP no tiene panel de administración (D-22), así que en la práctica solo la crean dueños.
+  - Surgió en US-15·16·17 (`[BE] Ficha del dueño`).
+
+## D-66 Horario semanal, "hoy no abro", pausa y estado con motivo del dueño
+
+- **Decisión:** completa lo que D-22 y `docs/api.md` dejaron como propuesta para US-21, US-23, US-24 y US-25. Todas las rutas piden `requireAuth` y `requireBusinessOwner` (D-64): `401` sin sesión, `403` si el negocio es de otro dueño, `404` si no existe.
+  - **Rutas** (las de `docs/api.md`, que dejan de ser propuesta, más una de lectura):
+
+    | Ruta | Qué hace | Respuesta |
+    | --- | --- | --- |
+    | `PUT /api/businesses/:slug/opening-hours` | Reemplaza el horario semanal completo | `200` con el horario (`WeeklySchedule`) |
+    | `GET /api/businesses/:slug/status` | Cómo figura el negocio ahora, con su motivo | `200` con `OwnerBusinessStatus` |
+    | `PUT /api/businesses/:slug/closed-today` | Marca "hoy no abro" | `200` con `OwnerBusinessStatus` |
+    | `DELETE /api/businesses/:slug/closed-today` | Quita "hoy no abro" | `204` |
+    | `PUT /api/businesses/:slug/pause` | Pausa el negocio | `200` con `OwnerBusinessStatus` |
+    | `DELETE /api/businesses/:slug/pause` | Reactiva el negocio | `204` |
+
+  - **Horario: siempre los 7 días.** El cuerpo es `{ days: [{ dayOfWeek, shifts }] }` con los 7 días, cada uno una sola vez y en cualquier orden. Es la misma forma que `schedule` en la ficha pública (sin `timezone` ni `today`, que pone el servidor), así el panel manda lo mismo que recibió. Un día con `shifts` vacío es un día cerrado (RN-03). Para cargar el editor, el panel lee `schedule` de `GET /api/businesses/:slug`: no hay un `GET` aparte del horario.
+  - **Reglas de los turnos**, validadas con Zod en el borde:
+    - Hasta **2 turnos por día** (`MAX_SHIFTS_PER_DAY`, RF-22).
+    - Los turnos de **un mismo día no se superponen.** El fin es exclusivo: `08:00–12:00` y `12:00–16:00` valen. Si un turno cruza la medianoche (fin menor o igual al inicio, RN-02), su fin se cuenta al día siguiente al comparar: `19:00–03:00` choca con `22:00–23:00` del mismo día, pero no con `08:00–12:00`.
+    - Un fin **igual** al inicio es un turno de 24 horas (RN-02) y no deja lugar a otro turno ese día.
+    - **No se compara un día con el siguiente.** Un nocturno del lunes que llega hasta las 03:00 no choca con un turno del martes que empieza a las 01:00: la regla de US-21 habla de turnos del mismo día, y `isOpenNow` ya resuelve ese caso sin error.
+    - Las horas son locales de la localidad, en `HH:mm`. Los turnos se guardan y se devuelven ordenados por hora de inicio.
+  - **"Hoy no abro":** el servidor guarda la fecha de hoy en la **zona horaria de la localidad** (D-12), nunca la del navegador. Vale solo para esa fecha: al cambiar el día la marca deja de coincidir y el negocio vuelve solo a su horario, sin tarea programada (D-22). `PUT` y `DELETE` son idempotentes: repetirlos deja el mismo resultado, y `DELETE` responde `204` aunque no hubiera marca.
+  - **Pausa:** `PUT` pausa y `DELETE` reactiva, siempre explícito (US-24). No vence sola y conserva el horario. La pausa gana sobre "hoy no abro" (RN-01): un negocio pausado con la marca puesta figura `paused`, y reactivarlo lo deja `closed_today` hasta que cambie el día.
+  - **Estado con motivo (`OwnerBusinessStatus`):** es el estado público (`state`, `closesAt`, `nextOpeningAt`, calculado con `isOpenNow`) más tres campos:
+    - `reason`: por qué figura así. Valores de `STATUS_REASONS`: `within_hours` (abierto, dentro de un turno), `outside_hours` (cerrado, fuera de sus turnos), `no_hours` (cerrado, sin horario cargado), `closed_today` y `paused`. Es un código estable: **los textos para el dueño los escribe el panel.**
+    - `isPaused` y `closedToday`: los dos interruptores, informados aunque el otro tape el estado. Así el panel sabe si mostrar "Reactivar" o "Deshacer" sin deducirlo de `state`.
+  - **`GET /api/me/businesses` no cambia.** `OwnerBusiness` (D-65) sigue sin estado: el panel lo pide con `GET /api/businesses/:slug/status`. Las acciones `PUT` devuelven ese mismo estado para no hacer otra petición.
+  - **Guardar el horario no toca la pausa ni "hoy no abro".**
+- **Motivo:** el horario se reemplaza entero porque el editor del panel trabaja con la semana completa y el "copiar a todos" (US-22) también: un solo `PUT` evita estados a medias y no obliga a decidir qué hacer con los días que faltan. Devolver el estado de una acción lo hace testeable de una sola vez y le ahorra una petición al panel. `reason` e `isPaused`/`closedToday` salen del servidor para que el panel no repita las reglas de RN-01 (D-57). Dejar la fecha de "hoy no abro" en manos del servidor evita que un navegador con la hora mal marque otro día.
+- **Descartado:**
+  - **Aceptar solo los días que cambian.** Obliga a definir qué pasa con los demás y complica el "copiar a todos".
+  - **Un `GET /opening-hours` aparte.** La ficha pública ya devuelve el horario en la misma forma, y no hay nada del horario que el dueño vea y el visitante no.
+  - **Sumar `status` a `GET /api/me/businesses`.** Cambia un contrato que el panel ya usa y calcula el estado de la ficha en cada carga, aunque la pantalla solo lo necesite en el inicio.
+  - **Un solo `PATCH` con `isPaused` y `closedToday`.** "Hoy no abro" necesita que el servidor calcule la fecha, y una acción por botón es más clara que un formulario (`docs/api.md`).
+  - **Que `DELETE` devuelva el estado.** `docs/api.md` define `DELETE` como `204` sin cuerpo; el panel lo pide con el `GET`.
+  - **Mandar el motivo como texto en español.** Ata la API a un idioma de interfaz y obliga al panel a comparar textos (`convenciones-de-codigo`).
+  - **Rechazar el choque entre un nocturno y el turno del día siguiente.** Va más allá de US-21 y haría que el panel reciba `400` en casos que su validación no marca.
+- **Nota:**
+  - Surgió en US-21·23·24·25 (`[BE] Horarios y estado`). El contrato se publica primero (D-60); la implementación llega en otro PR.
+  - `GET /api/businesses/:slug/status` es una propuesta de esta decisión: `docs/api.md` no la tenía. Si el equipo prefiere otra ruta, se cambia antes de que el panel se conecte.
+
+## D-67 Enlaces de contacto de la ficha pública: `url` en cada canal y `directionsUrl`
+
+- **Decisión:** completa lo que D-65 dejó para US-10. `GET /api/businesses/:slug` devuelve los enlaces ya armados, para que la web no repita las reglas de cada canal (D-57).
+  - **Cada canal visible suma `url`.** `channels` pasa de `{ type, value }` a `{ type, value, url }`. `value` queda para mostrar el dato (el número o el usuario) y `url` es el enlace del botón, que la web usa tal cual:
+    - **WhatsApp:** `https://wa.me/<número sin +>?text=<mensaje>`. Se sacan todos los caracteres que no son dígitos, así que sirve también un número guardado sin `+`. El mensaje inicial es "Hola, vi tu negocio en AcáNomás y quiero hacerte una consulta." (el ERS pide un mensaje inicial): el visitante lo puede editar antes de mandarlo.
+    - **Instagram:** `https://www.instagram.com/<usuario>`. El usuario se guarda sin `@` (D-65); si llegara con uno, se saca. Se codifica para que ningún valor guardado cambie la ruta del enlace.
+  - **"Cómo llegar" es `directionsUrl`, un campo de la ficha y no un canal.** No lo carga el dueño ni tiene interruptor: sale de la ubicación del negocio (`latitude` y `longitude`, que el repositorio de la ficha ahora también lee). Es `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lng>`, el enlace universal de Google Maps: abre la app en el celular y el sitio en la computadora.
+  - **Sin ubicación, `directionsUrl` es `null`.** Hoy es el caso de todo negocio creado desde el panel, porque la ubicación llega con US-18; solo los del seed la tienen. La web no muestra el botón cuando viene `null`. El campo siempre está presente: no se omite.
+  - **Los canales ocultos siguen sin salir** (RN-06, D-65): ni el valor ni el enlace. "Cómo llegar" no depende de los canales: sale aunque el dueño los haya ocultado todos.
+  - **Dónde se arma.** Una función pura, `buildContactLinks`, en `modules/businesses/domain/contact-links.ts`. Recibe los canales guardados y las coordenadas, deja solo los visibles y arma los enlaces. `BusinessService.getBySlug` la llama: sigue siendo el único lugar que arma la ficha pública, y el filtro de visibilidad pasó de ahí a la función.
+  - **`GET /api/me/businesses`, `POST` y `PATCH` no cambian.** El dueño ve sus canales con `value` e `isPublic`, sin enlaces: no los necesita para editar.
+- **Motivo:** los enlaces tienen reglas que no son de la pantalla (quitar el `+`, codificar el usuario, qué hacer sin coordenadas) y las necesitan la web y, después, la vista previa del panel (US-20). Armarlas una vez en el backend, con pruebas, evita que cada pantalla las copie (D-57). Poner `url` dentro de cada canal deja un solo lugar donde se decide qué es visible y suma un campo sin romper a quien ya lea `type` y `value`. "Cómo llegar" va aparte porque no es un canal: no tiene valor para mostrar ni interruptor.
+- **Descartado:**
+  - **Un objeto aparte (`links: { whatsapp, instagram, directions }`).** Repite lo que ya dice `channels` y obliga a mantener dos listas de lo visible.
+  - **Que la web arme los enlaces con `value`.** Es lo que D-57 evita: cada pantalla repetiría las reglas, y un cambio obligaría a tocar la web y el panel.
+  - **Poner "Cómo llegar" como un tercer tipo de canal.** No es un dato del dueño, y obligaría a inventar un `value` y un `isPublic` que no significan nada.
+  - **Omitir `directionsUrl` si no hay ubicación.** El contrato generado lo marcaría como opcional y la web tendría que distinguir "no vino" de "no hay".
+  - **Un enlace `geo:` o el de OpenStreetMap.** `geo:` no abre nada en la computadora, y OpenStreetMap abre su sitio en lugar de la app de mapas que el visitante ya tiene en el celular.
+  - **WhatsApp sin mensaje inicial.** El ERS lo pide, y es lo único que cuesta cambiar si el equipo prefiere otro texto.
+- **Nota:**
+  - **A confirmar con el equipo:** el texto del mensaje de WhatsApp (`WHATSAPP_GREETING`) y que el mapa sea Google Maps. Los dos viven en `contact-links.ts`, así que cambiarlos no cambia el contrato.
+  - El seed guardaba los WhatsApp sin el `+` que pide D-65 (`5493794000001`). Se corrigió a `+5493794000001`; la función igual funciona con ambos formatos.
+  - Surgió en US-10 (`[BE] Contacto del negocio`). Como la ficha pública ya existía, el contrato y su lógica van en el mismo PR: separar el esquema de su lógica dejaría a la API respondiendo distinto de lo que dice Swagger.
