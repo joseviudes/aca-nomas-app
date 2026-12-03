@@ -23,6 +23,21 @@ const swaggerExample = {
       { dayOfWeek: 7, shifts: [] },
     ],
   },
+  channels: [
+    {
+      type: 'whatsapp',
+      value: '+5493794123456',
+      url: 'https://wa.me/5493794123456?text=Hola%2C%20vi%20tu%20negocio%20en%20Ac%C3%A1N%C3%B3mas%20y%20quiero%20hacerte%20una%20consulta.',
+    },
+    {
+      type: 'instagram',
+      value: 'laespiga.ctes',
+      url: 'https://www.instagram.com/laespiga.ctes',
+    },
+  ],
+  directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537',
+  paymentMethods: ['cash', 'transfer'],
+  offersDelivery: true,
 };
 
 function withSchedule(schedule: Partial<typeof swaggerExample.schedule>) {
@@ -52,6 +67,17 @@ describe('businessDetailSchema', () => {
     );
   });
 
+  it('accepts a business without channels, directionsUrl, paymentMethods, or delivery', () => {
+    const minimal = {
+      ...swaggerExample,
+      channels: [],
+      directionsUrl: null,
+      paymentMethods: [],
+      offersDelivery: false,
+    };
+    expect(businessDetailSchema.parse(minimal)).toEqual(minimal);
+  });
+
   it('accepts a photo URL', () => {
     const withPhoto = { ...swaggerExample, photoUrl: 'https://example.com/foto.jpg' };
     expect(businessDetailSchema.safeParse(withPhoto).success).toBe(true);
@@ -73,15 +99,50 @@ describe('businessDetailSchema', () => {
     );
   });
 
-  it.each(['slug', 'name', 'category', 'status', 'schedule'])(
-    'rejects a response without %s',
-    (field) => {
-      const incomplete = Object.fromEntries(
-        Object.entries(swaggerExample).filter(([key]) => key !== field),
-      );
-      expect(businessDetailSchema.safeParse(incomplete).success).toBe(false);
-    },
-  );
+  it('rejects a directionsUrl that is not a URL', () => {
+    expect(
+      businessDetailSchema.safeParse({ ...swaggerExample, directionsUrl: 'not-a-url' }).success,
+    ).toBe(false);
+  });
+
+  it('rejects an unknown channel type or invalid channel URL', () => {
+    expect(
+      businessDetailSchema.safeParse({
+        ...swaggerExample,
+        channels: [{ type: 'telegram', value: 'local', url: 'https://t.me/local' }],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      businessDetailSchema.safeParse({
+        ...swaggerExample,
+        channels: [{ type: 'whatsapp', value: '+5493794123456', url: 'not-a-url' }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects an unknown payment method', () => {
+    expect(
+      businessDetailSchema.safeParse({ ...swaggerExample, paymentMethods: ['crypto'] }).success,
+    ).toBe(false);
+  });
+
+  it.each([
+    'slug',
+    'name',
+    'category',
+    'status',
+    'schedule',
+    'channels',
+    'directionsUrl',
+    'paymentMethods',
+    'offersDelivery',
+  ])('rejects a response without %s', (field) => {
+    const incomplete = Object.fromEntries(
+      Object.entries(swaggerExample).filter(([key]) => key !== field),
+    );
+    expect(businessDetailSchema.safeParse(incomplete).success).toBe(false);
+  });
 
   it('rejects an unknown state', () => {
     const unknown = { ...swaggerExample, status: { ...swaggerExample.status, state: 'busy' } };
@@ -102,9 +163,9 @@ describe('businessDetailSchema', () => {
     expect(businessDetailSchema.safeParse(withSchedule({ today })).success).toBe(false);
   });
 
-  // Los campos que sumen US-10 y US-17 no rompen la ficha antes de que la web los use.
+  // Cambios aditivos del backend no rompen la ficha antes de que la web los consuma (D-60).
   it('drops unknown fields without failing', () => {
-    const withExtra = { ...swaggerExample, channels: [{ type: 'whatsapp' }] };
+    const withExtra = { ...swaggerExample, futureField: 'ignored' };
     expect(businessDetailSchema.parse(withExtra)).toEqual(swaggerExample);
   });
 });

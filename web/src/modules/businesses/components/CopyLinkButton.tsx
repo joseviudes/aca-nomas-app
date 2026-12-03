@@ -2,8 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/shared/ui/Button';
+import { cx } from '@/shared/ui/class-names';
 
 type CopyState = 'idle' | 'copied' | 'error';
+type CopyLinkSurface = 'light' | 'brand';
+
+type CopyLinkButtonProps = {
+  path: string;
+  surface?: CopyLinkSurface;
+};
 
 const NOTICE_MS = 3000;
 
@@ -13,11 +20,12 @@ const notices: Record<CopyState, string> = {
   error: 'No se pudo copiar. Copiá la dirección desde la barra del navegador.',
 };
 
-// Copia el enlace de la ficha (US-08). Es lo único de cliente de la ficha: el resto se arma en el
-// servidor. Se arma con el origen y la ruta, sin la query ni el #, para compartir siempre lo mismo.
-export function CopyLinkButton({ path }: { path: string }) {
+// Copia el enlace de la ficha (US-08 y US-10). Es lo único de cliente de la ficha: el resto se arma
+// en el servidor. Se arma con el origen y la ruta, sin la query ni el #, para compartir siempre lo mismo.
+export function CopyLinkButton({ path, surface = 'light' }: CopyLinkButtonProps) {
   const [state, setState] = useState<CopyState>('idle');
   const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const isBrand = surface === 'brand';
 
   useEffect(() => () => clearTimeout(timeout.current), []);
 
@@ -41,12 +49,22 @@ export function CopyLinkButton({ path }: { path: string }) {
   }
 
   return (
-    <div className="flex flex-col items-start gap-2">
-      <Button variant="secondary" onClick={copy}>
-        Copiar el enlace
-      </Button>
+    <div className={cx('flex flex-col gap-2', isBrand ? 'w-full' : 'items-start')}>
+      {isBrand ? (
+        <button
+          type="button"
+          onClick={copy}
+          className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full border-2 border-paper bg-transparent px-5 text-base font-bold text-paper"
+        >
+          Copiar el enlace
+        </button>
+      ) : (
+        <Button variant="secondary" onClick={copy}>
+          Copiar el enlace
+        </Button>
+      )}
       {/* Siempre montado: el lector de pantalla anuncia el cambio de texto. */}
-      <p role="status" className="text-sm font-bold text-brand">
+      <p role="status" className={cx('text-sm font-bold', isBrand ? 'text-accent' : 'text-brand')}>
         {notices[state]}
       </p>
     </div>

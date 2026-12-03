@@ -175,6 +175,21 @@ const businessDetailsFixture: BusinessDetail[] = [
         6: [{ opensAt: '09:00', closesAt: '13:00' }],
       }),
     },
+    channels: [
+      {
+        type: 'whatsapp',
+        value: '+5493794123456',
+        url: 'https://wa.me/5493794123456?text=Hola%2C%20vi%20tu%20negocio%20en%20Ac%C3%A1N%C3%B3mas%20y%20quiero%20hacerte%20una%20consulta.',
+      },
+      {
+        type: 'instagram',
+        value: 'laespiga.ctes',
+        url: 'https://www.instagram.com/laespiga.ctes',
+      },
+    ],
+    directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537',
+    paymentMethods: ['cash', 'transfer'],
+    offersDelivery: true,
   },
   {
     slug: 'kiosco-el-recreo',
@@ -196,6 +211,16 @@ const businessDetailsFixture: BusinessDetail[] = [
         7: KIOSCO_NIGHT,
       }),
     },
+    channels: [
+      {
+        type: 'whatsapp',
+        value: '+5493794000002',
+        url: 'https://wa.me/5493794000002?text=Hola%2C%20vi%20tu%20negocio%20en%20Ac%C3%A1N%C3%B3mas%20y%20quiero%20hacerte%20una%20consulta.',
+      },
+    ],
+    directionsUrl: null,
+    paymentMethods: ['cash', 'mercado_pago'],
+    offersDelivery: false,
   },
   {
     slug: 'peluqueria-tijeras',
@@ -215,6 +240,16 @@ const businessDetailsFixture: BusinessDetail[] = [
         6: PELUQUERIA_SPLIT,
       }),
     },
+    channels: [
+      {
+        type: 'instagram',
+        value: 'peluqueriatijeras',
+        url: 'https://www.instagram.com/peluqueriatijeras',
+      },
+    ],
+    directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-28.7512,-58.6541',
+    paymentMethods: ['cash', 'card'],
+    offersDelivery: false,
   },
   {
     slug: 'verduleria-campo-fresco',
@@ -235,6 +270,10 @@ const businessDetailsFixture: BusinessDetail[] = [
         6: VERDULERIA_MORNING,
       }),
     },
+    channels: [],
+    directionsUrl: null,
+    paymentMethods: [],
+    offersDelivery: false,
   },
 ];
 
