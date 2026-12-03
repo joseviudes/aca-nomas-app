@@ -8,6 +8,8 @@ import { http, setUnauthorizedListener } from '../../../../../src/shared/api/htt
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
+const emptyOwnerBusinessesResponse = () => json({ data: [], page: 1, limit: 20, total: 0 }, 200);
+
 const unauthorizedResponse = () =>
   json(
     {
@@ -52,6 +54,7 @@ describe('panel authentication flows', () => {
         const url = String(input);
         if (url.endsWith('/auth/me')) return Promise.resolve(unauthorizedResponse());
         if (url.endsWith('/auth/login')) return Promise.resolve(json(sessionUserFixture, 200));
+        if (url.endsWith('/me/businesses')) return Promise.resolve(emptyOwnerBusinessesResponse());
         return Promise.resolve(json({}, 404));
       }),
     );
@@ -160,6 +163,7 @@ describe('panel authentication flows', () => {
       vi.fn((input: string | URL) => {
         const url = String(input);
         if (url.endsWith('/auth/me')) return Promise.resolve(json(sessionUserFixture, 200));
+        if (url.endsWith('/me/businesses')) return Promise.resolve(emptyOwnerBusinessesResponse());
         if (url.endsWith('/auth/logout'))
           return Promise.resolve(new Response(null, { status: 204 }));
         return Promise.resolve(json({}, 404));
@@ -184,6 +188,7 @@ describe('panel authentication flows', () => {
       vi.fn((input: string | URL) => {
         const url = String(input);
         if (url.endsWith('/auth/me')) return Promise.resolve(json(sessionUserFixture, 200));
+        if (url.endsWith('/me/businesses')) return Promise.resolve(emptyOwnerBusinessesResponse());
         return Promise.resolve(unauthorizedResponse());
       }),
     );
@@ -204,7 +209,11 @@ describe('panel authentication flows', () => {
   it('redirects an already authenticated user from /ingresar to /', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve(json(sessionUserFixture, 200))),
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/me/businesses')) return Promise.resolve(emptyOwnerBusinessesResponse());
+        return Promise.resolve(json(sessionUserFixture, 200));
+      }),
     );
 
     const router = renderPanelAt('/ingresar');
@@ -212,14 +221,16 @@ describe('panel authentication flows', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/');
     });
-    expect(screen.getByRole('heading', { name: 'Tu panel' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Tu panel' })).toBeTruthy();
   });
 
   it('shows a retry option when /auth/me fails with a network error and recovers on retry', async () => {
     let attempts = 0;
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => {
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/me/businesses')) return Promise.resolve(emptyOwnerBusinessesResponse());
         attempts += 1;
         if (attempts === 1) return Promise.reject(new TypeError('fetch failed'));
         return Promise.resolve(json(sessionUserFixture, 200));

@@ -1,10 +1,10 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { LoginPage, ProtectedRoute, RegisterPage } from '../modules/auth';
+import { BusinessStatusPage } from '../modules/business-status';
 import { BusinessProfilePage } from '../modules/businesses';
 import { OpeningHoursPage } from '../modules/opening-hours';
 import { PanelLayout } from './layout/PanelLayout';
 import { SessionRoot } from './layout/SessionRoot';
-import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 // Todas las rutas del panel en un solo lugar (D-32). Cada módulo exporta sus páginas desde su
@@ -23,7 +23,7 @@ export const panelRoutes: RouteObject[] = [
           {
             Component: PanelLayout,
             children: [
-              { index: true, Component: HomePage },
+              { index: true, Component: BusinessStatusPage },
               { path: '/mi-ficha', Component: BusinessProfilePage },
               { path: '/horarios', Component: OpeningHoursPage },
             ],

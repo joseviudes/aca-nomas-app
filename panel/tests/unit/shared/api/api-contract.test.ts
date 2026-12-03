@@ -12,6 +12,16 @@ import {
   type SessionUser,
 } from '../../../../src/modules/auth/schemas/auth.schema';
 import {
+  ownerBusinessListResponseSchema as businessStatusOwnerListResponseSchema,
+  ownerBusinessStatusSchema,
+  ownerBusinessSummarySchema as businessStatusOwnerSummarySchema,
+  type BusinessState,
+  type OwnerBusinessListResponse as BusinessStatusOwnerListResponse,
+  type OwnerBusinessStatus,
+  type OwnerBusinessSummary as BusinessStatusOwnerSummary,
+  type StatusReason,
+} from '../../../../src/modules/business-status/schemas/business-status.schema';
+import {
   businessProfileFormSchema,
   categoryListResponseSchema,
   categorySchema,
@@ -171,6 +181,16 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
         shifts: [...validShifts, { opensAt: '20:00', closesAt: '22:00' }],
       }).success,
     ).toBe(false);
+  });
+
+  it('aligns business-status Zod schemas with generated contract types', () => {
+    expectTypeOf<ApiSchemas['OwnerBusinessStatus']>().toExtend<OwnerBusinessStatus>();
+    expectTypeOf<ApiSchemas['OwnerBusinessStatus']['state']>().toExtend<BusinessState>();
+    expectTypeOf<ApiSchemas['OwnerBusinessStatus']['reason']>().toExtend<StatusReason>();
+    expectTypeOf<ApiSchemas['OwnerBusiness']>().toExtend<BusinessStatusOwnerSummary>();
+    expectTypeOf<
+      ApiSchemas['OwnerBusinessListResponse']
+    >().toExtend<BusinessStatusOwnerListResponse>();
   });
 });
 
@@ -334,5 +354,26 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
 
     const scheduleExample = example.schedule as Record<string, unknown>;
     expect(scheduleExample).toMatchObject(weeklyScheduleResponseSchema.parse(scheduleExample));
+  });
+
+  it('OwnerBusinessStatus example passes ownerBusinessStatusSchema', () => {
+    const example = document.components?.schemas?.OwnerBusinessStatus?.example as Record<
+      string,
+      unknown
+    >;
+    expect(example).toMatchObject(ownerBusinessStatusSchema.parse(example));
+  });
+
+  it('OwnerBusiness example passes business-status summary and list schemas', () => {
+    const example = document.components?.schemas?.OwnerBusiness?.example as Record<string, unknown>;
+    expect(example).toMatchObject(businessStatusOwnerSummarySchema.parse(example));
+
+    const listExample = {
+      data: [example],
+      page: 1,
+      limit: 20,
+      total: 1,
+    };
+    expect(listExample).toMatchObject(businessStatusOwnerListResponseSchema.parse(listExample));
   });
 });
