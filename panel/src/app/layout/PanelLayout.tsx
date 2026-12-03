@@ -12,6 +12,7 @@ type PanelNavItem = {
 const navItems: PanelNavItem[] = [
   { to: '/', label: 'Inicio' },
   { to: '/mi-ficha', label: 'Mi ficha' },
+  { to: '/horarios', label: 'Horarios' },
 ];
 
 function navLinkClass(isActive: boolean) {

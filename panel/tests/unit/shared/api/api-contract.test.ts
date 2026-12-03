@@ -29,9 +29,23 @@ import {
   type UpdateBusinessBody,
 } from '../../../../src/modules/businesses/schemas/business-profile.schema';
 import {
+  businessDetailScheduleSchema,
+  dayScheduleSchema,
+  ownerBusinessListResponseSchema as openingHoursOwnerBusinessListResponseSchema,
+  ownerBusinessSummarySchema,
+  updateOpeningHoursBodySchema,
+  weeklyScheduleResponseSchema,
+  type BusinessDetailSchedule,
+  type OwnerBusinessListResponse as OpeningHoursOwnerBusinessListResponse,
+  type OwnerBusinessSummary,
+  type UpdateOpeningHoursBody,
+  type WeeklyScheduleResponse,
+} from '../../../../src/modules/opening-hours/schemas/opening-hours.schema';
+import {
   MAX_DESCRIPTION_LENGTH,
   MAX_NAME_LENGTH,
   MAX_PASSWORD_LENGTH,
+  MAX_SHIFTS_PER_DAY,
   MIN_PASSWORD_LENGTH,
 } from '../../../../src/shared/api/contract/api-constants.generated';
 import type { components } from '../../../../src/shared/api/contract/api-types.generated';
@@ -122,12 +136,50 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
       }).success,
     ).toBe(false);
   });
+
+  it('aligns opening-hours Zod schemas with generated contract types', () => {
+    type ContractWeeklySchedule = Omit<WeeklyScheduleResponse, 'today' | 'days'> & {
+      today: number;
+      days: Array<
+        Omit<WeeklyScheduleResponse['days'][number], 'dayOfWeek'> & { dayOfWeek: number }
+      >;
+    };
+    type ContractBusinessDetailSchedule = Omit<BusinessDetailSchedule, 'schedule'> & {
+      schedule: ContractWeeklySchedule;
+    };
+
+    expectTypeOf<UpdateOpeningHoursBody>().toExtend<ApiSchemas['UpdateOpeningHoursBody']>();
+    expectTypeOf<ApiSchemas['WeeklySchedule']>().toExtend<ContractWeeklySchedule>();
+    expectTypeOf<
+      ApiSchemas['OwnerBusinessListResponse']
+    >().toExtend<OpeningHoursOwnerBusinessListResponse>();
+    expectTypeOf<ApiSchemas['OwnerBusiness']>().toExtend<OwnerBusinessSummary>();
+    expectTypeOf<ApiSchemas['BusinessDetail']>().toExtend<ContractBusinessDetailSchedule>();
+  });
+
+  it('enforces MAX_SHIFTS_PER_DAY from the contract in dayScheduleSchema', () => {
+    const validShifts = Array.from({ length: MAX_SHIFTS_PER_DAY }, (_, index) => ({
+      opensAt: `${String(8 + index * 4).padStart(2, '0')}:00`,
+      closesAt: `${String(12 + index * 4).padStart(2, '0')}:00`,
+    }));
+
+    expect(dayScheduleSchema.safeParse({ dayOfWeek: 1, shifts: [] }).success).toBe(true);
+    expect(dayScheduleSchema.safeParse({ dayOfWeek: 1, shifts: validShifts }).success).toBe(true);
+    expect(
+      dayScheduleSchema.safeParse({
+        dayOfWeek: 1,
+        shifts: [...validShifts, { opensAt: '20:00', closesAt: '22:00' }],
+      }).success,
+    ).toBe(false);
+  });
 });
 
 interface OpenApiProperty {
   example?: unknown;
   minLength?: number;
   maxLength?: number;
+  maxItems?: number;
+  items?: OpenApiSchema;
   anyOf?: OpenApiProperty[];
 }
 
@@ -247,5 +299,40 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
       channels: { instagram: null },
     };
     expect(sampleUpdate).toMatchObject(updateBusinessBodySchema.parse(sampleUpdate));
+  });
+
+  it('UpdateOpeningHoursBody matches updateOpeningHoursBodySchema limits and example', () => {
+    const schema = document.components?.schemas?.UpdateOpeningHoursBody;
+    expect(schema?.properties?.days?.items?.properties?.shifts?.maxItems).toBe(MAX_SHIFTS_PER_DAY);
+
+    const example = schema?.example as Record<string, unknown>;
+    expect(example).toMatchObject(updateOpeningHoursBodySchema.parse(example));
+  });
+
+  it('OwnerBusiness example passes ownerBusinessSummarySchema and opening-hours list schema', () => {
+    const example = document.components?.schemas?.OwnerBusiness?.example as Record<string, unknown>;
+    expect(example).toMatchObject(ownerBusinessSummarySchema.parse(example));
+
+    const listExample = {
+      data: [example],
+      page: 1,
+      limit: 20,
+      total: 1,
+    };
+    expect(listExample).toMatchObject(
+      openingHoursOwnerBusinessListResponseSchema.parse(listExample),
+    );
+  });
+
+  it('BusinessDetail example passes businessDetailScheduleSchema and weeklyScheduleResponseSchema', () => {
+    const example = document.components?.schemas?.BusinessDetail?.example as Record<
+      string,
+      unknown
+    >;
+    const parsedDetail = businessDetailScheduleSchema.parse(example);
+    expect(example).toMatchObject(parsedDetail);
+
+    const scheduleExample = example.schedule as Record<string, unknown>;
+    expect(scheduleExample).toMatchObject(weeklyScheduleResponseSchema.parse(scheduleExample));
   });
 });
