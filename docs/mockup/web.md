@@ -20,6 +20,7 @@ Qué muestra cada pantalla de la web pública en el mockup, con el detalle del l
 | 0.12 | 30/11/2026 | Tobias | Secciones 1 y 5: qué arma US-11 para la foto del negocio y el marcador por defecto (D-58) |
 | 0.13 | 01/12/2026 | Tobias | Sección 1: qué arma US-04 para el filtro "Abierto ahora" y el estado vacío contextual |
 | 0.14 | 01/12/2026 | Tobias | Secciones 1 y 2: qué arman US-05 y US-06 para el orden, la distancia y la versión celular del aviso de ubicación (D-61 y D-62) |
+| 0.15 | 03/12/2026 | Tobias | Sección 5: qué arman US-10 y US-17 para el bloque de contacto, pagos y entregas en la ficha |
 
 ## Índice
 
@@ -290,6 +291,18 @@ Diferencias con el mockup:
 ### Qué hace US-11
 
 US-11 muestra la foto del negocio (`photoUrl`) en el bloque principal de la ficha mediante `BusinessPhoto` (D-58), con relación `aspect-4/3`, `object-cover`, `loading="eager"` y `alt="Foto de <nombre>"`. La etiqueta de estado se mantiene superpuesta arriba a la izquierda en todos los anchos. Si `photoUrl` es `null` o falla al cargar, cae al marcador por defecto (`bg-mint`, inicial en `brand` y "Sin foto"). Además, `businessDetailMetadata` incluye la foto en `openGraph.images` cuando existe (D-27).
+
+### Qué hacen US-10 y US-17
+
+US-10 incorpora el bloque de contacto (`BusinessContactCard`, tarjeta `brand`) junto al bloque principal de datos: en celular (`390 px`) se apila debajo en una sola columna y desde `lg:` pasa a dos columnas (`2fr` datos y `1fr` contacto). Reúne el título `"Hablá directo con el local"`, el botón principal `"Escribir por WhatsApp"` (`accent` sobre `brand`) y las acciones secundarias `"Ver Instagram"`, `"Cómo llegar"` y `"Copiar el enlace"` (`border-paper text-paper`). Los enlaces externos se validan por protocolo `https:` y solo se muestran los canales habilitados; `"Copiar el enlace"` permanece siempre visible y traslada aquí el botón que antes vivía en el bloque de datos.
+
+US-17 incorpora la sección `"Pagos y entregas"` (`BusinessPaymentTags`, tarjeta `mint`) debajo del horario, con píldoras para cada medio de pago cargado (`Efectivo`, `Transferencia`, `Tarjeta`, `Mercado Pago`) y la etiqueta destacada `"Hace entregas"` (`bg-brand text-paper`) cuando corresponde. Si el negocio no tiene medios de pago ni ofrece entregas, la sección no se renderiza.
+
+Diferencias con el mockup:
+
+| Mockup | Ficha | Por qué |
+|---|---|---|
+| Celular: tres botones secundarios en una grilla horizontal (Instagram, Cómo llegar y Copiar enlace) | Acciones secundarias apiladas a todo el ancho (`flex-col gap-2.5`) en todos los anchos | Garantiza etiquetas completas legibles y alto táctil mínimo de 44 px a 390 px y 320 px sin truncar texto ni desplazar de costado |
 
 ## 6. Explorar — Oficios y Eventos (fase 2)
 

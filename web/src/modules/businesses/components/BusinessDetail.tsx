@@ -1,11 +1,9 @@
 import { Card } from '@/shared/ui/Card';
 import { cx } from '@/shared/ui/class-names';
-import { businessDetailPath } from '../domain/business-display';
 import { statusText } from '../domain/business-status-text';
 import type { BusinessDetail as BusinessDetailData } from '../schemas/business-detail.schema';
 import { BusinessPhoto } from './BusinessPhoto';
 import { BusinessStatusBadge } from './BusinessStatusBadge';
-import { CopyLinkButton } from './CopyLinkButton';
 
 type BusinessDetailProps = {
   business: BusinessDetailData;
@@ -15,7 +13,7 @@ type BusinessDetailProps = {
 };
 
 // Ficha pública (US-08, US-09 y US-11). En el celular, una columna; desde sm, la foto y los datos
-// lado a lado. Contacto y pagos se suman con US-10 y US-17 (docs/mockup/web.md).
+// lado a lado. El bloque de contacto (US-10) y pagos y entregas (US-17) se componen en la página.
 export function BusinessDetail({ business, now }: BusinessDetailProps) {
   // El estado lo decide la API; la web solo dice cuándo cambia, en la hora de la localidad.
   const line = statusText(business.status, now, business.schedule.timezone);
@@ -40,10 +38,6 @@ export function BusinessDetail({ business, now }: BusinessDetailProps) {
         {business.description && (
           <p className="text-base text-muted-strong">{business.description}</p>
         )}
-        {/* El mockup lo pone en el bloque de contacto, que llega con US-10 (desvío explicado en el PR). */}
-        <div className="pt-2">
-          <CopyLinkButton path={businessDetailPath(business.slug)} />
-        </div>
       </div>
     </Card>
   );

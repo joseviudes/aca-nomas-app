@@ -11,6 +11,7 @@ type PanelNavItem = {
 // "Mi ficha" con US-15 y "Horarios" con US-21.
 const navItems: PanelNavItem[] = [
   { to: '/', label: 'Inicio' },
+  { to: '/mi-ficha', label: 'Mi ficha' },
   { to: '/horarios', label: 'Horarios' },
 ];
 

@@ -1,0 +1,51 @@
+import { MAX_PAGE_SIZE } from '../../../shared/api/contract/api-constants.generated';
+import { http } from '../../../shared/api/http-client';
+import {
+  categoryListResponseSchema,
+  ownerBusinessListResponseSchema,
+  ownerBusinessSchema,
+  type Category,
+  type CreateBusinessBody,
+  type OwnerBusiness,
+  type UpdateBusinessBody,
+} from '../schemas/business-profile.schema';
+
+export async function listCategories(): Promise<Category[]> {
+  const response = await http.get(`/categories?page=1&limit=${MAX_PAGE_SIZE}`, {
+    schema: categoryListResponseSchema,
+  });
+  return response.data;
+}
+
+export async function getMyBusiness(): Promise<OwnerBusiness | null> {
+  const response = await http.get('/me/businesses', {
+    schema: ownerBusinessListResponseSchema,
+  });
+  return response.data[0] ?? null;
+}
+
+export function createBusiness(body: CreateBusinessBody): Promise<OwnerBusiness> {
+  return http.post('/businesses', body, {
+    schema: ownerBusinessSchema,
+  });
+}
+
+export function updateBusiness(slug: string, body: UpdateBusinessBody): Promise<OwnerBusiness> {
+  return http.patch(`/businesses/${encodeURIComponent(slug)}`, body, {
+    schema: ownerBusinessSchema,
+  });
+}
+
+export interface BusinessProfileAdapter {
+  getMyBusiness: () => Promise<OwnerBusiness | null>;
+  createBusiness: (body: CreateBusinessBody) => Promise<OwnerBusiness>;
+  updateBusiness: (slug: string, body: UpdateBusinessBody) => Promise<OwnerBusiness>;
+  listCategories: () => Promise<Category[]>;
+}
+
+export const defaultBusinessProfileAdapter: BusinessProfileAdapter = {
+  getMyBusiness,
+  createBusiness,
+  updateBusiness,
+  listCategories,
+};

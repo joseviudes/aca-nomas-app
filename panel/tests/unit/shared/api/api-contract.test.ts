@@ -12,19 +12,38 @@ import {
   type SessionUser,
 } from '../../../../src/modules/auth/schemas/auth.schema';
 import {
+  businessProfileFormSchema,
+  categoryListResponseSchema,
+  categorySchema,
+  createBusinessBodySchema,
+  ownerBusinessListResponseSchema,
+  ownerBusinessSchema,
+  ownerContactChannelSchema,
+  updateBusinessBodySchema,
+  type Category,
+  type CategoryListResponse,
+  type CreateBusinessBody,
+  type OwnerBusiness,
+  type OwnerBusinessListResponse,
+  type OwnerContactChannel,
+  type UpdateBusinessBody,
+} from '../../../../src/modules/businesses/schemas/business-profile.schema';
+import {
   businessDetailScheduleSchema,
   dayScheduleSchema,
-  ownerBusinessListResponseSchema,
+  ownerBusinessListResponseSchema as openingHoursOwnerBusinessListResponseSchema,
   ownerBusinessSummarySchema,
   updateOpeningHoursBodySchema,
   weeklyScheduleResponseSchema,
   type BusinessDetailSchedule,
-  type OwnerBusinessListResponse,
+  type OwnerBusinessListResponse as OpeningHoursOwnerBusinessListResponse,
   type OwnerBusinessSummary,
   type UpdateOpeningHoursBody,
   type WeeklyScheduleResponse,
 } from '../../../../src/modules/opening-hours/schemas/opening-hours.schema';
 import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_NAME_LENGTH,
   MAX_PASSWORD_LENGTH,
   MAX_SHIFTS_PER_DAY,
   MIN_PASSWORD_LENGTH,
@@ -40,6 +59,16 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
     expectTypeOf<ApiSchemas['RegisterResponse']>().toExtend<RegisterResponse>();
     expectTypeOf<LoginFormValues>().toExtend<ApiSchemas['LoginBody']>();
     expectTypeOf<ApiSchemas['SessionUser']>().toExtend<SessionUser>();
+  });
+
+  it('covers business Category and owner business schemas from the contract', () => {
+    expectTypeOf<ApiSchemas['Category']>().toExtend<Category>();
+    expectTypeOf<ApiSchemas['CategoryListResponse']>().toExtend<CategoryListResponse>();
+    expectTypeOf<ApiSchemas['OwnerContactChannel']>().toExtend<OwnerContactChannel>();
+    expectTypeOf<ApiSchemas['OwnerBusiness']>().toExtend<OwnerBusiness>();
+    expectTypeOf<ApiSchemas['OwnerBusinessListResponse']>().toExtend<OwnerBusinessListResponse>();
+    expectTypeOf<CreateBusinessBody>().toExtend<ApiSchemas['CreateBusinessBody']>();
+    expectTypeOf<UpdateBusinessBody>().toExtend<ApiSchemas['UpdateBusinessBody']>();
   });
 
   it('respeta los límites MIN_PASSWORD_LENGTH y MAX_PASSWORD_LENGTH del contrato', () => {
@@ -74,6 +103,40 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
     ).toBe(false);
   });
 
+  it('enforces MAX_NAME_LENGTH and MAX_DESCRIPTION_LENGTH from the contract on business form', () => {
+    const base = {
+      name: 'Panadería La Espiga',
+      categorySlug: 'panaderia',
+      description: '',
+      whatsapp: '',
+      whatsappPublic: true,
+      instagram: '',
+      instagramPublic: true,
+      paymentMethods: [],
+      offersDelivery: false,
+    };
+
+    expect(
+      businessProfileFormSchema.safeParse({ ...base, name: 'a'.repeat(MAX_NAME_LENGTH) }).success,
+    ).toBe(true);
+    expect(
+      businessProfileFormSchema.safeParse({ ...base, name: 'a'.repeat(MAX_NAME_LENGTH + 1) })
+        .success,
+    ).toBe(false);
+    expect(
+      businessProfileFormSchema.safeParse({
+        ...base,
+        description: 'a'.repeat(MAX_DESCRIPTION_LENGTH),
+      }).success,
+    ).toBe(true);
+    expect(
+      businessProfileFormSchema.safeParse({
+        ...base,
+        description: 'a'.repeat(MAX_DESCRIPTION_LENGTH + 1),
+      }).success,
+    ).toBe(false);
+  });
+
   it('aligns opening-hours Zod schemas with generated contract types', () => {
     type ContractWeeklySchedule = Omit<WeeklyScheduleResponse, 'today' | 'days'> & {
       today: number;
@@ -87,7 +150,9 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
 
     expectTypeOf<UpdateOpeningHoursBody>().toExtend<ApiSchemas['UpdateOpeningHoursBody']>();
     expectTypeOf<ApiSchemas['WeeklySchedule']>().toExtend<ContractWeeklySchedule>();
-    expectTypeOf<ApiSchemas['OwnerBusinessListResponse']>().toExtend<OwnerBusinessListResponse>();
+    expectTypeOf<
+      ApiSchemas['OwnerBusinessListResponse']
+    >().toExtend<OpeningHoursOwnerBusinessListResponse>();
     expectTypeOf<ApiSchemas['OwnerBusiness']>().toExtend<OwnerBusinessSummary>();
     expectTypeOf<ApiSchemas['BusinessDetail']>().toExtend<ContractBusinessDetailSchedule>();
   });
@@ -115,6 +180,7 @@ interface OpenApiProperty {
   maxLength?: number;
   maxItems?: number;
   items?: OpenApiSchema;
+  anyOf?: OpenApiProperty[];
 }
 
 interface OpenApiSchema {
@@ -169,6 +235,72 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
     expect(example).toMatchObject(sessionUserSchema.parse(example));
   });
 
+  it('CategoryListResponse example passes categoryListResponseSchema and categorySchema', () => {
+    const example = document.components?.schemas?.CategoryListResponse?.example;
+    const parsed = categoryListResponseSchema.parse(example);
+
+    expect(example).toMatchObject(parsed);
+    expect(parsed.data.length).toBeGreaterThan(0);
+    for (const item of parsed.data) {
+      expect(item).toMatchObject(categorySchema.parse(item));
+    }
+  });
+
+  it('OwnerBusiness example passes ownerBusinessSchema and OwnerBusinessListResponse', () => {
+    const example = document.components?.schemas?.OwnerBusiness?.example;
+    const parsed = ownerBusinessSchema.parse(example);
+
+    expect(example).toMatchObject(parsed);
+    if (parsed.channels.whatsapp) {
+      expect(parsed.channels.whatsapp).toMatchObject(
+        ownerContactChannelSchema.parse(parsed.channels.whatsapp),
+      );
+    }
+
+    const listExample = {
+      data: [example],
+      page: 1,
+      limit: 20,
+      total: 1,
+    };
+    expect(listExample).toMatchObject(ownerBusinessListResponseSchema.parse(listExample));
+  });
+
+  it('CreateBusinessBody and UpdateBusinessBody match contract limits', () => {
+    const createSchema = document.components?.schemas?.CreateBusinessBody;
+    const updateSchema = document.components?.schemas?.UpdateBusinessBody;
+
+    expect(createSchema?.properties?.name?.minLength).toBe(1);
+    expect(createSchema?.properties?.name?.maxLength).toBe(MAX_NAME_LENGTH);
+    expect(
+      createSchema?.properties?.description?.anyOf?.find(
+        (variant) => variant.maxLength !== undefined,
+      )?.maxLength,
+    ).toBe(MAX_DESCRIPTION_LENGTH);
+
+    expect(updateSchema?.properties?.name?.minLength).toBe(1);
+    expect(updateSchema?.properties?.name?.maxLength).toBe(MAX_NAME_LENGTH);
+
+    const sampleCreate: CreateBusinessBody = {
+      name: 'Panadería La Espiga',
+      categorySlug: 'panaderia',
+      description: 'Pan casero, facturas y tortas por encargo.',
+      channels: {
+        whatsapp: { value: '+5493794123456', isPublic: true },
+        instagram: { value: 'laespiga', isPublic: false },
+      },
+      paymentMethods: ['cash', 'transfer'],
+      offersDelivery: true,
+    };
+    expect(sampleCreate).toMatchObject(createBusinessBodySchema.parse(sampleCreate));
+
+    const sampleUpdate: UpdateBusinessBody = {
+      description: null,
+      channels: { instagram: null },
+    };
+    expect(sampleUpdate).toMatchObject(updateBusinessBodySchema.parse(sampleUpdate));
+  });
+
   it('UpdateOpeningHoursBody matches updateOpeningHoursBodySchema limits and example', () => {
     const schema = document.components?.schemas?.UpdateOpeningHoursBody;
     expect(schema?.properties?.days?.items?.properties?.shifts?.maxItems).toBe(MAX_SHIFTS_PER_DAY);
@@ -177,7 +309,7 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
     expect(example).toMatchObject(updateOpeningHoursBodySchema.parse(example));
   });
 
-  it('OwnerBusiness example passes ownerBusinessSummarySchema and ownerBusinessListResponseSchema', () => {
+  it('OwnerBusiness example passes ownerBusinessSummarySchema and opening-hours list schema', () => {
     const example = document.components?.schemas?.OwnerBusiness?.example as Record<string, unknown>;
     expect(example).toMatchObject(ownerBusinessSummarySchema.parse(example));
 
@@ -187,7 +319,9 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
       limit: 20,
       total: 1,
     };
-    expect(listExample).toMatchObject(ownerBusinessListResponseSchema.parse(listExample));
+    expect(listExample).toMatchObject(
+      openingHoursOwnerBusinessListResponseSchema.parse(listExample),
+    );
   });
 
   it('BusinessDetail example passes businessDetailScheduleSchema and weeklyScheduleResponseSchema', () => {
