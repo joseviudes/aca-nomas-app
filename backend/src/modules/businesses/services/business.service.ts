@@ -1,4 +1,3 @@
-import type { BusinessStatus as OpeningHoursStatus } from '../../opening-hours/domain/opening-hours.types.js';
 import type { OpeningHoursService } from '../../opening-hours/services/opening-hours.service.js';
 import { ForbiddenError, NotFoundError } from '../../../shared/errors/http-errors.js';
 import { toOffset, toPage } from '../../../shared/pagination/pagination.js';
@@ -9,22 +8,13 @@ import type {
 } from '../../../shared/ports/business.repository.js';
 import { openFirstThenDistance } from '../domain/business-sorting.js';
 import { formatDistance, haversineMeters, type Coordinates } from '../domain/distance.js';
+import { toStatusResponse } from '../domain/status-response.js';
 import type {
   BusinessDetail,
   BusinessListItem,
   BusinessListQuery,
   BusinessListResponse,
-  BusinessStatus,
 } from '../schemas/business.schema.js';
-
-// isOpenNow devuelve momentos como Date; la API los manda en ISO 8601 UTC (D-11).
-function toStatusResponse(status: OpeningHoursStatus): BusinessStatus {
-  return {
-    state: status.state,
-    closesAt: status.closesAt?.toISOString() ?? null,
-    nextOpeningAt: status.nextOpeningAt?.toISOString() ?? null,
-  };
-}
 
 export class BusinessService implements BusinessOwnership {
   constructor(
