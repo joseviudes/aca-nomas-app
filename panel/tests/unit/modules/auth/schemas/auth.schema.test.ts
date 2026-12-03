@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  loginFormSchema,
   registerFormSchema,
   registerResponseSchema,
+  sessionUserSchema,
 } from '../../../../../src/modules/auth/schemas/auth.schema';
 
 describe('registerFormSchema', () => {
@@ -56,6 +58,36 @@ describe('registerFormSchema', () => {
   });
 });
 
+describe('loginFormSchema', () => {
+  it('normalizes email and accepts short non-empty passwords', () => {
+    const result = loginFormSchema.parse({
+      email: '  Duena@Ejemplo.com ',
+      password: 'abc',
+    });
+
+    expect(result).toEqual({
+      email: 'duena@ejemplo.com',
+      password: 'abc',
+    });
+  });
+
+  it('rejects empty or invalid email', () => {
+    expect(loginFormSchema.safeParse({ email: '  ', password: 'abc' }).success).toBe(false);
+    expect(loginFormSchema.safeParse({ email: 'invalido', password: 'abc' }).success).toBe(false);
+  });
+
+  it('rejects empty password or password exceeding 72 characters', () => {
+    const empty = loginFormSchema.safeParse({ email: 'duena@ejemplo.com', password: '' });
+    const tooLong = loginFormSchema.safeParse({
+      email: 'duena@ejemplo.com',
+      password: 'a'.repeat(73),
+    });
+
+    expect(empty.success).toBe(false);
+    expect(tooLong.success).toBe(false);
+  });
+});
+
 describe('registerResponseSchema', () => {
   it('acepta una respuesta con id y email válidos', () => {
     expect(
@@ -67,5 +99,51 @@ describe('registerResponseSchema', () => {
       id: 'b3f1c2d4-0000-4000-8000-000000000000',
       email: 'duena@ejemplo.com',
     });
+  });
+});
+
+describe('sessionUserSchema', () => {
+  it('accepts owner and admin roles', () => {
+    expect(
+      sessionUserSchema.parse({
+        id: 'b3f1c2d4-0000-4000-8000-000000000000',
+        email: 'duena@ejemplo.com',
+        role: 'owner',
+      }),
+    ).toEqual({
+      id: 'b3f1c2d4-0000-4000-8000-000000000000',
+      email: 'duena@ejemplo.com',
+      role: 'owner',
+    });
+
+    expect(
+      sessionUserSchema.parse({
+        id: 'b3f1c2d4-0000-4000-8000-000000000001',
+        email: 'admin@ejemplo.com',
+        role: 'admin',
+      }),
+    ).toEqual({
+      id: 'b3f1c2d4-0000-4000-8000-000000000001',
+      email: 'admin@ejemplo.com',
+      role: 'admin',
+    });
+  });
+
+  it('rejects unknown roles or invalid email', () => {
+    expect(
+      sessionUserSchema.safeParse({
+        id: '123',
+        email: 'duena@ejemplo.com',
+        role: 'guest',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      sessionUserSchema.safeParse({
+        id: '123',
+        email: 'no-es-email',
+        role: 'owner',
+      }).success,
+    ).toBe(false);
   });
 });

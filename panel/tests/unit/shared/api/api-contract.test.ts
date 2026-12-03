@@ -2,10 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+  loginFormSchema,
   registerFormSchema,
   registerResponseSchema,
+  sessionUserSchema,
+  type LoginFormValues,
   type RegisterFormValues,
   type RegisterResponse,
+  type SessionUser,
 } from '../../../../src/modules/auth/schemas/auth.schema';
 import {
   MAX_PASSWORD_LENGTH,
@@ -20,6 +24,8 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
     // Cambios aditivos del backend (campos nuevos aún no consumidos) son compatibles (D-60).
     expectTypeOf<RegisterFormValues>().toExtend<ApiSchemas['RegisterBody']>();
     expectTypeOf<ApiSchemas['RegisterResponse']>().toExtend<RegisterResponse>();
+    expectTypeOf<LoginFormValues>().toExtend<ApiSchemas['LoginBody']>();
+    expectTypeOf<ApiSchemas['SessionUser']>().toExtend<SessionUser>();
   });
 
   it('respeta los límites MIN_PASSWORD_LENGTH y MAX_PASSWORD_LENGTH del contrato', () => {
@@ -38,6 +44,19 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
     expect(
       registerFormSchema.safeParse({ email, password: 'a'.repeat(MAX_PASSWORD_LENGTH + 1) })
         .success,
+    ).toBe(false);
+  });
+
+  it('enforces login password limits from the contract (1 to MAX_PASSWORD_LENGTH)', () => {
+    const email = 'duena@ejemplo.com';
+
+    expect(loginFormSchema.safeParse({ email, password: '' }).success).toBe(false);
+    expect(loginFormSchema.safeParse({ email, password: 'a' }).success).toBe(true);
+    expect(
+      loginFormSchema.safeParse({ email, password: 'a'.repeat(MAX_PASSWORD_LENGTH) }).success,
+    ).toBe(true);
+    expect(
+      loginFormSchema.safeParse({ email, password: 'a'.repeat(MAX_PASSWORD_LENGTH + 1) }).success,
     ).toBe(false);
   });
 });
@@ -83,5 +102,19 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
   it('RegisterResponse pasa registerResponseSchema', () => {
     const example = exampleFromProperties(document.components?.schemas?.RegisterResponse);
     expect(example).toMatchObject(registerResponseSchema.parse(example));
+  });
+
+  it('LoginBody matches loginFormSchema limits and example', () => {
+    const schema = document.components?.schemas?.LoginBody;
+    expect(schema?.properties?.password?.minLength).toBe(1);
+    expect(schema?.properties?.password?.maxLength).toBe(MAX_PASSWORD_LENGTH);
+
+    const example = exampleFromProperties(schema);
+    expect(example).toMatchObject(loginFormSchema.parse(example));
+  });
+
+  it('SessionUser passes sessionUserSchema', () => {
+    const example = exampleFromProperties(document.components?.schemas?.SessionUser);
+    expect(example).toMatchObject(sessionUserSchema.parse(example));
   });
 });

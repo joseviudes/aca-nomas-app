@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
+import { useLogout } from '../../modules/auth';
 import { cx } from '../../shared/ui/class-names';
 
 type PanelNavItem = {
@@ -18,12 +19,23 @@ function navLinkClass(isActive: boolean) {
 }
 
 // Estructura del panel (docs/diseno.md, sección 9): en escritorio, menú lateral; en el celular,
-// barra de arriba con la marca y barra de pestañas abajo.
+// barra de arriba con la marca y "Cerrar sesión", y barra de pestañas abajo.
 export function PanelLayout() {
+  const { isLoggingOut, logoutError, submitLogout } = useLogout();
+  const logoutLabel = isLoggingOut ? 'Cerrando sesión…' : 'Cerrar sesión';
+
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <header className="flex items-center justify-between bg-ink px-5 py-3.5 text-paper md:hidden">
+      <header className="flex items-center justify-between bg-ink px-5 py-3 text-paper md:hidden">
         <span className="text-xl font-bold">acánomás</span>
+        <button
+          type="button"
+          onClick={() => void submitLogout()}
+          disabled={isLoggingOut}
+          className="inline-flex min-h-11 cursor-pointer items-center rounded-full px-3 text-sm font-bold text-paper underline disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {logoutLabel}
+        </button>
       </header>
 
       <aside className="hidden w-60 shrink-0 flex-col gap-7 bg-brand px-4 py-7 text-paper md:flex">
@@ -43,10 +55,29 @@ export function PanelLayout() {
             </NavLink>
           ))}
         </nav>
+
+        <div className="mt-auto border-t border-paper/20 pt-4">
+          <button
+            type="button"
+            onClick={() => void submitLogout()}
+            disabled={isLoggingOut}
+            className="flex min-h-11 w-full cursor-pointer items-center rounded-field px-3 text-left font-bold text-paper hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {logoutLabel}
+          </button>
+        </div>
       </aside>
 
       {/* pb-24: deja lugar a la barra de pestañas del celular. */}
       <main className="min-w-0 flex-1 px-5 pt-5 pb-24 md:px-10 md:py-8">
+        {logoutError && (
+          <div
+            role="alert"
+            className="mb-4 rounded-field bg-alert px-4 py-3 text-sm font-bold text-ink"
+          >
+            {logoutError}
+          </div>
+        )}
         <Outlet />
       </main>
 

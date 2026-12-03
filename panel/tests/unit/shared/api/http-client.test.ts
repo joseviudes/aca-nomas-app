@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { ApiError } from '../../../../src/shared/api/api-error';
-import { http } from '../../../../src/shared/api/http-client';
+import { http, setUnauthorizedListener } from '../../../../src/shared/api/http-client';
 
 // En desarrollo y en pruebas, VITE_API_URL vale http://localhost:3000/api (config/env.ts).
 const API_URL = 'http://localhost:3000/api';
@@ -23,6 +23,7 @@ async function expectApiError(promise: Promise<unknown>, status: number, code: s
 }
 
 afterEach(() => {
+  setUnauthorizedListener(null);
   vi.unstubAllGlobals();
 });
 
@@ -113,5 +114,46 @@ describe('http', () => {
     mockFetch(new TypeError('fetch failed'));
 
     await expectApiError(http.get('/x'), 0, 'NETWORK_ERROR');
+  });
+
+  it('notifies the unauthorized listener on 401 UNAUTHORIZED', async () => {
+    const listener = vi.fn();
+    setUnauthorizedListener(listener);
+    mockFetch(json({ error: { code: 'UNAUTHORIZED', message: 'Necesitás iniciar sesión' } }, 401));
+
+    await expectApiError(http.get('/auth/me'), 401, 'UNAUTHORIZED');
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not notify the unauthorized listener on 401 INVALID_CREDENTIALS', async () => {
+    const listener = vi.fn();
+    setUnauthorizedListener(listener);
+    mockFetch(
+      json(
+        {
+          error: {
+            code: 'INVALID_CREDENTIALS',
+            message: 'El email o la contraseña no son correctos',
+          },
+        },
+        401,
+      ),
+    );
+
+    await expectApiError(http.post('/auth/login', {}), 401, 'INVALID_CREDENTIALS');
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('does not notify the unauthorized listener on 403 or 500 responses', async () => {
+    const listener = vi.fn();
+    setUnauthorizedListener(listener);
+
+    mockFetch(json({ error: { code: 'FORBIDDEN', message: 'Sin permisos' } }, 403));
+    await expectApiError(http.get('/admin'), 403, 'FORBIDDEN');
+
+    mockFetch(json({ error: { code: 'INTERNAL_ERROR', message: 'Error interno' } }, 500));
+    await expectApiError(http.get('/x'), 500, 'INTERNAL_ERROR');
+
+    expect(listener).not.toHaveBeenCalled();
   });
 });
