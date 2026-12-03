@@ -382,6 +382,161 @@ export interface paths {
             };
         };
         put?: never;
+        /**
+         * Crea la ficha del negocio del dueño con sesión
+         * @description Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre ("Panadería La Espiga" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). La ficha se publica de inmediato: sin horarios figura cerrada hasta que el dueño los cargue.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateBusinessBody"];
+                };
+            };
+            responses: {
+                /** @description Ficha creada, como la ve el dueño */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerBusiness"];
+                    };
+                };
+                /** @description Los datos no son válidos, o el rubro no existe (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "VALIDATION_ERROR",
+                         *         "message": "Los datos enviados no son válidos",
+                         *         "details": [
+                         *           {
+                         *             "path": "body.description",
+                         *             "message": "Demasiado grande: se esperaba que string tuviera <=80 caracteres"
+                         *           }
+                         *         ]
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El dueño ya tiene un negocio (BUSINESS_ALREADY_EXISTS) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_ALREADY_EXISTS",
+                         *         "message": "Ya tenés un negocio cargado",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/businesses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista los negocios del dueño con sesión
+         * @description Panel (US-15). Con todos sus datos, incluidos los canales ocultos y su interruptor. Con la regla de un negocio por dueño (D-65) trae 0 o 1 elemento; una cuenta nueva, sin ficha, recibe data vacía y el panel le muestra el formulario de alta. Es paginada como el resto de las listas (D-25).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Una página con los negocios del dueño */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerBusinessListResponse"];
+                    };
+                };
+                /** @description page o limit no son válidos (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -398,7 +553,7 @@ export interface paths {
         };
         /**
          * Devuelve la ficha pública de un negocio
-         * @description Público, sin sesión (US-08 y US-09). La web la muestra en /negocios/[slug] (D-29). Si el negocio no existe, responde 404 y la web muestra su página 404 (RF-08). Un slug mal escrito (con mayúsculas o tildes) también da 404: ningún negocio lo tiene. status es el estado en el momento de la consulta (RN-01), con la hora de cierre si está abierto y la próxima apertura si no, en UTC. schedule es el horario semanal en hora local de la localidad: siempre 7 días de lunes a domingo, con today para marcar el día de hoy. La web no calcula nada: muestra lo que devuelve la API.
+         * @description Público, sin sesión (US-08 y US-09). La web la muestra en /negocios/[slug] (D-29). Si el negocio no existe, responde 404 y la web muestra su página 404 (RF-08). Un slug mal escrito (con mayúsculas o tildes) también da 404: ningún negocio lo tiene. status es el estado en el momento de la consulta (RN-01), con la hora de cierre si está abierto y la próxima apertura si no, en UTC. schedule es el horario semanal en hora local de la localidad: siempre 7 días de lunes a domingo, con today para marcar el día de hoy. La web no calcula nada: muestra lo que devuelve la API. channels (US-16) trae solo los canales que el dueño dejó visibles: uno oculto no figura, y sin ninguno visible viene vacía (RN-06). paymentMethods y offersDelivery (US-17) son los medios de pago y la entrega a domicilio que cargó el dueño.
          */
         get: {
             parameters: {
@@ -445,7 +600,113 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edita la ficha de un negocio del dueño
+         * @description Panel (US-15, US-16 y US-17). Con sesión del dueño de ese negocio: sin sesión, 401; sobre el negocio de otro dueño, 403 (US-14). Se manda solo lo que cambia; el cuerpo tiene que traer al menos un dato. El slug no cambia aunque se edite el nombre (RN-05). description en null o vacía borra la descripción. En channels, un canal sin la clave queda como está y con null se borra; si se manda, value e isPublic van los dos. paymentMethods reemplaza la lista entera.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateBusinessBody"];
+                };
+            };
+            responses: {
+                /** @description Ficha actualizada, como la ve el dueño */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerBusiness"];
+                    };
+                };
+                /** @description Los datos no son válidos, no hay ningún dato para editar o el rubro no existe (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "VALIDATION_ERROR",
+                         *         "message": "Los datos enviados no son válidos",
+                         *         "details": [
+                         *           {
+                         *             "path": "body.channels.whatsapp.value",
+                         *             "message": "Tiene que ser un número en formato internacional, por ejemplo +5493794123456"
+                         *           }
+                         *         ]
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El negocio es de otro dueño (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "El negocio es de otro dueño",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/categories": {
@@ -528,6 +789,80 @@ export interface components {
             email: string;
             /** @example una-clave-segura */
             password: string;
+        };
+        CreateBusinessBody: {
+            name: string;
+            /**
+             * @description Slug de un rubro de GET /api/categories
+             * @example panaderia
+             */
+            categorySlug: string;
+            /**
+             * @description Hasta 80 caracteres (RF-16). null o vacía la deja sin descripción
+             * @example Pan casero, facturas y tortas por encargo.
+             */
+            description?: string | null;
+            /** @description Canales de contacto. Un canal sin la clave queda como está; con null se borra. Un canal con isPublic en false no sale en la API pública */
+            channels?: {
+                whatsapp?: {
+                    /**
+                     * @description Formato internacional con +
+                     * @example +5493794123456
+                     */
+                    value: string;
+                    /** @description Si se muestra en la ficha pública (RN-06) */
+                    isPublic: boolean;
+                } | null;
+                instagram?: {
+                    /**
+                     * @description Usuario sin @
+                     * @example laespiga
+                     */
+                    value: string;
+                    /** @description Si se muestra en la ficha pública (RN-06) */
+                    isPublic: boolean;
+                } | null;
+            };
+            /** @default [] */
+            paymentMethods: ("cash" | "transfer" | "card" | "mercado_pago")[];
+            /** @default false */
+            offersDelivery: boolean;
+        };
+        UpdateBusinessBody: {
+            name?: string;
+            /**
+             * @description Slug de un rubro de GET /api/categories
+             * @example panaderia
+             */
+            categorySlug?: string;
+            /**
+             * @description Hasta 80 caracteres (RF-16). null o vacía la deja sin descripción
+             * @example Pan casero, facturas y tortas por encargo.
+             */
+            description?: string | null;
+            /** @description Canales de contacto. Un canal sin la clave queda como está; con null se borra. Un canal con isPublic en false no sale en la API pública */
+            channels?: {
+                whatsapp?: {
+                    /**
+                     * @description Formato internacional con +
+                     * @example +5493794123456
+                     */
+                    value: string;
+                    /** @description Si se muestra en la ficha pública (RN-06) */
+                    isPublic: boolean;
+                } | null;
+                instagram?: {
+                    /**
+                     * @description Usuario sin @
+                     * @example laespiga
+                     */
+                    value: string;
+                    /** @description Si se muestra en la ficha pública (RN-06) */
+                    isPublic: boolean;
+                } | null;
+            };
+            paymentMethods?: ("cash" | "transfer" | "card" | "mercado_pago")[];
+            offersDelivery?: boolean;
         };
         RegisterResponse: {
             /** @example b3f1c2d4-0000-4000-8000-000000000000 */
@@ -635,6 +970,62 @@ export interface components {
          *         "name": "Panadería"
          *       },
          *       "photoUrl": null,
+         *       "channels": {
+         *         "whatsapp": {
+         *           "value": "+5493794123456",
+         *           "isPublic": true
+         *         },
+         *         "instagram": {
+         *           "value": "laespiga",
+         *           "isPublic": false
+         *         }
+         *       },
+         *       "paymentMethods": [
+         *         "cash",
+         *         "transfer"
+         *       ],
+         *       "offersDelivery": true,
+         *       "isPaused": false
+         *     }
+         */
+        OwnerBusiness: {
+            /** @description Nunca cambia, aunque se edite el nombre (RN-05) */
+            slug: string;
+            name: string;
+            description: string | null;
+            category: {
+                slug: string;
+                name: string;
+            };
+            photoUrl: string | null;
+            channels: {
+                whatsapp: components["schemas"]["OwnerContactChannel"] | null;
+                instagram: components["schemas"]["OwnerContactChannel"] | null;
+            };
+            paymentMethods: ("cash" | "transfer" | "card" | "mercado_pago")[];
+            offersDelivery: boolean;
+            isPaused: boolean;
+        };
+        OwnerContactChannel: {
+            value: string;
+            isPublic: boolean;
+        };
+        OwnerBusinessListResponse: {
+            data: components["schemas"]["OwnerBusiness"][];
+            page: number;
+            limit: number;
+            total: number;
+        };
+        /**
+         * @example {
+         *       "slug": "panaderia-la-espiga",
+         *       "name": "Panadería La Espiga",
+         *       "description": "Pan casero, facturas y tortas por encargo.",
+         *       "category": {
+         *         "slug": "panaderia",
+         *         "name": "Panadería"
+         *       },
+         *       "photoUrl": null,
          *       "status": {
          *         "state": "open",
          *         "closesAt": "2026-11-17T23:00:00.000Z",
@@ -703,7 +1094,18 @@ export interface components {
          *             "shifts": []
          *           }
          *         ]
-         *       }
+         *       },
+         *       "channels": [
+         *         {
+         *           "type": "whatsapp",
+         *           "value": "+5493794123456"
+         *         }
+         *       ],
+         *       "paymentMethods": [
+         *         "cash",
+         *         "transfer"
+         *       ],
+         *       "offersDelivery": true
          *     }
          */
         BusinessDetail: {
@@ -718,6 +1120,12 @@ export interface components {
             photoUrl: string | null;
             status: components["schemas"]["BusinessStatus"];
             schedule: components["schemas"]["WeeklySchedule"];
+            /** @description Solo los canales que el dueño dejó visibles (US-16). Vacía si no hay ninguno */
+            channels: components["schemas"]["ContactChannel"][];
+            /** @description Medios de pago que acepta (US-17). Vacía si no cargó ninguno */
+            paymentMethods: ("cash" | "transfer" | "card" | "mercado_pago")[];
+            /** @description Si hace entregas a domicilio (US-17) */
+            offersDelivery: boolean;
         };
         WeeklySchedule: {
             /** @description Zona horaria IANA de la localidad (D-12) */
@@ -734,6 +1142,12 @@ export interface components {
         Shift: {
             opensAt: string;
             closesAt: string;
+        };
+        ContactChannel: {
+            /** @enum {string} */
+            type: "whatsapp" | "instagram";
+            /** @description whatsapp: número en formato internacional con + (+5493794123456) · instagram: usuario sin @ */
+            value: string;
         };
         /**
          * @example {

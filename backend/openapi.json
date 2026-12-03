@@ -364,6 +364,170 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Panel del dueño"
+        ],
+        "summary": "Crea la ficha del negocio del dueño con sesión",
+        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre (\"Panadería La Espiga\" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). La ficha se publica de inmediato: sin horarios figura cerrada hasta que el dueño los cargue.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBusinessBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ficha creada, como la ve el dueño",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerBusiness"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Los datos no son válidos, o el rubro no existe (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Los datos enviados no son válidos",
+                    "details": [
+                      {
+                        "path": "body.description",
+                        "message": "Demasiado grande: se esperaba que string tuviera <=80 caracteres"
+                      }
+                    ]
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El dueño ya tiene un negocio (BUSINESS_ALREADY_EXISTS)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_ALREADY_EXISTS",
+                    "message": "Ya tenés un negocio cargado",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/businesses": {
+      "get": {
+        "tags": [
+          "Panel del dueño"
+        ],
+        "summary": "Lista los negocios del dueño con sesión",
+        "description": "Panel (US-15). Con todos sus datos, incluidos los canales ocultos y su interruptor. Con la regla de un negocio por dueño (D-65) trae 0 o 1 elemento; una cuenta nueva, sin ficha, recibe data vacía y el panel le muestra el formulario de alta. Es paginada como el resto de las listas (D-25).",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Una página con los negocios del dueño",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerBusinessListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "page o limit no son válidos (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/businesses/{slug}": {
@@ -372,7 +536,7 @@
           "Negocios"
         ],
         "summary": "Devuelve la ficha pública de un negocio",
-        "description": "Público, sin sesión (US-08 y US-09). La web la muestra en /negocios/[slug] (D-29). Si el negocio no existe, responde 404 y la web muestra su página 404 (RF-08). Un slug mal escrito (con mayúsculas o tildes) también da 404: ningún negocio lo tiene. status es el estado en el momento de la consulta (RN-01), con la hora de cierre si está abierto y la próxima apertura si no, en UTC. schedule es el horario semanal en hora local de la localidad: siempre 7 días de lunes a domingo, con today para marcar el día de hoy. La web no calcula nada: muestra lo que devuelve la API.",
+        "description": "Público, sin sesión (US-08 y US-09). La web la muestra en /negocios/[slug] (D-29). Si el negocio no existe, responde 404 y la web muestra su página 404 (RF-08). Un slug mal escrito (con mayúsculas o tildes) también da 404: ningún negocio lo tiene. status es el estado en el momento de la consulta (RN-01), con la hora de cierre si está abierto y la próxima apertura si no, en UTC. schedule es el horario semanal en hora local de la localidad: siempre 7 días de lunes a domingo, con today para marcar el día de hoy. La web no calcula nada: muestra lo que devuelve la API. channels (US-16) trae solo los canales que el dueño dejó visibles: uno oculto no figura, y sin ninguno visible viene vacía (RN-06). paymentMethods y offersDelivery (US-17) son los medios de pago y la entrega a domicilio que cargó el dueño.",
         "parameters": [
           {
             "in": "path",
@@ -390,6 +554,122 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BusinessDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Panel del dueño"
+        ],
+        "summary": "Edita la ficha de un negocio del dueño",
+        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño de ese negocio: sin sesión, 401; sobre el negocio de otro dueño, 403 (US-14). Se manda solo lo que cambia; el cuerpo tiene que traer al menos un dato. El slug no cambia aunque se edite el nombre (RN-05). description en null o vacía borra la descripción. En channels, un canal sin la clave queda como está y con null se borra; si se manda, value e isPublic van los dos. paymentMethods reemplaza la lista entera.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBusinessBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ficha actualizada, como la ve el dueño",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerBusiness"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Los datos no son válidos, no hay ningún dato para editar o el rubro no existe (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Los datos enviados no son válidos",
+                    "details": [
+                      {
+                        "path": "body.channels.whatsapp.value",
+                        "message": "Tiene que ser un número en formato internacional, por ejemplo +5493794123456"
+                      }
+                    ]
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El negocio es de otro dueño (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "El negocio es de otro dueño",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -519,6 +799,212 @@
           "email",
           "password"
         ]
+      },
+      "CreateBusinessBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "categorySlug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Slug de un rubro de GET /api/categories",
+            "example": "panaderia"
+          },
+          "description": {
+            "description": "Hasta 80 caracteres (RF-16). null o vacía la deja sin descripción",
+            "example": "Pan casero, facturas y tortas por encargo.",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channels": {
+            "type": "object",
+            "properties": {
+              "whatsapp": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "description": "Formato internacional con +",
+                        "example": "+5493794123456",
+                        "type": "string"
+                      },
+                      "isPublic": {
+                        "type": "boolean",
+                        "description": "Si se muestra en la ficha pública (RN-06)"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "isPublic"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "instagram": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "description": "Usuario sin @",
+                        "example": "laespiga",
+                        "type": "string"
+                      },
+                      "isPublic": {
+                        "type": "boolean",
+                        "description": "Si se muestra en la ficha pública (RN-06)"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "isPublic"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "description": "Canales de contacto. Un canal sin la clave queda como está; con null se borra. Un canal con isPublic en false no sale en la API pública"
+          },
+          "paymentMethods": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cash",
+                "transfer",
+                "card",
+                "mercado_pago"
+              ]
+            }
+          },
+          "offersDelivery": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "categorySlug"
+        ]
+      },
+      "UpdateBusinessBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "categorySlug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Slug de un rubro de GET /api/categories",
+            "example": "panaderia"
+          },
+          "description": {
+            "description": "Hasta 80 caracteres (RF-16). null o vacía la deja sin descripción",
+            "example": "Pan casero, facturas y tortas por encargo.",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channels": {
+            "type": "object",
+            "properties": {
+              "whatsapp": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "description": "Formato internacional con +",
+                        "example": "+5493794123456",
+                        "type": "string"
+                      },
+                      "isPublic": {
+                        "type": "boolean",
+                        "description": "Si se muestra en la ficha pública (RN-06)"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "isPublic"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "instagram": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "description": "Usuario sin @",
+                        "example": "laespiga",
+                        "type": "string"
+                      },
+                      "isPublic": {
+                        "type": "boolean",
+                        "description": "Si se muestra en la ficha pública (RN-06)"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "isPublic"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "description": "Canales de contacto. Un canal sin la clave queda como está; con null se borra. Un canal con isPublic en false no sale en la API pública"
+          },
+          "paymentMethods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cash",
+                "transfer",
+                "card",
+                "mercado_pago"
+              ]
+            }
+          },
+          "offersDelivery": {
+            "type": "boolean"
+          }
+        }
       },
       "RegisterResponse": {
         "type": "object",
@@ -760,6 +1246,191 @@
         ],
         "additionalProperties": false
       },
+      "OwnerBusiness": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "Nunca cambia, aunque se edite el nombre (RN-05)"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channels": {
+            "type": "object",
+            "properties": {
+              "whatsapp": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/OwnerContactChannel"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "instagram": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/OwnerContactChannel"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "whatsapp",
+              "instagram"
+            ],
+            "additionalProperties": false
+          },
+          "paymentMethods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cash",
+                "transfer",
+                "card",
+                "mercado_pago"
+              ]
+            }
+          },
+          "offersDelivery": {
+            "type": "boolean"
+          },
+          "isPaused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "description",
+          "category",
+          "photoUrl",
+          "channels",
+          "paymentMethods",
+          "offersDelivery",
+          "isPaused"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "slug": "panaderia-la-espiga",
+          "name": "Panadería La Espiga",
+          "description": "Pan casero, facturas y tortas por encargo.",
+          "category": {
+            "slug": "panaderia",
+            "name": "Panadería"
+          },
+          "photoUrl": null,
+          "channels": {
+            "whatsapp": {
+              "value": "+5493794123456",
+              "isPublic": true
+            },
+            "instagram": {
+              "value": "laespiga",
+              "isPublic": false
+            }
+          },
+          "paymentMethods": [
+            "cash",
+            "transfer"
+          ],
+          "offersDelivery": true,
+          "isPaused": false
+        }
+      },
+      "OwnerContactChannel": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "isPublic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "isPublic"
+        ],
+        "additionalProperties": false
+      },
+      "OwnerBusinessListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnerBusiness"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "limit",
+          "total"
+        ],
+        "additionalProperties": false
+      },
       "BusinessDetail": {
         "type": "object",
         "properties": {
@@ -813,6 +1484,30 @@
           },
           "schedule": {
             "$ref": "#/components/schemas/WeeklySchedule"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactChannel"
+            },
+            "description": "Solo los canales que el dueño dejó visibles (US-16). Vacía si no hay ninguno"
+          },
+          "paymentMethods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cash",
+                "transfer",
+                "card",
+                "mercado_pago"
+              ]
+            },
+            "description": "Medios de pago que acepta (US-17). Vacía si no cargó ninguno"
+          },
+          "offersDelivery": {
+            "type": "boolean",
+            "description": "Si hace entregas a domicilio (US-17)"
           }
         },
         "required": [
@@ -822,7 +1517,10 @@
           "category",
           "photoUrl",
           "status",
-          "schedule"
+          "schedule",
+          "channels",
+          "paymentMethods",
+          "offersDelivery"
         ],
         "additionalProperties": false,
         "example": {
@@ -902,7 +1600,18 @@
                 "shifts": []
               }
             ]
-          }
+          },
+          "channels": [
+            {
+              "type": "whatsapp",
+              "value": "+5493794123456"
+            }
+          ],
+          "paymentMethods": [
+            "cash",
+            "transfer"
+          ],
+          "offersDelivery": true
         }
       },
       "WeeklySchedule": {
@@ -971,6 +1680,27 @@
         "required": [
           "opensAt",
           "closesAt"
+        ],
+        "additionalProperties": false
+      },
+      "ContactChannel": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "instagram"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "whatsapp: número en formato internacional con + (+5493794123456) · instagram: usuario sin @"
+          }
+        },
+        "required": [
+          "type",
+          "value"
         ],
         "additionalProperties": false
       },

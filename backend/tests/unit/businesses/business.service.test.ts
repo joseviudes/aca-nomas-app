@@ -643,6 +643,9 @@ describe('BusinessService.getBySlug', () => {
     category: { slug: 'panaderia', name: 'Panadería' },
     openingHours: MORNING_SHIFTS,
     timezone: TIMEZONE,
+    channels: [],
+    paymentMethods: [],
+    offersDelivery: false,
   };
 
   function serviceWithDetails(details: BusinessDetailEntry[]) {
@@ -665,8 +668,68 @@ describe('BusinessService.getBySlug', () => {
       photoUrl: null,
       status: { state: 'open', closesAt: '2026-11-17T16:00:00.000Z', nextOpeningAt: null },
       schedule: expect.objectContaining({ timezone: TIMEZONE, today: 2 }) as unknown,
+      channels: [],
+      paymentMethods: [],
+      offersDelivery: false,
     });
     expect(businessDetailSchema.safeParse(detail).success).toBe(true);
+  });
+
+  // US-16 y RN-06: el dueño decide qué canales se ven. Uno oculto no sale de la API pública.
+  describe('canales de contacto (US-16)', () => {
+    const whatsapp = { type: 'whatsapp', value: '+5493794123456', isPublic: true } as const;
+    const instagram = { type: 'instagram', value: 'laespiga', isPublic: true } as const;
+
+    it('devuelve los canales visibles sin el interruptor', async () => {
+      const service = serviceWithDetails([{ ...bakeryDetail, channels: [whatsapp, instagram] }]);
+
+      const detail = await service.getBySlug('panaderia-la-espiga');
+
+      expect(detail.channels).toEqual([
+        { type: 'whatsapp', value: '+5493794123456' },
+        { type: 'instagram', value: 'laespiga' },
+      ]);
+    });
+
+    it('no devuelve un canal oculto', async () => {
+      const hidden = { ...whatsapp, isPublic: false };
+      const service = serviceWithDetails([{ ...bakeryDetail, channels: [hidden, instagram] }]);
+
+      const detail = await service.getBySlug('panaderia-la-espiga');
+
+      expect(detail.channels).toEqual([{ type: 'instagram', value: 'laespiga' }]);
+      expect(JSON.stringify(detail)).not.toContain('+5493794123456');
+    });
+
+    it('devuelve una lista vacía si todos los canales están ocultos o no hay ninguno', async () => {
+      const allHidden = [
+        { ...whatsapp, isPublic: false },
+        { ...instagram, isPublic: false },
+      ];
+      const service = serviceWithDetails([
+        { ...bakeryDetail, channels: allHidden },
+        { ...bakeryDetail, slug: 'sin-canales' },
+      ]);
+
+      expect((await service.getBySlug('panaderia-la-espiga')).channels).toEqual([]);
+      expect((await service.getBySlug('sin-canales')).channels).toEqual([]);
+    });
+  });
+
+  describe('medios de pago y entregas (US-17)', () => {
+    it('devuelve los medios de pago y si hace entregas', async () => {
+      const service = serviceWithDetails([
+        { ...bakeryDetail, paymentMethods: ['cash', 'mercado_pago'], offersDelivery: true },
+      ]);
+
+      const detail = await service.getBySlug('panaderia-la-espiga');
+
+      expect(detail).toMatchObject({
+        paymentMethods: ['cash', 'mercado_pago'],
+        offersDelivery: true,
+      });
+      expect(businessDetailSchema.safeParse(detail).success).toBe(true);
+    });
   });
 
   describe('estado', () => {

@@ -1,4 +1,5 @@
 import type { OpeningHours } from '../../modules/opening-hours/domain/opening-hours.types.js';
+import type { ChannelType, PaymentMethod } from '../contract/constants.js';
 
 // Lo que el listado necesita de cada negocio guardado. Es el dato tal como está en la base: la
 // clave de la foto, no la URL (D-14), y el horario, no el estado calculado (D-22).
@@ -16,9 +17,16 @@ export interface BusinessListEntry {
   longitude: number | null;
 }
 
+// Un canal de contacto como está guardado, con su interruptor de visibilidad (RN-06). Decidir cuáles
+// salen en la ficha pública es del servicio, no del repositorio.
+export interface ContactChannelEntry {
+  type: ChannelType;
+  value: string;
+  isPublic: boolean;
+}
+
 // Lo que la ficha (US-08) necesita del negocio guardado. Como en el listado, la clave de la foto y
 // no la URL (D-14). Con el horario, no el estado calculado (D-22), igual que el listado (US-09).
-// Los canales y los pagos se suman con US-10 y US-17.
 export interface BusinessDetailEntry {
   slug: string;
   name: string;
@@ -29,6 +37,11 @@ export interface BusinessDetailEntry {
   openingHours: OpeningHours;
   // Zona horaria IANA de la localidad del negocio (D-12).
   timezone: string;
+  // US-16: todos los canales cargados, también los ocultos.
+  channels: ContactChannelEntry[];
+  // US-17
+  paymentMethods: PaymentMethod[];
+  offersDelivery: boolean;
 }
 
 // Los filtros que el repositorio resuelve en la base. El estado "abierto ahora" no está acá: no se

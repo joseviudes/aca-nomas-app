@@ -5,16 +5,20 @@ import openapiTS, { astToString, type OpenAPI3 } from 'openapi-typescript';
 import { createOpenApiDocument } from '../src/openapi.js';
 import {
   BUSINESS_STATES,
+  CHANNEL_TYPES,
   CONTROL_CHARACTERS_PATTERN,
   DEFAULT_PAGE_SIZE,
+  INSTAGRAM_PATTERN_SOURCE,
   LOCAL_TIME_PATTERN_SOURCE,
   MAX_DESCRIPTION_LENGTH,
+  MAX_NAME_LENGTH,
   MAX_PAGE_SIZE,
   MAX_PASSWORD_LENGTH,
   MAX_SEARCH_LENGTH,
   MIN_PASSWORD_LENGTH,
   PAYMENT_METHODS,
   SLUG_PATTERN_SOURCE,
+  WHATSAPP_PATTERN_SOURCE,
 } from '../src/shared/contract/constants.js';
 
 const GENERATED_HEADER =
@@ -39,11 +43,15 @@ function renderConstantsModule(): string {
     `export const MAX_PAGE_SIZE = ${JSON.stringify(MAX_PAGE_SIZE)} as const;`,
     `export const MAX_SEARCH_LENGTH = ${JSON.stringify(MAX_SEARCH_LENGTH)} as const;`,
     `export const MAX_DESCRIPTION_LENGTH = ${JSON.stringify(MAX_DESCRIPTION_LENGTH)} as const;`,
+    `export const MAX_NAME_LENGTH = ${JSON.stringify(MAX_NAME_LENGTH)} as const;`,
     `export const MIN_PASSWORD_LENGTH = ${JSON.stringify(MIN_PASSWORD_LENGTH)} as const;`,
     `export const MAX_PASSWORD_LENGTH = ${JSON.stringify(MAX_PASSWORD_LENGTH)} as const;`,
     `export const BUSINESS_STATES = ${JSON.stringify(BUSINESS_STATES)} as const;`,
     `export const PAYMENT_METHODS = ${JSON.stringify(PAYMENT_METHODS)} as const;`,
-    `export const SLUG_PATTERN_SOURCE = ${JSON.stringify(SLUG_PATTERN_SOURCE)} as const;`,
+    `export const CHANNEL_TYPES = ${JSON.stringify(CHANNEL_TYPES)} as const;`,
+    `export const WHATSAPP_PATTERN_SOURCE = ${JSON.stringify(WHATSAPP_PATTERN_SOURCE)} as const;`,
+    `export const INSTAGRAM_PATTERN_SOURCE = ${JSON.stringify(INSTAGRAM_PATTERN_SOURCE)} as const;`,
+    `export const SLUG_PATTERN_SOURCE =${JSON.stringify(SLUG_PATTERN_SOURCE)} as const;`,
     `export const LOCAL_TIME_PATTERN_SOURCE = ${JSON.stringify(LOCAL_TIME_PATTERN_SOURCE)} as const;`,
     `export const CONTROL_CHARACTERS_PATTERN = ${JSON.stringify(CONTROL_CHARACTERS_PATTERN)} as const;`,
     '',

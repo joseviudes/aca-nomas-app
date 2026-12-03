@@ -6,6 +6,7 @@ import type {
   BusinessListFilters,
   BusinessRepository,
 } from '../../../shared/ports/business.repository.js';
+import { CHANNELS_SELECT, toChannelEntries, toPaymentMethods } from './business-mappers.js';
 
 // PostgreSQL devuelve TIME y DATE como Date en UTC (1970-01-01T08:00:00Z, 2026-11-17T00:00:00Z).
 // isOpenNow trabaja con las horas y la fecha locales tal como se guardaron, sin zona.
@@ -117,7 +118,10 @@ export class PrismaBusinessRepository implements BusinessRepository {
         name: true,
         description: true,
         photoKey: true,
+        paymentMethods: true,
+        offersDelivery: true,
         category: { select: { slug: true, name: true } },
+        contactChannels: CHANNELS_SELECT,
         ...OPENING_HOURS_SELECT,
       },
     });
@@ -131,6 +135,9 @@ export class PrismaBusinessRepository implements BusinessRepository {
       category: row.category,
       timezone: row.locality.timezone,
       openingHours: toOpeningHours(row),
+      channels: toChannelEntries(row.contactChannels),
+      paymentMethods: toPaymentMethods(row.paymentMethods),
+      offersDelivery: row.offersDelivery,
     };
   }
 

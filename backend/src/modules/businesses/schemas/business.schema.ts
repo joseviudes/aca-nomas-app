@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   BUSINESS_STATES,
+  CHANNEL_TYPES,
   LOCAL_TIME_PATTERN_SOURCE,
   MAX_DESCRIPTION_LENGTH,
   MAX_SEARCH_LENGTH,
@@ -9,7 +10,7 @@ import {
 } from '../../../shared/contract/constants.js';
 import { MAX_PAGE_SIZE, paginationQuerySchema } from '../../../shared/pagination/pagination.js';
 
-export { BUSINESS_STATES, MAX_SEARCH_LENGTH, PAYMENT_METHODS };
+export { BUSINESS_STATES, CHANNEL_TYPES, MAX_SEARCH_LENGTH, PAYMENT_METHODS };
 
 export const paymentMethodsSchema = z
   .array(z.enum(PAYMENT_METHODS))
@@ -17,7 +18,7 @@ export const paymentMethodsSchema = z
     message: 'Los medios de pago no se pueden repetir',
   });
 
-export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export type { PaymentMethod } from '../../../shared/contract/constants.js';
 
 // Estado actual del negocio (RN-01). Lo calcula isOpenNow (HT-01) y no se guarda en la base (D-22).
 // Es la misma forma que devuelve isOpenNow, con los momentos en texto ISO en lugar de Date.
@@ -218,9 +219,21 @@ export const weeklyScheduleSchema = z
 
 export type WeeklySchedule = z.infer<typeof weeklyScheduleSchema>;
 
-// Ficha pública de un negocio (US-08 y US-09). Un recurso va sin envoltorio (D-25). Los canales
-// visibles (US-10 y US-16) y los medios de pago y entregas (US-17) se suman con sus historias,
-// cuando el backend los resuelva.
+// Canal de contacto que el dueño dejó visible (US-16). Los ocultos no salen de la API pública (RN-06),
+// así que acá no hay interruptor: todo canal de la lista se muestra.
+export const publicContactChannelSchema = z
+  .object({
+    type: z.enum(CHANNEL_TYPES),
+    value: z.string().meta({
+      description:
+        'whatsapp: número en formato internacional con + (+5493794123456) · instagram: usuario sin @',
+    }),
+  })
+  .meta({ id: 'ContactChannel' });
+
+export type PublicContactChannel = z.infer<typeof publicContactChannelSchema>;
+
+// Ficha pública de un negocio (US-08, US-09, US-16 y US-17). Un recurso va sin envoltorio (D-25).
 export const businessDetailSchema = z
   .object({
     slug: z.string(),
@@ -236,6 +249,13 @@ export const businessDetailSchema = z
     // Mismo cálculo que en el listado (RN-01): con closesAt si está abierto y nextOpeningAt si no.
     status: businessStatusSchema,
     schedule: weeklyScheduleSchema,
+    channels: z.array(publicContactChannelSchema).meta({
+      description: 'Solo los canales que el dueño dejó visibles (US-16). Vacía si no hay ninguno',
+    }),
+    paymentMethods: paymentMethodsSchema.meta({
+      description: 'Medios de pago que acepta (US-17). Vacía si no cargó ninguno',
+    }),
+    offersDelivery: z.boolean().meta({ description: 'Si hace entregas a domicilio (US-17)' }),
   })
   .meta({
     id: 'BusinessDetail',
@@ -261,6 +281,9 @@ export const businessDetailSchema = z
           { dayOfWeek: 7, shifts: [] },
         ],
       },
+      channels: [{ type: 'whatsapp', value: '+5493794123456' }],
+      paymentMethods: ['cash', 'transfer'],
+      offersDelivery: true,
     },
   });
 

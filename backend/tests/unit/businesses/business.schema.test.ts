@@ -296,9 +296,31 @@ describe('businessDetailSchema', () => {
         today: 1,
         days: [1, 2, 3, 4, 5, 6, 7].map((dayOfWeek) => ({ dayOfWeek, shifts: [] })),
       },
+      channels: [],
+      paymentMethods: [],
+      offersDelivery: false,
     };
 
     expect(businessDetailSchema.parse(detail)).toEqual(detail);
+  });
+
+  describe('canales, pagos y entregas', () => {
+    const example = businessDetailSchema.meta()?.example as Record<string, unknown>;
+    const parse = (overrides: Record<string, unknown>) =>
+      businessDetailSchema.safeParse({ ...example, ...overrides }).success;
+
+    it('acepta el ejemplo del contrato', () => {
+      expect(parse({})).toBe(true);
+    });
+
+    it('rechaza un canal que no es whatsapp ni instagram', () => {
+      expect(parse({ channels: [{ type: 'telefono', value: '3794123456' }] })).toBe(false);
+    });
+
+    it('rechaza un medio de pago que no existe o repetido', () => {
+      expect(parse({ paymentMethods: ['bitcoin'] })).toBe(false);
+      expect(parse({ paymentMethods: ['cash', 'cash'] })).toBe(false);
+    });
   });
 
   describe('schedule', () => {
