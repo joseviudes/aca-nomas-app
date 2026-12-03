@@ -92,7 +92,7 @@ const BUSINESSES: SeedBusiness[] = [
       ...shifts([7], ['07:00', '12:00']),
     ],
     contactChannels: [
-      { type: 'whatsapp', value: '5493794000001' },
+      { type: 'whatsapp', value: '+5493794000001' },
       { type: 'instagram', value: 'laespiga.ctes' },
     ],
   },
@@ -106,7 +106,7 @@ const BUSINESSES: SeedBusiness[] = [
     offersDelivery: true,
     // Caso: horario corrido todos los días.
     openingHours: shifts(EVERY_DAY, ['08:00', '22:00']),
-    contactChannels: [{ type: 'whatsapp', value: '5493794000002' }],
+    contactChannels: [{ type: 'whatsapp', value: '+5493794000002' }],
   },
   {
     name: 'Farmacia del Centro',
@@ -119,7 +119,7 @@ const BUSINESSES: SeedBusiness[] = [
     // Caso: el sábado abre solo a la mañana y el domingo no abre.
     openingHours: [...shifts(MON_TO_FRI, ['08:00', '20:00']), ...shifts([6], ['09:00', '13:00'])],
     contactChannels: [
-      { type: 'whatsapp', value: '5493794000003' },
+      { type: 'whatsapp', value: '+5493794000003' },
       { type: 'instagram', value: 'farmaciadelcentro' },
     ],
   },
@@ -134,7 +134,7 @@ const BUSINESSES: SeedBusiness[] = [
     // Caso: turno que cruza la medianoche (19:00 a 01:00) y el lunes cerrado.
     openingHours: shifts([2, 3, 4, 5, 6, 7], ['19:00', '01:00']),
     contactChannels: [
-      { type: 'whatsapp', value: '5493794000004' },
+      { type: 'whatsapp', value: '+5493794000004' },
       { type: 'instagram', value: 'elfogon.rotiseria' },
     ],
   },
@@ -146,7 +146,7 @@ const BUSINESSES: SeedBusiness[] = [
     paymentMethods: ['cash', 'transfer'],
     // Caso: sin descripción y cierre con minutos (23:30).
     openingHours: shifts(EVERY_DAY, ['07:00', '23:30']),
-    contactChannels: [{ type: 'whatsapp', value: '5493794000005' }],
+    contactChannels: [{ type: 'whatsapp', value: '+5493794000005' }],
   },
   {
     name: 'Ferretería El Tornillo',
@@ -161,7 +161,7 @@ const BUSINESSES: SeedBusiness[] = [
       ...shifts(MON_TO_FRI, ['08:00', '12:30'], ['16:00', '20:00']),
       ...shifts([6], ['08:00', '12:30']),
     ],
-    contactChannels: [{ type: 'whatsapp', value: '5493794000006' }],
+    contactChannels: [{ type: 'whatsapp', value: '+5493794000006' }],
   },
   {
     name: 'Verdulería Los Naranjos',
@@ -174,7 +174,7 @@ const BUSINESSES: SeedBusiness[] = [
     openingHours: shifts(MON_TO_SAT, ['07:30', '13:00'], ['17:00', '20:30']),
     // Caso: el WhatsApp está cargado pero oculto (RN-06): no sale en la API pública.
     contactChannels: [
-      { type: 'whatsapp', value: '5493794000007', isPublic: false },
+      { type: 'whatsapp', value: '+5493794000007', isPublic: false },
       { type: 'instagram', value: 'losnaranjos.verdu' },
     ],
   },
@@ -203,7 +203,7 @@ const BUSINESSES: SeedBusiness[] = [
       ...shifts([5, 6], ['08:00', '02:00']),
     ],
     contactChannels: [
-      { type: 'whatsapp', value: '5493794000009' },
+      { type: 'whatsapp', value: '+5493794000009' },
       { type: 'instagram', value: 'cafedelpuerto' },
     ],
   },

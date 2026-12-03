@@ -1,31 +1,18 @@
 import type { Prisma, PrismaClient } from '../../../generated/prisma/client.js';
-import type { DayOfWeek, OpeningHours } from '../../opening-hours/domain/opening-hours.types.js';
 import type {
   BusinessDetailEntry,
   BusinessListEntry,
   BusinessListFilters,
   BusinessRepository,
 } from '../../../shared/ports/business.repository.js';
-
-// PostgreSQL devuelve TIME y DATE como Date en UTC (1970-01-01T08:00:00Z, 2026-11-17T00:00:00Z).
-// isOpenNow trabaja con las horas y la fecha locales tal como se guardaron, sin zona.
-const toTime = (value: Date): string => value.toISOString().slice(11, 16);
-const toDate = (value: Date): string => value.toISOString().slice(0, 10);
-
-// Lo que hay que leer de la base para saber el estado y el horario de un negocio. Lo comparten el
-// listado y la ficha: así los dos calculan el estado con los mismos datos.
-const OPENING_HOURS_SELECT = {
-  isPaused: true,
-  closedTodayDate: true,
-  locality: { select: { timezone: true } },
-  openingHours: { select: { dayOfWeek: true, opensAt: true, closesAt: true } },
-} as const;
-
-interface OpeningHoursRow {
-  isPaused: boolean;
-  closedTodayDate: Date | null;
-  openingHours: { dayOfWeek: number; opensAt: Date; closesAt: Date }[];
-}
+import {
+  CHANNELS_SELECT,
+  OPENING_HOURS_SELECT,
+  toChannelEntries,
+  toOpeningHours,
+  toPaymentMethods,
+  type OpeningHoursRow,
+} from './business-mappers.js';
 
 // Lo que lee el listado de cada negocio.
 const LIST_SELECT = {
@@ -37,19 +24,6 @@ const LIST_SELECT = {
   category: { select: { slug: true, name: true } },
   ...OPENING_HOURS_SELECT,
 } as const;
-
-function toOpeningHours(row: OpeningHoursRow): OpeningHours {
-  return {
-    isPaused: row.isPaused,
-    closedTodayDate: row.closedTodayDate ? toDate(row.closedTodayDate) : null,
-    shifts: row.openingHours.map((shift) => ({
-      // La base solo acepta de 1 a 7 (opening_hours_day_of_week_check).
-      dayOfWeek: shift.dayOfWeek as DayOfWeek,
-      opensAt: toTime(shift.opensAt),
-      closesAt: toTime(shift.closesAt),
-    })),
-  };
-}
 
 interface ListRow extends OpeningHoursRow {
   slug: string;
@@ -117,7 +91,12 @@ export class PrismaBusinessRepository implements BusinessRepository {
         name: true,
         description: true,
         photoKey: true,
+        latitude: true,
+        longitude: true,
+        paymentMethods: true,
+        offersDelivery: true,
         category: { select: { slug: true, name: true } },
+        contactChannels: CHANNELS_SELECT,
         ...OPENING_HOURS_SELECT,
       },
     });
@@ -128,9 +107,14 @@ export class PrismaBusinessRepository implements BusinessRepository {
       name: row.name,
       description: row.description,
       photoKey: row.photoKey,
+      latitude: row.latitude,
+      longitude: row.longitude,
       category: row.category,
       timezone: row.locality.timezone,
       openingHours: toOpeningHours(row),
+      channels: toChannelEntries(row.contactChannels),
+      paymentMethods: toPaymentMethods(row.paymentMethods),
+      offersDelivery: row.offersDelivery,
     };
   }
 

@@ -13,6 +13,9 @@ Las reglas comunes a todos los endpoints y la lista de endpoints del MVP. El det
 | 0.5 | 10/11/2026 | José | `errorResponse` acepta un ejemplo del error (sección 5) |
 | 0.6 | 10/11/2026 | José | Los mensajes de `details` salen en español (sección 3) |
 | 0.7 | 01/12/2026 | José | El listado de negocios suma `lat`, `lng` y la distancia, y se ordena con los abiertos primero (D-61) |
+| 0.8 | 01/12/2026 | José | Implementa `GET /api/me/businesses`, `POST /api/businesses` y `PATCH /api/businesses/:slug` (D-65). La ficha pública suma canales visibles, medios de pago y entregas |
+| 0.9 | 03/12/2026 | José | Define el contrato del horario semanal, "hoy no abro", la pausa y el estado con motivo del dueño (D-66). Suma `GET /api/businesses/:slug/status` |
+| 0.10 | 03/12/2026 | José | La ficha pública suma `url` en cada canal y `directionsUrl` para "Cómo llegar" (D-67) |
 
 ## Índice
 
@@ -150,7 +153,7 @@ Los marcados como **propuesta** no tienen la ruta escrita en la historia. Quien 
 |---|---|---|
 | `GET /api/health` | Comprueba que la API responde. **Ya existe** | — |
 | `GET /api/businesses` | Listado paginado de negocios de la localidad. Filtros: `q` (texto), `category` (slug del rubro), `openNow`, `lat` y `lng` (ubicación del visitante, van juntas). Orden: abiertos primero y los más cercanos (D-61). Incluye estado y distancia | US-01 a US-07 |
-| `GET /api/businesses/:slug` | Ficha pública: datos, estado actual, hora de cierre o próxima apertura, horario semanal, canales visibles y foto | US-08 a US-11, US-16, US-17 |
+| `GET /api/businesses/:slug` | Ficha pública: datos, estado actual, hora de cierre o próxima apertura, horario semanal, canales visibles con su enlace (`url`; los ocultos no salen, RN-06), enlace de "Cómo llegar" (`directionsUrl`, `null` sin ubicación; D-67), medios de pago, entregas y foto | US-08 a US-11, US-16, US-17 |
 | `GET /api/categories` | Lista de rubros para el filtro | US-03 |
 
 ### Cuenta del dueño
@@ -164,23 +167,24 @@ Los marcados como **propuesta** no tienen la ruta escrita en la historia. Quien 
 
 ### Panel del dueño (con sesión)
 
-Todos responden `401` sin sesión y `403` si el negocio es de otro dueño.
+Todos responden `401` sin sesión. Los que llevan el `slug` de un negocio responden además `403` si es de otro dueño y `404` si no existe.
 
 | Método y ruta | Qué hace | Historias |
 |---|---|---|
-| `GET /api/me/businesses` | Los negocios del dueño con todos sus datos, incluidos los canales ocultos, y el estado actual con su motivo. **Propuesta** | US-15, US-25 |
-| `POST /api/businesses` | Crea la ficha. Genera el slug a partir del nombre | US-15 |
-| `PATCH /api/businesses/:slug` | Edita la ficha: nombre, rubro, descripción, canales y su visibilidad, medios de pago, entregas y ubicación | US-15 a US-18 |
+| `GET /api/me/businesses` | Los negocios del dueño con todos sus datos, incluidos los canales ocultos y su interruptor. Paginada; con un negocio por dueño (D-65) trae 0 o 1. Solo pide sesión. El estado actual con su motivo se pide con `GET /api/businesses/:slug/status` (D-66) | US-15, US-25 |
+| `POST /api/businesses` | Crea la ficha del dueño. Genera el slug a partir del nombre y asigna la localidad del MVP. `409 BUSINESS_ALREADY_EXISTS` si el dueño ya tiene un negocio (D-65). Solo pide sesión | US-15 a US-17 |
+| `PATCH /api/businesses/:slug` | Edita la ficha: nombre, rubro, descripción, canales y su visibilidad, medios de pago y entregas. El slug no cambia (RN-05). La ubicación llega con US-18 | US-15 a US-17 |
 | `PUT /api/businesses/:slug/photo` | Sube o reemplaza la foto (`multipart/form-data`, JPG, PNG o WebP de hasta 5 MB). **Propuesta** | US-19 |
-| `PUT /api/businesses/:slug/opening-hours` | Reemplaza el horario semanal completo. Valida hasta dos turnos por día y sin superposición | US-21, US-22 |
-| `PUT /api/businesses/:slug/closed-today` | Marca "hoy no abro" con la fecha local de hoy. **Propuesta** | US-23 |
-| `DELETE /api/businesses/:slug/closed-today` | Quita "hoy no abro". **Propuesta** | US-23 |
-| `PUT /api/businesses/:slug/pause` | Pausa el negocio. **Propuesta** | US-24 |
-| `DELETE /api/businesses/:slug/pause` | Reactiva el negocio. **Propuesta** | US-24 |
+| `PUT /api/businesses/:slug/opening-hours` | Reemplaza el horario semanal completo: siempre los 7 días. Valida hasta dos turnos por día y sin superposición (los nocturnos cuentan hasta el día siguiente). Devuelve el horario, igual que `schedule` de la ficha pública (D-66) | US-21, US-22 |
+| `GET /api/businesses/:slug/status` | Cómo figura el negocio ahora, visto por el dueño: `state`, hora de cierre o próxima apertura, `reason` (el motivo), `isPaused` y `closedToday` (D-66) | US-25 |
+| `PUT /api/businesses/:slug/closed-today` | Marca "hoy no abro" con la fecha local de hoy en la localidad. Devuelve el estado nuevo (D-66) | US-23 |
+| `DELETE /api/businesses/:slug/closed-today` | Quita "hoy no abro". `204` | US-23 |
+| `PUT /api/businesses/:slug/pause` | Pausa el negocio hasta que se reactive. Devuelve el estado nuevo (D-66) | US-24 |
+| `DELETE /api/businesses/:slug/pause` | Reactiva el negocio. `204` | US-24 |
 
 **Por qué "hoy no abro" y la pausa tienen su propia ruta:** son acciones de un botón, no campos de un formulario. `PUT` los activa y `DELETE` los desactiva, y repetir la misma petición deja el mismo resultado. "Hoy no abro" además necesita que el servidor calcule la fecha local de la localidad, y eso no lo manda el frontend.
 
-**Qué no tiene endpoint:** "Copiar un horario al resto de los días" (US-22) se resuelve en el panel y se guarda con `PUT /opening-hours`. La vista previa de la ficha (US-20) también es solo del panel.
+**Qué no tiene endpoint:** "Copiar un horario al resto de los días" (US-22) se resuelve en el panel y se guarda con `PUT /opening-hours`. Leer el horario para el editor tampoco: el panel usa `schedule` de `GET /api/businesses/:slug` (D-66). La vista previa de la ficha (US-20) también es solo del panel.
 
 ---
 
