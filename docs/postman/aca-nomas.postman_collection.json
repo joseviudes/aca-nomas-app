@@ -40,7 +40,7 @@
       "name": "Negocios (público)",
       "item": [
         {
-          "name": "[Pendiente] Ver la ficha de un negocio",
+          "name": "Ver la ficha de un negocio",
           "request": {
             "method": "GET",
             "url": {
@@ -48,7 +48,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}"]
             },
-            "description": "US-08 a US-11. 404 BUSINESS_NOT_FOUND si el slug no existe."
+            "description": "US-08 a US-11, US-16 y US-17. Último paso del escenario \"editar la ficha\": después de Panel del dueño > Editar la ficha, acá se ve el cambio. channels trae solo los canales que el dueño dejó visibles; uno oculto no figura. 404 BUSINESS_NOT_FOUND si el slug no existe."
           }
         }
       ]
@@ -102,36 +102,44 @@
     },
     {
       "name": "Panel del dueño (con sesión)",
-      "description": "Correr antes Cuenta > Iniciar sesión. Sin sesión responden 401; sobre un negocio ajeno, 403.",
+      "description": "Correr antes Cuenta > Iniciar sesión. Sin sesión responden 401; sobre un negocio ajeno, 403.\n\nEscenario \"editar la ficha\": Cuenta > Iniciar sesión (owner1@example.com, dueño de panaderia-la-espiga) → Mis negocios → Editar la ficha → Negocios (público) > Ver la ficha de un negocio.\n\nEscenario \"crear la ficha\": las cuentas del seed ya tienen un negocio, así que Crear la ficha responde 409. Para probar el alta, Cuenta > Registrarse, iniciar sesión con esa cuenta y correr Crear la ficha.",
       "item": [
         {
-          "name": "[Pendiente] Mis negocios",
+          "name": "Mis negocios",
           "request": {
             "method": "GET",
             "url": { "raw": "{{baseUrl}}/me/businesses", "host": ["{{baseUrl}}"], "path": ["me", "businesses"] },
-            "description": "US-15 y US-25. Propuesta en docs/api.md. Incluye canales ocultos y el estado con su motivo."
+            "description": "US-15. Los negocios del dueño de la sesión, con todos sus datos: los dos canales con su interruptor isPublic (también los ocultos), medios de pago y entregas. Con la regla de un negocio por dueño trae 0 o 1 elemento. El estado con su motivo llega con US-25."
           }
         },
         {
-          "name": "[Pendiente] Crear la ficha",
+          "name": "Crear la ficha",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cafetería Lo de Ana\",\n  \"categorySlug\": \"cafeteria\",\n  \"description\": \"Café de especialidad y tostadas.\",\n  \"channels\": {\n    \"whatsapp\": { \"value\": \"+54 9 379 412-3456\", \"isPublic\": true },\n    \"instagram\": { \"value\": \"@loDeAna\", \"isPublic\": false }\n  },\n  \"paymentMethods\": [\"cash\", \"mercado_pago\"],\n  \"offersDelivery\": false\n}"
+            },
             "url": { "raw": "{{baseUrl}}/businesses", "host": ["{{baseUrl}}"], "path": ["businesses"] },
-            "description": "US-15. El cuerpo se define al implementar la historia."
+            "description": "US-15 a US-17. Solo name y categorySlug son obligatorios. El slug sale del nombre (cafeteria-lo-de-ana) y no cambia después. El WhatsApp se guarda en formato internacional y el Instagram sin @. 400 VALIDATION_ERROR si un dato no es válido o el rubro no existe; 409 BUSINESS_ALREADY_EXISTS si el dueño ya tiene un negocio."
           }
         },
         {
-          "name": "[Pendiente] Editar la ficha",
+          "name": "Editar la ficha",
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Pan casero, facturas y tortas por encargo.\",\n  \"channels\": {\n    \"whatsapp\": { \"value\": \"+5493794123456\", \"isPublic\": false }\n  },\n  \"paymentMethods\": [\"cash\", \"transfer\"],\n  \"offersDelivery\": true\n}"
+            },
             "url": {
               "raw": "{{baseUrl}}/businesses/{{businessSlug}}",
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}"]
             },
-            "description": "US-15 a US-18. El cuerpo se define al implementar cada historia."
+            "description": "US-15 a US-17. Se manda solo lo que cambia. Con isPublic en false, el WhatsApp deja de salir en la ficha pública (verlo en Negocios (público) > Ver la ficha de un negocio). Un canal con null se borra; sin la clave, queda como está. El slug no cambia aunque se edite el nombre. 400 con un cuerpo vacío o inválido; 403 sobre el negocio de otro dueño (probar con businessSlug = almacen-don-pedro). La ubicación (US-18) todavía no está."
           }
         },
         {
@@ -148,20 +156,33 @@
           }
         },
         {
-          "name": "[Pendiente] Guardar el horario semanal",
+          "name": "Guardar el horario semanal",
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"days\": [\n    {\n      \"dayOfWeek\": 1,\n      \"shifts\": [\n        {\n          \"opensAt\": \"08:00\",\n          \"closesAt\": \"12:00\"\n        },\n        {\n          \"opensAt\": \"16:00\",\n          \"closesAt\": \"20:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 2,\n      \"shifts\": [\n        {\n          \"opensAt\": \"08:00\",\n          \"closesAt\": \"12:00\"\n        },\n        {\n          \"opensAt\": \"16:00\",\n          \"closesAt\": \"20:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 3,\n      \"shifts\": [\n        {\n          \"opensAt\": \"08:00\",\n          \"closesAt\": \"12:00\"\n        },\n        {\n          \"opensAt\": \"16:00\",\n          \"closesAt\": \"20:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 4,\n      \"shifts\": [\n        {\n          \"opensAt\": \"08:00\",\n          \"closesAt\": \"12:00\"\n        },\n        {\n          \"opensAt\": \"16:00\",\n          \"closesAt\": \"20:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 5,\n      \"shifts\": [\n        {\n          \"opensAt\": \"08:00\",\n          \"closesAt\": \"12:00\"\n        },\n        {\n          \"opensAt\": \"16:00\",\n          \"closesAt\": \"20:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 6,\n      \"shifts\": [\n        {\n          \"opensAt\": \"09:00\",\n          \"closesAt\": \"13:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 7,\n      \"shifts\": []\n    }\n  ]\n}" },
             "url": {
               "raw": "{{baseUrl}}/businesses/{{businessSlug}}/opening-hours",
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "opening-hours"]
             },
-            "description": "US-21 y US-22. Reemplaza el horario completo. El cuerpo se define al implementar la historia."
+            "description": "US-21 y US-22. Reemplaza el horario completo: siempre los 7 días, cada uno una sola vez. Un día con shifts vacío es un día cerrado. Hasta 2 turnos por día y sin superposición; un turno con fin menor o igual al inicio cruza la medianoche (19:00 a 03:00). Responde con el horario, igual que schedule en la ficha pública (verlo en Negocios (público) > Ver la ficha de un negocio). 400 con más de 2 turnos, turnos superpuestos, días repetidos o una hora que no es HH:mm; 403 sobre el negocio de otro dueño (probar con businessSlug = almacen-don-pedro). No cambia la pausa ni hoy no abro."
           }
         },
         {
-          "name": "[Pendiente] Marcar hoy no abro",
+          "name": "Ver cómo figura el negocio ahora",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{businessSlug}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["businesses", "{{businessSlug}}", "status"]
+            },
+            "description": "US-25. El estado que ve el visitante, más reason (within_hours, outside_hours, no_hours, closed_today o paused), isPaused y closedToday. Probarlo después de marcar hoy no abro o de pausar, y después de deshacerlo: la pausa tapa a hoy no abro, pero las dos flags se informan igual."
+          }
+        },
+        {
+          "name": "Marcar hoy no abro",
           "request": {
             "method": "PUT",
             "url": {
@@ -169,11 +190,11 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "closed-today"]
             },
-            "description": "US-23. Propuesta en docs/api.md."
+            "description": "US-23. Sin cuerpo: el servidor guarda la fecha de hoy en la zona horaria de la localidad. Responde con el estado nuevo (closed_today). Vale solo hoy: al día siguiente el negocio vuelve solo a su horario. Repetirlo deja el mismo resultado."
           }
         },
         {
-          "name": "[Pendiente] Quitar hoy no abro",
+          "name": "Quitar hoy no abro",
           "request": {
             "method": "DELETE",
             "url": {
@@ -181,11 +202,11 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "closed-today"]
             },
-            "description": "US-23. Propuesta en docs/api.md."
+            "description": "US-23, deshacer. Responde 204 sin cuerpo, haya o no marca. Pedir el estado nuevo con Ver cómo figura el negocio ahora."
           }
         },
         {
-          "name": "[Pendiente] Pausar el negocio",
+          "name": "Pausar el negocio",
           "request": {
             "method": "PUT",
             "url": {
@@ -193,11 +214,11 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "pause"]
             },
-            "description": "US-24. Propuesta en docs/api.md."
+            "description": "US-24. Sin cuerpo. Responde con el estado nuevo (paused): un negocio pausado nunca figura abierto, tenga el horario que tenga. No vence solo: dura hasta reactivarlo."
           }
         },
         {
-          "name": "[Pendiente] Reactivar el negocio",
+          "name": "Reactivar el negocio",
           "request": {
             "method": "DELETE",
             "url": {
@@ -205,7 +226,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "pause"]
             },
-            "description": "US-24. Propuesta en docs/api.md."
+            "description": "US-24. Responde 204 sin cuerpo, haya o no pausa. Vuelve a figurar según hoy no abro y el horario."
           }
         }
       ]

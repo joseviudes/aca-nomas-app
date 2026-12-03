@@ -28,6 +28,7 @@ Las **URLs que ve el usuario** en la web y el panel van en español (`/negocios/
 | pausa | `isPaused` |
 | turno | `shift` |
 | próxima apertura | `nextOpeningAt` |
+| motivo del estado (por qué figura así) | `reason` |
 
 Si falta una palabra, agregarla a esta tabla en el mismo PR.
 

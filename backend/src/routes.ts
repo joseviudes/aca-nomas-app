@@ -3,8 +3,16 @@ import swaggerUi from 'swagger-ui-express';
 import { container } from './container.js';
 import type { AuthController } from './modules/auth/controllers/auth.controller.js';
 import { createAuthRouter } from './modules/auth/routes/auth.routes.js';
+import type { BusinessController } from './modules/businesses/controllers/business.controller.js';
+import type { OwnerBusinessController } from './modules/businesses/controllers/owner-business.controller.js';
+import type { OwnerHoursController } from './modules/businesses/controllers/owner-hours.controller.js';
 import { createBusinessesRouter } from './modules/businesses/routes/businesses.routes.js';
 import { createCategoriesRouter } from './modules/businesses/routes/categories.routes.js';
+import {
+  createMeRouter,
+  createOwnerBusinessesRouter,
+} from './modules/businesses/routes/owner-businesses.routes.js';
+import { createOwnerHoursRouter } from './modules/businesses/routes/owner-hours.routes.js';
 import { createOpenApiDocument } from './openapi.js';
 
 export interface ApiRouterOptions {
@@ -12,7 +20,11 @@ export interface ApiRouterOptions {
   apiDocs: boolean;
   // Los arma container.ts. Son opcionales para poder armar la app en pruebas que no usan la base.
   authController?: AuthController;
+  businessController?: BusinessController;
+  ownerBusinessController?: OwnerBusinessController;
+  ownerHoursController?: OwnerHoursController;
   requireAuth?: RequestHandler;
+  requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
 }
 
@@ -20,7 +32,11 @@ export interface ApiRouterOptions {
 export function createApiRouter({
   apiDocs,
   authController = container.authController,
+  businessController = container.businessController,
+  ownerBusinessController = container.ownerBusinessController,
+  ownerHoursController = container.ownerHoursController,
   requireAuth = container.requireAuth,
+  requireBusinessOwner = container.requireBusinessOwner,
   loginRateLimit = container.loginRateLimit,
 }: ApiRouterOptions): Router {
   const router = Router();
@@ -30,7 +46,16 @@ export function createApiRouter({
   });
 
   router.use('/auth', createAuthRouter(authController, { requireAuth, loginRateLimit }));
-  router.use('/businesses', createBusinessesRouter(container.businessController));
+  router.use('/businesses', createBusinessesRouter(businessController));
+  router.use(
+    '/businesses',
+    createOwnerBusinessesRouter(ownerBusinessController, { requireAuth, requireBusinessOwner }),
+  );
+  router.use(
+    '/businesses',
+    createOwnerHoursRouter(ownerHoursController, { requireAuth, requireBusinessOwner }),
+  );
+  router.use('/me', createMeRouter(ownerBusinessController, { requireAuth }));
   router.use('/categories', createCategoriesRouter(container.categoryController));
 
   if (apiDocs) {
