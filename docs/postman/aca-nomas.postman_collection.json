@@ -156,20 +156,33 @@
           }
         },
         {
-          "name": "[Pendiente] Guardar el horario semanal",
+          "name": "Guardar el horario semanal",
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"days\": [\n    {\n      \"dayOfWeek\": 1,\n      \"shifts\": [\n        {\n          \"opensAt\": \"08:00\",\n          \"closesAt\": \"12:00\"\n        },\n        {\n          \"opensAt\": \"16:00\",\n          \"closesAt\": \"20:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 2,\n      \"shifts\": [\n        {\n          \"opensAt\": \"08:00\",\n          \"closesAt\": \"12:00\"\n        },\n        {\n          \"opensAt\": \"16:00\",\n          \"closesAt\": \"20:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 3,\n      \"shifts\": [\n        {\n          \"opensAt\": \"08:00\",\n          \"closesAt\": \"12:00\"\n        },\n        {\n          \"opensAt\": \"16:00\",\n          \"closesAt\": \"20:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 4,\n      \"shifts\": [\n        {\n          \"opensAt\": \"08:00\",\n          \"closesAt\": \"12:00\"\n        },\n        {\n          \"opensAt\": \"16:00\",\n          \"closesAt\": \"20:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 5,\n      \"shifts\": [\n        {\n          \"opensAt\": \"08:00\",\n          \"closesAt\": \"12:00\"\n        },\n        {\n          \"opensAt\": \"16:00\",\n          \"closesAt\": \"20:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 6,\n      \"shifts\": [\n        {\n          \"opensAt\": \"09:00\",\n          \"closesAt\": \"13:00\"\n        }\n      ]\n    },\n    {\n      \"dayOfWeek\": 7,\n      \"shifts\": []\n    }\n  ]\n}" },
             "url": {
               "raw": "{{baseUrl}}/businesses/{{businessSlug}}/opening-hours",
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "opening-hours"]
             },
-            "description": "US-21 y US-22. Reemplaza el horario completo. El cuerpo se define al implementar la historia."
+            "description": "US-21 y US-22. Reemplaza el horario completo: siempre los 7 días, cada uno una sola vez. Un día con shifts vacío es un día cerrado. Hasta 2 turnos por día y sin superposición; un turno con fin menor o igual al inicio cruza la medianoche (19:00 a 03:00). Responde con el horario, igual que schedule en la ficha pública (verlo en Negocios (público) > Ver la ficha de un negocio). 400 con más de 2 turnos, turnos superpuestos, días repetidos o una hora que no es HH:mm; 403 sobre el negocio de otro dueño (probar con businessSlug = almacen-don-pedro). No cambia la pausa ni hoy no abro."
           }
         },
         {
-          "name": "[Pendiente] Marcar hoy no abro",
+          "name": "Ver cómo figura el negocio ahora",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{businessSlug}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["businesses", "{{businessSlug}}", "status"]
+            },
+            "description": "US-25. El estado que ve el visitante, más reason (within_hours, outside_hours, no_hours, closed_today o paused), isPaused y closedToday. Probarlo después de marcar hoy no abro o de pausar, y después de deshacerlo: la pausa tapa a hoy no abro, pero las dos flags se informan igual."
+          }
+        },
+        {
+          "name": "Marcar hoy no abro",
           "request": {
             "method": "PUT",
             "url": {
@@ -177,11 +190,11 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "closed-today"]
             },
-            "description": "US-23. Propuesta en docs/api.md."
+            "description": "US-23. Sin cuerpo: el servidor guarda la fecha de hoy en la zona horaria de la localidad. Responde con el estado nuevo (closed_today). Vale solo hoy: al día siguiente el negocio vuelve solo a su horario. Repetirlo deja el mismo resultado."
           }
         },
         {
-          "name": "[Pendiente] Quitar hoy no abro",
+          "name": "Quitar hoy no abro",
           "request": {
             "method": "DELETE",
             "url": {
@@ -189,11 +202,11 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "closed-today"]
             },
-            "description": "US-23. Propuesta en docs/api.md."
+            "description": "US-23, deshacer. Responde 204 sin cuerpo, haya o no marca. Pedir el estado nuevo con Ver cómo figura el negocio ahora."
           }
         },
         {
-          "name": "[Pendiente] Pausar el negocio",
+          "name": "Pausar el negocio",
           "request": {
             "method": "PUT",
             "url": {
@@ -201,11 +214,11 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "pause"]
             },
-            "description": "US-24. Propuesta en docs/api.md."
+            "description": "US-24. Sin cuerpo. Responde con el estado nuevo (paused): un negocio pausado nunca figura abierto, tenga el horario que tenga. No vence solo: dura hasta reactivarlo."
           }
         },
         {
-          "name": "[Pendiente] Reactivar el negocio",
+          "name": "Reactivar el negocio",
           "request": {
             "method": "DELETE",
             "url": {
@@ -213,7 +226,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "pause"]
             },
-            "description": "US-24. Propuesta en docs/api.md."
+            "description": "US-24. Responde 204 sin cuerpo, haya o no pausa. Vuelve a figurar según hoy no abro y el horario."
           }
         }
       ]

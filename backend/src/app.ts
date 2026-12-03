@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import type { AuthController } from './modules/auth/controllers/auth.controller.js';
 import type { BusinessController } from './modules/businesses/controllers/business.controller.js';
 import type { OwnerBusinessController } from './modules/businesses/controllers/owner-business.controller.js';
+import type { OwnerHoursController } from './modules/businesses/controllers/owner-hours.controller.js';
 import { createApiRouter } from './routes.js';
 import { createCors } from './shared/middlewares/cors.js';
 import { errorHandler } from './shared/middlewares/error-handler.js';
@@ -20,6 +21,7 @@ export interface AppOptions {
   authController?: AuthController;
   businessController?: BusinessController;
   ownerBusinessController?: OwnerBusinessController;
+  ownerHoursController?: OwnerHoursController;
   requireAuth?: RequestHandler;
   requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
@@ -30,6 +32,7 @@ export function createApp({
   authController,
   businessController,
   ownerBusinessController,
+  ownerHoursController,
   requireAuth,
   requireBusinessOwner,
   loginRateLimit,
@@ -61,6 +64,7 @@ export function createApp({
       authController,
       businessController,
       ownerBusinessController,
+      ownerHoursController,
       requireAuth,
       requireBusinessOwner,
       loginRateLimit,

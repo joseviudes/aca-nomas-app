@@ -8,12 +8,15 @@ import { AuthService } from './modules/auth/services/auth.service.js';
 import { BusinessController } from './modules/businesses/controllers/business.controller.js';
 import { CategoryController } from './modules/businesses/controllers/category.controller.js';
 import { OwnerBusinessController } from './modules/businesses/controllers/owner-business.controller.js';
+import { OwnerHoursController } from './modules/businesses/controllers/owner-hours.controller.js';
 import { PrismaBusinessRepository } from './modules/businesses/repositories/prisma-business.repository.js';
 import { PrismaCategoryRepository } from './modules/businesses/repositories/prisma-category.repository.js';
 import { PrismaOwnerBusinessRepository } from './modules/businesses/repositories/prisma-owner-business.repository.js';
+import { PrismaOwnerHoursRepository } from './modules/businesses/repositories/prisma-owner-hours.repository.js';
 import { BusinessService } from './modules/businesses/services/business.service.js';
 import { CategoryService } from './modules/businesses/services/category.service.js';
 import { OwnerBusinessService } from './modules/businesses/services/owner-business.service.js';
+import { OwnerHoursService } from './modules/businesses/services/owner-hours.service.js';
 import { OpeningHoursService } from './modules/opening-hours/services/opening-hours.service.js';
 import { SessionCookie } from './shared/http/session-cookie.js';
 import { createLoginRateLimit } from './shared/middlewares/login-rate-limit.js';
@@ -38,6 +41,10 @@ const openingHoursService = new OpeningHoursService();
 const businessRepository = new PrismaBusinessRepository(prisma);
 const businessService = new BusinessService(businessRepository, openingHoursService);
 const ownerBusinessService = new OwnerBusinessService(new PrismaOwnerBusinessRepository(prisma));
+const ownerHoursService = new OwnerHoursService(
+  new PrismaOwnerHoursRepository(prisma),
+  openingHoursService,
+);
 const categoryRepository = new PrismaCategoryRepository(prisma);
 const categoryService = new CategoryService(categoryRepository);
 
@@ -50,6 +57,7 @@ export const container = {
   loginRateLimit: createLoginRateLimit(LOGIN_RATE_LIMIT),
   businessController: new BusinessController(businessService),
   ownerBusinessController: new OwnerBusinessController(ownerBusinessService),
+  ownerHoursController: new OwnerHoursController(ownerHoursService),
   categoryController: new CategoryController(categoryService),
 };
 

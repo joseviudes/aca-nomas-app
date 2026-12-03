@@ -10,6 +10,14 @@ import type {
   ContactChannelEntry,
 } from '../../src/shared/ports/business.repository.js';
 import type {
+  OpeningHours,
+  Shift,
+} from '../../src/modules/opening-hours/domain/opening-hours.types.js';
+import type {
+  OwnerHoursEntry,
+  OwnerHoursRepository,
+} from '../../src/shared/ports/owner-hours.repository.js';
+import type {
   BusinessChanges,
   NewBusiness,
   OwnerBusinessEntry,
@@ -20,11 +28,15 @@ export const TIMEZONE = 'America/Argentina/Buenos_Aires';
 
 interface StoredBusiness extends NewBusiness {
   isPaused: boolean;
+  closedTodayDate: string | null;
+  shifts: Shift[];
 }
 
 // Una sola "base" en memoria para las pruebas de la ficha del dueño: la que escribe el panel es la
 // misma que lee la ficha pública, así se prueba que lo guardado se ve y que lo oculto no.
-export class InMemoryBusinessStore implements BusinessRepository, OwnerBusinessRepository {
+export class InMemoryBusinessStore
+  implements BusinessRepository, OwnerBusinessRepository, OwnerHoursRepository
+{
   readonly categories = [
     { id: 'cat-panaderia', slug: 'panaderia', name: 'Panadería' },
     { id: 'cat-kiosco', slug: 'kiosco', name: 'Kiosco' },
@@ -44,12 +56,22 @@ export class InMemoryBusinessStore implements BusinessRepository, OwnerBusinessR
       paymentMethods: [],
       offersDelivery: false,
       isPaused: false,
+      closedTodayDate: null,
+      shifts: [],
       ...business,
     });
   }
 
   bySlug(slug: string): StoredBusiness | undefined {
     return this.businesses.find((business) => business.slug === slug);
+  }
+
+  private hoursOf(business: StoredBusiness): OpeningHours {
+    return {
+      isPaused: business.isPaused,
+      closedTodayDate: business.closedTodayDate,
+      shifts: business.shifts.map((shift) => ({ ...shift })),
+    };
   }
 
   private categoryOf(categoryId: string): { slug: string; name: string } {
@@ -81,7 +103,7 @@ export class InMemoryBusinessStore implements BusinessRepository, OwnerBusinessR
         name: business.name,
         photoKey: null,
         category: this.categoryOf(business.categoryId),
-        openingHours: { isPaused: business.isPaused, closedTodayDate: null, shifts: [] },
+        openingHours: this.hoursOf(business),
         timezone: TIMEZONE,
         latitude: null,
         longitude: null,
@@ -98,7 +120,7 @@ export class InMemoryBusinessStore implements BusinessRepository, OwnerBusinessR
       description: business.description,
       photoKey: null,
       category: this.categoryOf(business.categoryId),
-      openingHours: { isPaused: business.isPaused, closedTodayDate: null, shifts: [] },
+      openingHours: this.hoursOf(business),
       timezone: TIMEZONE,
       // Como el repositorio real: todos los canales, también los ocultos. Filtra el servicio.
       channels: business.channels.map((channel) => ({ ...channel })),
@@ -136,7 +158,12 @@ export class InMemoryBusinessStore implements BusinessRepository, OwnerBusinessR
   }
 
   create(data: NewBusiness): Promise<OwnerBusinessEntry> {
-    const business: StoredBusiness = { ...data, isPaused: false };
+    const business: StoredBusiness = {
+      ...data,
+      isPaused: false,
+      closedTodayDate: null,
+      shifts: [],
+    };
     this.businesses.push(business);
     return Promise.resolve(this.toOwnerEntry(business));
   }
@@ -166,5 +193,35 @@ export class InMemoryBusinessStore implements BusinessRepository, OwnerBusinessR
       );
     }
     return Promise.resolve(this.toOwnerEntry(business));
+  }
+
+  // --- OwnerHoursRepository ---
+
+  findHoursBySlug(slug: string): Promise<OwnerHoursEntry | null> {
+    const business = this.bySlug(slug);
+    return Promise.resolve(
+      business ? { openingHours: this.hoursOf(business), timezone: TIMEZONE } : null,
+    );
+  }
+
+  replaceShifts(slug: string, shifts: Shift[]): Promise<void> {
+    this.existing(slug).shifts = shifts.map((shift) => ({ ...shift }));
+    return Promise.resolve();
+  }
+
+  setClosedTodayDate(slug: string, date: string | null): Promise<void> {
+    this.existing(slug).closedTodayDate = date;
+    return Promise.resolve();
+  }
+
+  setPaused(slug: string, isPaused: boolean): Promise<void> {
+    this.existing(slug).isPaused = isPaused;
+    return Promise.resolve();
+  }
+
+  private existing(slug: string): StoredBusiness {
+    const business = this.bySlug(slug);
+    if (!business) throw new Error(`No existe ${slug}`);
+    return business;
   }
 }
