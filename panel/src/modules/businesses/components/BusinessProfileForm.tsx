@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { MAX_DESCRIPTION_LENGTH } from '../../../shared/api/contract/api-constants.generated';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
@@ -24,6 +24,8 @@ export type BusinessProfileFormProps = {
   saveSuccess: string | null;
   onSubmit: (values: BusinessProfileFormValues) => void | Promise<unknown>;
   onInteraction?: () => void;
+  onDraftChange?: (values: BusinessProfileFormValues) => void;
+  photoSection?: ReactNode;
 };
 
 const VALIDATED_FIELDS = new Set<string>([
@@ -43,9 +45,15 @@ export function BusinessProfileForm({
   saveSuccess,
   onSubmit,
   onInteraction,
+  onDraftChange,
+  photoSection,
 }: BusinessProfileFormProps) {
   const [values, setValues] = useState<BusinessProfileFormValues>(initialValues);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+
+  useEffect(() => {
+    onDraftChange?.(values);
+  }, [values, onDraftChange]);
 
   function updateField<K extends keyof BusinessProfileFormValues>(
     field: K,
@@ -205,6 +213,8 @@ export function BusinessProfileForm({
           )}
         </div>
       </Card>
+
+      {photoSection}
 
       <Card tone="surface" as="section" className="flex flex-col gap-5">
         <h2 className="font-display text-2xl leading-tight">Contacto</h2>
