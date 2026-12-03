@@ -2,13 +2,35 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../../../src/shared/api/api-error';
 import { MAX_PAGE_SIZE } from '../../../../../src/shared/api/contract/api-constants.generated';
 import {
-  createFixtureBusinessProfileAdapter,
+  createBusiness,
+  getMyBusiness,
   listCategories,
+  updateBusiness,
 } from '../../../../../src/modules/businesses/api/businesses.api';
-import {
-  CATEGORIES_FIXTURE,
-  OWNER_BUSINESS_FIXTURE,
-} from '../../../../../src/modules/businesses/api/businesses.fixtures';
+import type {
+  Category,
+  OwnerBusiness,
+} from '../../../../../src/modules/businesses/schemas/business-profile.schema';
+
+const CATEGORIES_FIXTURE: Category[] = [
+  { slug: 'almacen', name: 'Almacén' },
+  { slug: 'panaderia', name: 'Panadería' },
+];
+
+const OWNER_BUSINESS_FIXTURE: OwnerBusiness = {
+  slug: 'panaderia-la-espiga',
+  name: 'Panadería La Espiga',
+  description: 'Pan casero, facturas y tortas por encargo.',
+  category: { slug: 'panaderia', name: 'Panadería' },
+  photoUrl: null,
+  channels: {
+    whatsapp: { value: '+5493794123456', isPublic: true },
+    instagram: { value: 'laespiga', isPublic: false },
+  },
+  paymentMethods: ['cash', 'transfer'],
+  offersDelivery: true,
+  isPaused: false,
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -63,64 +85,186 @@ describe('businesses.api', () => {
     });
   });
 
-  it('reads, creates, and updates profiles in memory with fixture adapter', async () => {
-    const adapter = createFixtureBusinessProfileAdapter(null, async () => CATEGORIES_FIXTURE);
+  it('fetches owner business from GET /me/businesses and returns the first item', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: [OWNER_BUSINESS_FIXTURE],
+          page: 1,
+          limit: 20,
+          total: 1,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
 
-    expect(await adapter.getMyBusiness()).toBeNull();
-    expect(await adapter.listCategories()).toEqual(CATEGORIES_FIXTURE);
+    const business = await getMyBusiness();
 
-    const created = await adapter.createBusiness({
-      name: 'Café Río',
-      categorySlug: 'cafeteria',
-      description: 'Café de especialidad',
-      contactChannels: [{ type: 'instagram', value: 'caferio', isPublic: true }],
-      paymentMethods: ['cash'],
-      offersDelivery: false,
-    });
-
-    expect(created.slug).toBe('cafe-rio');
-    expect(await adapter.getMyBusiness()).toEqual(created);
-
-    const updated = await adapter.updateBusiness(created.slug, {
-      name: 'Café Río Renovado',
-      categorySlug: 'cafeteria',
-      description: null,
-      contactChannels: [],
-      paymentMethods: ['cash', 'mercado_pago'],
-      offersDelivery: true,
-    });
-
-    expect(updated.slug).toBe('cafe-rio');
-    expect(updated.name).toBe('Café Río Renovado');
-    expect(updated.offersDelivery).toBe(true);
+    expect(business).toEqual(OWNER_BUSINESS_FIXTURE);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/me\/businesses$/);
+    expect(init.method).toBe('GET');
+    expect(init.credentials).toBe('include');
   });
 
-  it('throws BUSINESS_NOT_FOUND when updating a missing or mismatched slug', async () => {
-    const adapter = createFixtureBusinessProfileAdapter(
-      OWNER_BUSINESS_FIXTURE,
-      async () => CATEGORIES_FIXTURE,
+  it('returns null from GET /me/businesses when owner has no business yet', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            data: [],
+            page: 1,
+            limit: 20,
+            total: 0,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    await expect(getMyBusiness()).resolves.toBeNull();
+  });
+
+  it('creates a business via POST /businesses and validates the response', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(OWNER_BUSINESS_FIXTURE), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const body = {
+      name: 'Panadería La Espiga',
+      categorySlug: 'panaderia',
+      description: 'Pan casero, facturas y tortas por encargo.',
+      channels: {
+        whatsapp: { value: '+5493794123456', isPublic: true },
+        instagram: { value: 'laespiga', isPublic: false },
+      },
+      paymentMethods: ['cash', 'transfer'] as ('cash' | 'transfer')[],
+      offersDelivery: true,
+    };
+
+    const created = await createBusiness(body);
+
+    expect(created).toEqual(OWNER_BUSINESS_FIXTURE);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/businesses$/);
+    expect(init.method).toBe('POST');
+    expect(init.credentials).toBe('include');
+    expect(JSON.parse(String(init.body))).toEqual(body);
+  });
+
+  it('propagates 409 BUSINESS_ALREADY_EXISTS from POST /businesses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'BUSINESS_ALREADY_EXISTS',
+              message: 'Ya tenés un negocio cargado',
+              details: [],
+            },
+          }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
     );
 
     await expect(
-      adapter.updateBusiness('otro-negocio', {
-        name: 'Otro',
-        categorySlug: 'kiosco',
-        description: null,
-        contactChannels: [],
+      createBusiness({
+        name: 'Panadería La Espiga',
+        categorySlug: 'panaderia',
         paymentMethods: [],
         offersDelivery: false,
       }),
-    ).rejects.toEqual(expect.any(ApiError));
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'BUSINESS_ALREADY_EXISTS',
+    });
+  });
 
-    await expect(
-      adapter.updateBusiness('otro-negocio', {
-        name: 'Otro',
-        categorySlug: 'kiosco',
-        description: null,
-        contactChannels: [],
-        paymentMethods: [],
-        offersDelivery: false,
+  it('updates a business via PATCH /businesses/:slug with partial body including null channel deletion', async () => {
+    const updatedFixture: OwnerBusiness = {
+      ...OWNER_BUSINESS_FIXTURE,
+      description: null,
+      channels: {
+        whatsapp: OWNER_BUSINESS_FIXTURE.channels.whatsapp,
+        instagram: null,
+      },
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(updatedFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
       }),
-    ).rejects.toMatchObject({ code: 'BUSINESS_NOT_FOUND', status: 404 });
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const patch = {
+      description: null,
+      channels: { instagram: null },
+    };
+
+    const updated = await updateBusiness('panaderia-la-espiga', patch);
+
+    expect(updated).toEqual(updatedFixture);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/businesses\/panaderia-la-espiga$/);
+    expect(init.method).toBe('PATCH');
+    expect(init.credentials).toBe('include');
+    expect(JSON.parse(String(init.body))).toEqual(patch);
+  });
+
+  it('propagates 403 FORBIDDEN and 404 BUSINESS_NOT_FOUND from PATCH /businesses/:slug', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'FORBIDDEN',
+              message: 'El negocio es de otro dueño',
+              details: [],
+            },
+          }),
+          { status: 403, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    const forbiddenError = await updateBusiness('otro-negocio', { name: 'Otro' }).catch(
+      (error: unknown) => error,
+    );
+    expect(forbiddenError).toBeInstanceOf(ApiError);
+    expect(forbiddenError).toMatchObject({
+      status: 403,
+      code: 'FORBIDDEN',
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'BUSINESS_NOT_FOUND',
+              message: 'No se encontró el negocio',
+              details: [],
+            },
+          }),
+          { status: 404, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    await expect(updateBusiness('no-existe', { name: 'Otro' })).rejects.toMatchObject({
+      status: 404,
+      code: 'BUSINESS_NOT_FOUND',
+    });
   });
 });

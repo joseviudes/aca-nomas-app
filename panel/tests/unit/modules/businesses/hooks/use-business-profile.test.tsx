@@ -3,12 +3,32 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../../../src/shared/api/api-error';
 import type { BusinessProfileAdapter } from '../../../../../src/modules/businesses/api/businesses.api';
-import {
-  CATEGORIES_FIXTURE,
-  OWNER_BUSINESS_FIXTURE,
-} from '../../../../../src/modules/businesses/api/businesses.fixtures';
 import { useBusinessProfile } from '../../../../../src/modules/businesses/hooks/use-business-profile';
-import type { BusinessProfileFormValues } from '../../../../../src/modules/businesses/schemas/business-profile.schema';
+import type {
+  BusinessProfileFormValues,
+  Category,
+  OwnerBusiness,
+} from '../../../../../src/modules/businesses/schemas/business-profile.schema';
+
+const CATEGORIES_FIXTURE: Category[] = [
+  { slug: 'almacen', name: 'Almacén' },
+  { slug: 'panaderia', name: 'Panadería' },
+];
+
+const OWNER_BUSINESS_FIXTURE: OwnerBusiness = {
+  slug: 'panaderia-la-espiga',
+  name: 'Panadería La Espiga',
+  description: 'Pan casero, facturas y tortas por encargo.',
+  category: { slug: 'panaderia', name: 'Panadería' },
+  photoUrl: null,
+  channels: {
+    whatsapp: { value: '+5493794123456', isPublic: true },
+    instagram: { value: 'panaderialaespiga', isPublic: true },
+  },
+  paymentMethods: ['cash', 'transfer', 'mercado_pago'],
+  offersDelivery: true,
+  isPaused: false,
+};
 
 function createMockAdapter(
   overrides: Partial<BusinessProfileAdapter> = {},
@@ -75,10 +95,15 @@ describe('useBusinessProfile', () => {
     expect(result.current.profile).toEqual(OWNER_BUSINESS_FIXTURE);
   });
 
-  it('updates an existing business profile and reports success', async () => {
-    const updatedProfile = {
+  it('sends only changed fields to updateBusiness and reports success', async () => {
+    const updatedProfile: OwnerBusiness = {
       ...OWNER_BUSINESS_FIXTURE,
       description: 'Facturas recién horneadas.',
+      channels: {
+        ...OWNER_BUSINESS_FIXTURE.channels,
+        instagram: { value: 'panaderialaespiga', isPublic: false },
+      },
+      paymentMethods: ['cash', 'transfer'],
     };
     const updateBusiness = vi.fn().mockResolvedValue(updatedProfile);
     const adapter = createMockAdapter({ updateBusiness });
@@ -93,15 +118,11 @@ describe('useBusinessProfile', () => {
 
     expect(saved).toBe(true);
     expect(updateBusiness).toHaveBeenCalledWith(OWNER_BUSINESS_FIXTURE.slug, {
-      name: 'Panadería La Espiga',
-      categorySlug: 'panaderia',
       description: 'Facturas recién horneadas.',
-      contactChannels: [
-        { type: 'whatsapp', value: '+5493794123456', isPublic: true },
-        { type: 'instagram', value: 'panaderialaespiga', isPublic: false },
-      ],
+      channels: {
+        instagram: { value: 'panaderialaespiga', isPublic: false },
+      },
       paymentMethods: ['cash', 'transfer'],
-      offersDelivery: true,
     });
     expect(result.current.saveSuccess).toBe('Guardamos los cambios de tu ficha.');
     expect(result.current.saveError).toBeNull();
@@ -110,6 +131,33 @@ describe('useBusinessProfile', () => {
       result.current.clearFeedback();
     });
     expect(result.current.saveSuccess).toBeNull();
+  });
+
+  it('skips PATCH request when no fields changed', async () => {
+    const updateBusiness = vi.fn();
+    const adapter = createMockAdapter({ updateBusiness });
+
+    const { result } = renderHook(() => useBusinessProfile(adapter));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    let saved = false;
+    await act(async () => {
+      saved = await result.current.saveProfile({
+        name: OWNER_BUSINESS_FIXTURE.name,
+        categorySlug: OWNER_BUSINESS_FIXTURE.category.slug,
+        description: OWNER_BUSINESS_FIXTURE.description ?? '',
+        whatsapp: OWNER_BUSINESS_FIXTURE.channels.whatsapp?.value ?? '',
+        whatsappPublic: OWNER_BUSINESS_FIXTURE.channels.whatsapp?.isPublic ?? true,
+        instagram: OWNER_BUSINESS_FIXTURE.channels.instagram?.value ?? '',
+        instagramPublic: OWNER_BUSINESS_FIXTURE.channels.instagram?.isPublic ?? true,
+        paymentMethods: [...OWNER_BUSINESS_FIXTURE.paymentMethods],
+        offersDelivery: OWNER_BUSINESS_FIXTURE.offersDelivery,
+      });
+    });
+
+    expect(saved).toBe(true);
+    expect(updateBusiness).not.toHaveBeenCalled();
+    expect(result.current.saveSuccess).toBe('No hay cambios para guardar.');
   });
 
   it('creates a new business profile when profile is null', async () => {
@@ -128,12 +176,22 @@ describe('useBusinessProfile', () => {
       await result.current.saveProfile(formValues);
     });
 
-    expect(createBusiness).toHaveBeenCalledTimes(1);
+    expect(createBusiness).toHaveBeenCalledWith({
+      name: 'Panadería La Espiga',
+      categorySlug: 'panaderia',
+      description: 'Facturas recién horneadas.',
+      channels: {
+        whatsapp: { value: '+5493794123456', isPublic: true },
+        instagram: { value: 'panaderialaespiga', isPublic: false },
+      },
+      paymentMethods: ['cash', 'transfer'],
+      offersDelivery: true,
+    });
     expect(result.current.profile).toEqual(OWNER_BUSINESS_FIXTURE);
     expect(result.current.saveSuccess).toBe('Creamos la ficha de tu negocio.');
   });
 
-  it('sets saveError when saving fails', async () => {
+  it('sets saveError when saving fails with FORBIDDEN or BUSINESS_ALREADY_EXISTS', async () => {
     const updateBusiness = vi.fn().mockRejectedValue(new ApiError(403, 'FORBIDDEN', 'Sin permiso'));
     const adapter = createMockAdapter({ updateBusiness });
 
@@ -148,14 +206,32 @@ describe('useBusinessProfile', () => {
     expect(saved).toBe(false);
     expect(result.current.saveError).toContain('permiso');
     expect(result.current.saveSuccess).toBeNull();
+
+    const createBusiness = vi
+      .fn()
+      .mockRejectedValue(new ApiError(409, 'BUSINESS_ALREADY_EXISTS', 'Ya existe'));
+    const createAdapter = createMockAdapter({
+      getMyBusiness: vi.fn().mockResolvedValue(null),
+      createBusiness,
+    });
+
+    const { result: createResult } = renderHook(() => useBusinessProfile(createAdapter));
+    await waitFor(() => expect(createResult.current.status).toBe('ready'));
+
+    await act(async () => {
+      saved = await createResult.current.saveProfile(formValues);
+    });
+
+    expect(saved).toBe(false);
+    expect(createResult.current.saveError).toContain('ficha creada');
   });
 
   it('ignores late responses after unmount', async () => {
-    let resolveBusiness!: (value: typeof OWNER_BUSINESS_FIXTURE) => void;
+    let resolveBusiness!: (value: OwnerBusiness) => void;
     const adapter = createMockAdapter({
       getMyBusiness: vi.fn(
         () =>
-          new Promise<typeof OWNER_BUSINESS_FIXTURE>((resolve) => {
+          new Promise<OwnerBusiness>((resolve) => {
             resolveBusiness = resolve;
           }),
       ),

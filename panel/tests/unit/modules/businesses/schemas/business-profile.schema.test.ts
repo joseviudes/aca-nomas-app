@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_DESCRIPTION_LENGTH } from '../../../../../src/shared/api/contract/api-constants.generated';
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_NAME_LENGTH,
+} from '../../../../../src/shared/api/contract/api-constants.generated';
 import {
   businessProfileFormSchema,
   categoryListResponseSchema,
   categorySchema,
-  ownerBusinessProfileSchema,
+  ownerBusinessListResponseSchema,
+  ownerBusinessSchema,
 } from '../../../../../src/modules/businesses/schemas/business-profile.schema';
 
 const validForm = {
@@ -38,28 +42,42 @@ describe('business-profile.schema', () => {
     ).toBe(false);
   });
 
-  it('validates ownerBusinessProfileSchema', () => {
-    const parsed = ownerBusinessProfileSchema.parse({
+  it('validates ownerBusinessSchema and ownerBusinessListResponseSchema', () => {
+    const business = ownerBusinessSchema.parse({
       slug: 'panaderia-la-espiga',
       name: 'Panadería La Espiga',
-      categorySlug: 'panaderia',
       description: null,
-      contactChannels: [{ type: 'whatsapp', value: '+5493794123456', isPublic: false }],
+      category: { slug: 'panaderia', name: 'Panadería' },
+      photoUrl: null,
+      channels: {
+        whatsapp: { value: '+5493794123456', isPublic: false },
+        instagram: null,
+      },
       paymentMethods: ['cash'],
       offersDelivery: false,
+      isPaused: false,
     });
 
-    expect(parsed.description).toBeNull();
-    expect(parsed.contactChannels[0]?.isPublic).toBe(false);
+    expect(business.description).toBeNull();
+    expect(business.channels.whatsapp?.isPublic).toBe(false);
+    expect(business.channels.instagram).toBeNull();
+
+    const list = ownerBusinessListResponseSchema.parse({
+      data: [business],
+      page: 1,
+      limit: 20,
+      total: 1,
+    });
+    expect(list.data).toHaveLength(1);
   });
 
-  it('accepts a valid form, trims text fields, and strips leading @ from instagram', () => {
+  it('accepts a valid form, trims text fields, cleans whatsapp punctuation, and strips leading @ from instagram', () => {
     const parsed = businessProfileFormSchema.parse({
       ...validForm,
       name: '  Panadería La Espiga  ',
       categorySlug: ' panaderia ',
       description: '  Pan recién horneado  ',
-      whatsapp: ' +5493794123456 ',
+      whatsapp: ' +54 9 (379) 412-3456 ',
       instagram: '  @la.espiga_ok  ',
     });
 
@@ -84,13 +102,19 @@ describe('business-profile.schema', () => {
     expect(parsed.instagram).toBe('');
   });
 
-  it('rejects empty name or name above 120 characters', () => {
+  it('rejects empty name or name above MAX_NAME_LENGTH', () => {
     const emptyResult = businessProfileFormSchema.safeParse({ ...validForm, name: '   ' });
     expect(emptyResult.success).toBe(false);
 
+    const maxResult = businessProfileFormSchema.safeParse({
+      ...validForm,
+      name: 'a'.repeat(MAX_NAME_LENGTH),
+    });
+    expect(maxResult.success).toBe(true);
+
     const longResult = businessProfileFormSchema.safeParse({
       ...validForm,
-      name: 'a'.repeat(121),
+      name: 'a'.repeat(MAX_NAME_LENGTH + 1),
     });
     expect(longResult.success).toBe(false);
   });
@@ -116,11 +140,17 @@ describe('business-profile.schema', () => {
     ).toBe(false);
   });
 
-  it('validates whatsapp format when provided', () => {
+  it('validates international whatsapp format when provided', () => {
+    expect(
+      businessProfileFormSchema.safeParse({ ...validForm, whatsapp: '+5493794123456' }).success,
+    ).toBe(true);
     expect(
       businessProfileFormSchema.safeParse({ ...validForm, whatsapp: '3794123456' }).success,
-    ).toBe(true);
-    expect(businessProfileFormSchema.safeParse({ ...validForm, whatsapp: '12345' }).success).toBe(
+    ).toBe(false);
+    expect(
+      businessProfileFormSchema.safeParse({ ...validForm, whatsapp: '+0123456789' }).success,
+    ).toBe(false);
+    expect(businessProfileFormSchema.safeParse({ ...validForm, whatsapp: '+12345' }).success).toBe(
       false,
     );
     expect(

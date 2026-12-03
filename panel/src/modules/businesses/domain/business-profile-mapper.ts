@@ -1,9 +1,10 @@
 import type {
   BusinessProfileFormValues,
-  BusinessProfilePayload,
-  ContactChannel,
-  OwnerBusinessProfile,
+  CreateBusinessBody,
+  OwnerBusiness,
+  OwnerContactChannel,
   PaymentMethod,
+  UpdateBusinessBody,
 } from '../schemas/business-profile.schema';
 
 export type PaymentMethodOption = {
@@ -31,63 +32,130 @@ export const EMPTY_BUSINESS_FORM: BusinessProfileFormValues = {
   offersDelivery: false,
 };
 
-export function profileToFormValues(
-  profile: OwnerBusinessProfile | null,
-): BusinessProfileFormValues {
+function normalizeWhatsapp(value: string): string {
+  return value.trim().replace(/[\s()-]/g, '');
+}
+
+function normalizeInstagram(value: string): string {
+  return value.trim().replace(/^@/, '');
+}
+
+function areChannelsEqual(a: OwnerContactChannel | null, b: OwnerContactChannel | null): boolean {
+  if (a === null && b === null) return true;
+  if (a === null || b === null) return false;
+  return a.value === b.value && a.isPublic === b.isPublic;
+}
+
+function arePaymentMethodsEqual(
+  nextMethods: PaymentMethod[],
+  currentMethods: PaymentMethod[],
+): boolean {
+  if (nextMethods.length !== currentMethods.length) return false;
+  const currentSet = new Set(currentMethods);
+  return nextMethods.every((method) => currentSet.has(method));
+}
+
+export function profileToFormValues(profile: OwnerBusiness | null): BusinessProfileFormValues {
   if (!profile) {
     return { ...EMPTY_BUSINESS_FORM, paymentMethods: [] };
   }
 
-  const whatsappChannel = profile.contactChannels.find((channel) => channel.type === 'whatsapp');
-  const instagramChannel = profile.contactChannels.find((channel) => channel.type === 'instagram');
-
   return {
     name: profile.name,
-    categorySlug: profile.categorySlug,
+    categorySlug: profile.category.slug,
     description: profile.description ?? '',
-    whatsapp: whatsappChannel?.value ?? '',
-    whatsappPublic: whatsappChannel?.isPublic ?? true,
-    instagram: instagramChannel?.value ?? '',
-    instagramPublic: instagramChannel?.isPublic ?? true,
+    whatsapp: profile.channels.whatsapp?.value ?? '',
+    whatsappPublic: profile.channels.whatsapp?.isPublic ?? true,
+    instagram: profile.channels.instagram?.value ?? '',
+    instagramPublic: profile.channels.instagram?.isPublic ?? true,
     paymentMethods: [...profile.paymentMethods],
     offersDelivery: profile.offersDelivery,
   };
 }
 
-export function formValuesToPayload(values: BusinessProfileFormValues): BusinessProfilePayload {
+export function formValuesToCreateBody(values: BusinessProfileFormValues): CreateBusinessBody {
   const description = values.description.trim();
-  const whatsapp = values.whatsapp.trim();
-  const instagram = values.instagram.trim().replace(/^@/, '');
+  const whatsapp = normalizeWhatsapp(values.whatsapp);
+  const instagram = normalizeInstagram(values.instagram);
 
-  const contactChannels: ContactChannel[] = [];
+  const channels: NonNullable<CreateBusinessBody['channels']> = {};
   if (whatsapp) {
-    contactChannels.push({
-      type: 'whatsapp',
-      value: whatsapp,
-      isPublic: values.whatsappPublic,
-    });
+    channels.whatsapp = { value: whatsapp, isPublic: values.whatsappPublic };
   }
   if (instagram) {
-    contactChannels.push({
-      type: 'instagram',
-      value: instagram,
-      isPublic: values.instagramPublic,
-    });
+    channels.instagram = { value: instagram, isPublic: values.instagramPublic };
   }
 
   return {
     name: values.name.trim(),
     categorySlug: values.categorySlug.trim(),
     description: description.length > 0 ? description : null,
-    contactChannels,
+    ...(Object.keys(channels).length > 0 ? { channels } : {}),
     paymentMethods: [...new Set(values.paymentMethods)],
     offersDelivery: values.offersDelivery,
   };
 }
 
+export function formValuesToUpdateBody(
+  values: BusinessProfileFormValues,
+  current: OwnerBusiness,
+): UpdateBusinessBody {
+  const patch: UpdateBusinessBody = {};
+
+  const name = values.name.trim();
+  if (name !== current.name) {
+    patch.name = name;
+  }
+
+  const categorySlug = values.categorySlug.trim();
+  if (categorySlug !== current.category.slug) {
+    patch.categorySlug = categorySlug;
+  }
+
+  const trimmedDescription = values.description.trim();
+  const nextDescription = trimmedDescription.length > 0 ? trimmedDescription : null;
+  if (nextDescription !== current.description) {
+    patch.description = nextDescription;
+  }
+
+  const whatsapp = normalizeWhatsapp(values.whatsapp);
+  const nextWhatsapp: OwnerContactChannel | null = whatsapp
+    ? { value: whatsapp, isPublic: values.whatsappPublic }
+    : null;
+
+  const instagram = normalizeInstagram(values.instagram);
+  const nextInstagram: OwnerContactChannel | null = instagram
+    ? { value: instagram, isPublic: values.instagramPublic }
+    : null;
+
+  const channelsPatch: NonNullable<UpdateBusinessBody['channels']> = {};
+  if (!areChannelsEqual(nextWhatsapp, current.channels.whatsapp)) {
+    channelsPatch.whatsapp = nextWhatsapp;
+  }
+  if (!areChannelsEqual(nextInstagram, current.channels.instagram)) {
+    channelsPatch.instagram = nextInstagram;
+  }
+  if (Object.keys(channelsPatch).length > 0) {
+    patch.channels = channelsPatch;
+  }
+
+  const nextPaymentMethods = [...new Set(values.paymentMethods)];
+  if (!arePaymentMethodsEqual(nextPaymentMethods, current.paymentMethods)) {
+    patch.paymentMethods = nextPaymentMethods;
+  }
+
+  if (values.offersDelivery !== current.offersDelivery) {
+    patch.offersDelivery = values.offersDelivery;
+  }
+
+  return patch;
+}
+
 // Mensajes según error.code, nunca según error.message (D-30).
 export function getBusinessProfileErrorMessage(code: string | null): string {
   switch (code) {
+    case 'BUSINESS_ALREADY_EXISTS':
+      return 'Ya tenés una ficha creada para tu negocio.';
     case 'VALIDATION_ERROR':
       return 'Revisá los datos ingresados e intentá de nuevo.';
     case 'FORBIDDEN':

@@ -2,11 +2,27 @@ import { describe, expect, it } from 'vitest';
 import {
   EMPTY_BUSINESS_FORM,
   PAYMENT_METHOD_OPTIONS,
-  formValuesToPayload,
+  formValuesToCreateBody,
+  formValuesToUpdateBody,
   getBusinessProfileErrorMessage,
   profileToFormValues,
 } from '../../../../../src/modules/businesses/domain/business-profile-mapper';
-import type { OwnerBusinessProfile } from '../../../../../src/modules/businesses/schemas/business-profile.schema';
+import type { OwnerBusiness } from '../../../../../src/modules/businesses/schemas/business-profile.schema';
+
+const BASE_PROFILE: OwnerBusiness = {
+  slug: 'panaderia-la-espiga',
+  name: 'Panadería La Espiga',
+  category: { slug: 'panaderia', name: 'Panadería' },
+  description: 'Pan casero y facturas.',
+  photoUrl: null,
+  channels: {
+    whatsapp: { value: '+5493794123456', isPublic: true },
+    instagram: { value: 'laespiga', isPublic: false },
+  },
+  paymentMethods: ['cash', 'card'],
+  offersDelivery: true,
+  isPaused: false,
+};
 
 describe('business-profile-mapper', () => {
   it('exposes Spanish labels for every supported payment method', () => {
@@ -26,15 +42,14 @@ describe('business-profile-mapper', () => {
     expect(formValues.paymentMethods).not.toBe(EMPTY_BUSINESS_FORM.paymentMethods);
   });
 
-  it('maps an existing owner profile into form values', () => {
-    const profile: OwnerBusinessProfile = {
-      slug: 'panaderia-la-espiga',
-      name: 'Panadería La Espiga',
-      categorySlug: 'panaderia',
+  it('maps an existing OwnerBusiness into form values', () => {
+    const profile: OwnerBusiness = {
+      ...BASE_PROFILE,
       description: null,
-      contactChannels: [{ type: 'whatsapp', value: '+5493794123456', isPublic: false }],
-      paymentMethods: ['cash', 'card'],
-      offersDelivery: true,
+      channels: {
+        whatsapp: { value: '+5493794123456', isPublic: false },
+        instagram: null,
+      },
     };
 
     expect(profileToFormValues(profile)).toEqual({
@@ -50,12 +65,12 @@ describe('business-profile-mapper', () => {
     });
   });
 
-  it('normalizes form values into payload omitting empty channels and blank description', () => {
-    const payload = formValuesToPayload({
+  it('builds CreateBusinessBody omitting empty channels and normalizing description and whatsapp', () => {
+    const body = formValuesToCreateBody({
       name: '  Kiosco Sur  ',
       categorySlug: ' kiosco ',
       description: '   ',
-      whatsapp: ' +5493794123456 ',
+      whatsapp: ' +54 9 (379) 412-3456 ',
       whatsappPublic: false,
       instagram: '  ',
       instagramPublic: true,
@@ -63,18 +78,43 @@ describe('business-profile-mapper', () => {
       offersDelivery: false,
     });
 
-    expect(payload).toEqual({
+    expect(body).toEqual({
       name: 'Kiosco Sur',
       categorySlug: 'kiosco',
       description: null,
-      contactChannels: [{ type: 'whatsapp', value: '+5493794123456', isPublic: false }],
+      channels: {
+        whatsapp: { value: '+5493794123456', isPublic: false },
+      },
       paymentMethods: ['cash', 'transfer'],
       offersDelivery: false,
     });
   });
 
-  it('strips leading @ from instagram and keeps both channels when filled', () => {
-    const payload = formValuesToPayload({
+  it('omits channels key in CreateBusinessBody when both channels are empty', () => {
+    const body = formValuesToCreateBody({
+      name: 'Kiosco Sur',
+      categorySlug: 'kiosco',
+      description: 'Abierto todos los días',
+      whatsapp: '',
+      whatsappPublic: true,
+      instagram: '',
+      instagramPublic: true,
+      paymentMethods: [],
+      offersDelivery: false,
+    });
+
+    expect(body).toEqual({
+      name: 'Kiosco Sur',
+      categorySlug: 'kiosco',
+      description: 'Abierto todos los días',
+      paymentMethods: [],
+      offersDelivery: false,
+    });
+    expect('channels' in body).toBe(false);
+  });
+
+  it('strips leading @ from instagram and keeps both channels in CreateBusinessBody', () => {
+    const body = formValuesToCreateBody({
       name: 'Café Centro',
       categorySlug: 'cafeteria',
       description: 'Café de especialidad',
@@ -86,14 +126,45 @@ describe('business-profile-mapper', () => {
       offersDelivery: true,
     });
 
-    expect(payload.contactChannels).toEqual([
-      { type: 'whatsapp', value: '+5493794000111', isPublic: true },
-      { type: 'instagram', value: 'cafecentro', isPublic: false },
-    ]);
-    expect(payload.description).toBe('Café de especialidad');
+    expect(body.channels).toEqual({
+      whatsapp: { value: '+5493794000111', isPublic: true },
+      instagram: { value: 'cafecentro', isPublic: false },
+    });
+    expect(body.description).toBe('Café de especialidad');
+  });
+
+  it('builds partial UpdateBusinessBody with only changed fields and null for deleted channels', () => {
+    const patch = formValuesToUpdateBody(
+      {
+        name: 'Panadería La Espiga',
+        categorySlug: 'panaderia',
+        description: '',
+        whatsapp: '+5493794123456',
+        whatsappPublic: true,
+        instagram: '',
+        instagramPublic: false,
+        paymentMethods: ['card', 'cash'],
+        offersDelivery: true,
+      },
+      BASE_PROFILE,
+    );
+
+    expect(patch).toEqual({
+      description: null,
+      channels: {
+        instagram: null,
+      },
+    });
+  });
+
+  it('returns an empty object from formValuesToUpdateBody when nothing changed', () => {
+    const patch = formValuesToUpdateBody(profileToFormValues(BASE_PROFILE), BASE_PROFILE);
+
+    expect(patch).toEqual({});
   });
 
   it('maps API error codes to Spanish messages', () => {
+    expect(getBusinessProfileErrorMessage('BUSINESS_ALREADY_EXISTS')).toContain('ficha');
     expect(getBusinessProfileErrorMessage('VALIDATION_ERROR')).toContain('datos');
     expect(getBusinessProfileErrorMessage('FORBIDDEN')).toContain('permiso');
     expect(getBusinessProfileErrorMessage('BUSINESS_NOT_FOUND')).toContain('encontramos');

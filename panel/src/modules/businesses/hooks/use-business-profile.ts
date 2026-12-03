@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../../shared/api/api-error';
 import { defaultBusinessProfileAdapter, type BusinessProfileAdapter } from '../api/businesses.api';
 import {
-  formValuesToPayload,
+  formValuesToCreateBody,
+  formValuesToUpdateBody,
   getBusinessProfileErrorMessage,
 } from '../domain/business-profile-mapper';
 import type {
   BusinessProfileFormValues,
   Category,
-  OwnerBusinessProfile,
+  OwnerBusiness,
 } from '../schemas/business-profile.schema';
 
 export type BusinessProfileStatus = 'loading' | 'ready' | 'error';
@@ -17,7 +18,7 @@ export function useBusinessProfile(
   adapter: BusinessProfileAdapter = defaultBusinessProfileAdapter,
 ) {
   const [status, setStatus] = useState<BusinessProfileStatus>('loading');
-  const [profile, setProfile] = useState<OwnerBusinessProfile | null>(null);
+  const [profile, setProfile] = useState<OwnerBusiness | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -84,17 +85,26 @@ export function useBusinessProfile(
       setSaveSuccess(null);
 
       try {
-        const payload = formValuesToPayload(values);
-        const isCreating = profile === null;
-        const saved = isCreating
-          ? await adapter.createBusiness(payload)
-          : await adapter.updateBusiness(profile.slug, payload);
+        if (profile === null) {
+          const body = formValuesToCreateBody(values);
+          const created = await adapter.createBusiness(body);
+          if (!isMountedRef.current) return false;
+          setProfile(created);
+          setSaveSuccess('Creamos la ficha de tu negocio.');
+          return true;
+        }
 
+        const body = formValuesToUpdateBody(values, profile);
+        if (Object.keys(body).length === 0) {
+          if (!isMountedRef.current) return false;
+          setSaveSuccess('No hay cambios para guardar.');
+          return true;
+        }
+
+        const updated = await adapter.updateBusiness(profile.slug, body);
         if (!isMountedRef.current) return false;
-        setProfile(saved);
-        setSaveSuccess(
-          isCreating ? 'Creamos la ficha de tu negocio.' : 'Guardamos los cambios de tu ficha.',
-        );
+        setProfile(updated);
+        setSaveSuccess('Guardamos los cambios de tu ficha.');
         return true;
       } catch (error) {
         if (!isMountedRef.current) return false;

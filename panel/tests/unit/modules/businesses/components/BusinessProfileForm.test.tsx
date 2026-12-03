@@ -1,10 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CATEGORIES_FIXTURE } from '../../../../../src/modules/businesses/api/businesses.fixtures';
 import { BusinessProfileForm } from '../../../../../src/modules/businesses/components/BusinessProfileForm';
 import { EMPTY_BUSINESS_FORM } from '../../../../../src/modules/businesses/domain/business-profile-mapper';
-import type { BusinessProfileFormValues } from '../../../../../src/modules/businesses/schemas/business-profile.schema';
+import type {
+  BusinessProfileFormValues,
+  Category,
+} from '../../../../../src/modules/businesses/schemas/business-profile.schema';
+
+const CATEGORIES_FIXTURE: Category[] = [
+  { slug: 'almacen', name: 'Almacén' },
+  { slug: 'cafeteria', name: 'Cafetería' },
+  { slug: 'ferreteria', name: 'Ferretería' },
+  { slug: 'kiosco', name: 'Kiosco' },
+  { slug: 'panaderia', name: 'Panadería' },
+  { slug: 'verduleria', name: 'Verdulería' },
+];
 
 afterEach(() => {
   cleanup();
