@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { registerOwner } from '../../../../../src/modules/auth/api/auth.api';
-import { registerOwnerFixture } from '../../../../../src/modules/auth/api/auth.fixtures';
+import {
+  getCurrentSession,
+  loginOwner,
+  logoutOwner,
+  registerOwner,
+} from '../../../../../src/modules/auth/api/auth.api';
+import {
+  registerOwnerFixture,
+  sessionUserFixture,
+} from '../../../../../src/modules/auth/api/auth.fixtures';
 import { ApiError } from '../../../../../src/shared/api/api-error';
 
 const API_URL = 'http://localhost:3000/api';
@@ -80,6 +88,126 @@ describe('registerOwner', () => {
     expect(error).toMatchObject({
       status: 201,
       code: 'INVALID_RESPONSE',
+    });
+  });
+});
+
+describe('loginOwner', () => {
+  it('sends POST /auth/login and returns the validated session user', async () => {
+    const fetchMock = mockFetch(json(sessionUserFixture, 200));
+
+    const result = await loginOwner({
+      email: 'duena@ejemplo.com',
+      password: 'una-clave-segura',
+    });
+
+    expect(result).toEqual(sessionUserFixture);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/auth/login`,
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'include',
+        body: JSON.stringify({
+          email: 'duena@ejemplo.com',
+          password: 'una-clave-segura',
+        }),
+      }),
+    );
+  });
+
+  it('throws ApiError with INVALID_CREDENTIALS on 401', async () => {
+    mockFetch(
+      json(
+        {
+          error: {
+            code: 'INVALID_CREDENTIALS',
+            message: 'El email o la contraseña no son correctos',
+            details: [],
+          },
+        },
+        401,
+      ),
+    );
+
+    const error = await loginOwner({
+      email: 'duena@ejemplo.com',
+      password: 'incorrecta',
+    }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 401,
+      code: 'INVALID_CREDENTIALS',
+    });
+  });
+
+  it('throws ApiError with INVALID_RESPONSE when the response does not match SessionUser', async () => {
+    mockFetch(json({ id: '123', email: 'duena@ejemplo.com', role: 'guest' }, 200));
+
+    const error = await loginOwner({
+      email: 'duena@ejemplo.com',
+      password: 'una-clave-segura',
+    }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 200,
+      code: 'INVALID_RESPONSE',
+    });
+  });
+});
+
+describe('logoutOwner', () => {
+  it('sends POST /auth/logout and resolves undefined on 204', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 204 }));
+
+    await expect(logoutOwner()).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/auth/logout`,
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'include',
+      }),
+    );
+  });
+});
+
+describe('getCurrentSession', () => {
+  it('sends GET /auth/me and returns the validated session user', async () => {
+    const fetchMock = mockFetch(json(sessionUserFixture, 200));
+
+    const result = await getCurrentSession();
+
+    expect(result).toEqual(sessionUserFixture);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/auth/me`,
+      expect.objectContaining({
+        method: 'GET',
+        credentials: 'include',
+      }),
+    );
+  });
+
+  it('throws ApiError with UNAUTHORIZED on 401', async () => {
+    mockFetch(
+      json(
+        {
+          error: {
+            code: 'UNAUTHORIZED',
+            message: 'Necesitás iniciar sesión',
+            details: [],
+          },
+        },
+        401,
+      ),
+    );
+
+    const error = await getCurrentSession().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 401,
+      code: 'UNAUTHORIZED',
     });
   });
 });

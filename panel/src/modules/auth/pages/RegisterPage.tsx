@@ -31,22 +31,31 @@ export function RegisterPage() {
             </h2>
             <p className="text-base text-muted-strong">
               Registramos el correo <strong className="text-ink">{registeredUser.email}</strong>. Ya
-              podés continuar al panel para administrar tu negocio.
+              podés ingresar a tu cuenta para administrar tu negocio.
             </p>
             <Link
-              to="/"
+              to="/ingresar"
               className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-base font-bold text-paper"
             >
-              Ir al panel
+              Ingresar a mi cuenta
             </Link>
           </Card>
         ) : (
-          <Card tone="surface" as="section">
+          <Card tone="surface" as="section" className="flex flex-col gap-5">
             <RegisterForm
               onSubmit={submitRegister}
               isSubmitting={isSubmitting}
               apiError={apiError}
             />
+            <p className="text-center text-sm text-muted">
+              ¿Ya tenés cuenta?{' '}
+              <Link
+                to="/ingresar"
+                className="inline-flex min-h-11 items-center font-bold text-brand underline"
+              >
+                Ingresá acá
+              </Link>
+            </p>
           </Card>
         )}
       </div>
