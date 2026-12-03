@@ -12,6 +12,12 @@ import {
   type SessionUser,
 } from '../../../../src/modules/auth/schemas/auth.schema';
 import {
+  categoryListResponseSchema,
+  categorySchema,
+  type Category,
+  type CategoryListResponse,
+} from '../../../../src/modules/businesses/schemas/business-profile.schema';
+import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
 } from '../../../../src/shared/api/contract/api-constants.generated';
@@ -26,6 +32,11 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
     expectTypeOf<ApiSchemas['RegisterResponse']>().toExtend<RegisterResponse>();
     expectTypeOf<LoginFormValues>().toExtend<ApiSchemas['LoginBody']>();
     expectTypeOf<ApiSchemas['SessionUser']>().toExtend<SessionUser>();
+  });
+
+  it('covers business Category and CategoryListResponse schemas from the contract', () => {
+    expectTypeOf<ApiSchemas['Category']>().toExtend<Category>();
+    expectTypeOf<ApiSchemas['CategoryListResponse']>().toExtend<CategoryListResponse>();
   });
 
   it('respeta los límites MIN_PASSWORD_LENGTH y MAX_PASSWORD_LENGTH del contrato', () => {
@@ -68,6 +79,7 @@ interface OpenApiProperty {
 }
 
 interface OpenApiSchema {
+  example?: unknown;
   properties?: Record<string, OpenApiProperty>;
 }
 
@@ -116,5 +128,15 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
   it('SessionUser passes sessionUserSchema', () => {
     const example = exampleFromProperties(document.components?.schemas?.SessionUser);
     expect(example).toMatchObject(sessionUserSchema.parse(example));
+  });
+
+  it('CategoryListResponse example passes categoryListResponseSchema and categorySchema', () => {
+    const example = document.components?.schemas?.CategoryListResponse?.example;
+    const parsed = categoryListResponseSchema.parse(example);
+
+    expect(parsed.data.length).toBeGreaterThan(0);
+    for (const item of parsed.data) {
+      expect(categorySchema.parse(item)).toEqual(item);
+    }
   });
 });
