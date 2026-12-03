@@ -1,17 +1,32 @@
-import { createBrowserRouter } from 'react-router';
-import { RegisterPage } from '../modules/auth';
+import { createBrowserRouter, type RouteObject } from 'react-router';
+import { LoginPage, ProtectedRoute, RegisterPage } from '../modules/auth';
 import { PanelLayout } from './layout/PanelLayout';
+import { SessionRoot } from './layout/SessionRoot';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 // Todas las rutas del panel en un solo lugar (D-32). Cada módulo exporta sus páginas desde su
 // index.ts y se registran acá. Las URLs van en español porque las ve el usuario (D-29).
-// Las rutas dentro de PanelLayout llevan el menú; el registro (/registro, US-12) y el ingreso (/ingresar, US-13) van afuera.
-export const router = createBrowserRouter([
-  { path: '/registro', Component: RegisterPage },
+// Las rutas dentro de ProtectedRoute y PanelLayout requieren sesión y llevan el menú;
+// /ingresar (US-13) y /registro (US-12) son públicas.
+export const panelRoutes: RouteObject[] = [
   {
-    Component: PanelLayout,
-    children: [{ index: true, Component: HomePage }],
+    Component: SessionRoot,
+    children: [
+      { path: '/ingresar', Component: LoginPage },
+      { path: '/registro', Component: RegisterPage },
+      {
+        Component: ProtectedRoute,
+        children: [
+          {
+            Component: PanelLayout,
+            children: [{ index: true, Component: HomePage }],
+          },
+        ],
+      },
+      { path: '*', Component: NotFoundPage },
+    ],
   },
-  { path: '*', Component: NotFoundPage },
-]);
+];
+
+export const router = createBrowserRouter(panelRoutes);
