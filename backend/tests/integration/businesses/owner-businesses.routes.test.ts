@@ -1,0 +1,498 @@
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../../../src/app.js';
+import { JwtTokenService } from '../../../src/infrastructure/auth/jwt-token.service.js';
+import { BusinessController } from '../../../src/modules/businesses/controllers/business.controller.js';
+import { OwnerBusinessController } from '../../../src/modules/businesses/controllers/owner-business.controller.js';
+import { BusinessService } from '../../../src/modules/businesses/services/business.service.js';
+import { OwnerBusinessService } from '../../../src/modules/businesses/services/owner-business.service.js';
+import { OpeningHoursService } from '../../../src/modules/opening-hours/services/opening-hours.service.js';
+import { SessionCookie } from '../../../src/shared/http/session-cookie.js';
+import { createRequireAuth } from '../../../src/shared/middlewares/require-auth.js';
+import { createRequireBusinessOwner } from '../../../src/shared/middlewares/require-business-owner.js';
+import { InMemoryBusinessStore } from '../../support/in-memory-business.store.js';
+
+// Levanta la API real (rutas, validación, sesión, control de acceso y errores) con una base en
+// memoria compartida entre el panel y la ficha pública, así las pruebas no necesitan PostgreSQL.
+const SECRET = 'clave-de-prueba-de-al-menos-32-caracteres';
+
+interface ErrorBody {
+  error: { code: string; message: string; details: { path: string; message: string }[] };
+}
+
+async function startApi() {
+  const store = new InMemoryBusinessStore();
+  const tokens = new JwtTokenService(SECRET, 60);
+  const sessionCookie = new SessionCookie({ secure: false, sameSite: 'lax', maxAgeMs: 60_000 });
+  const businessService = new BusinessService(store, new OpeningHoursService());
+  const server: Server = createApp({
+    businessController: new BusinessController(businessService),
+    ownerBusinessController: new OwnerBusinessController(new OwnerBusinessService(store)),
+    requireAuth: createRequireAuth(sessionCookie, tokens),
+    requireBusinessOwner: createRequireBusinessOwner(businessService),
+  }).listen(0);
+  await new Promise<void>((resolve) => server.once('listening', resolve));
+  const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
+
+  const asUser = (id: string) => `session=${tokens.sign({ id, role: 'owner' })}`;
+  const send = (method: string, path: string, options: { cookie?: string; body?: unknown } = {}) =>
+    fetch(`${baseUrl}${path}`, {
+      method,
+      headers: {
+        ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(options.cookie ? { Cookie: options.cookie } : {}),
+      },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    });
+
+  return {
+    store,
+    baseUrl,
+    asUser,
+    send,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
+type Api = Awaited<ReturnType<typeof startApi>>;
+
+const bakery = { name: 'Panadería La Espiga', categorySlug: 'panaderia' };
+
+describe('POST /api/businesses', () => {
+  let api: Api;
+
+  beforeEach(async () => {
+    api = await startApi();
+  });
+
+  afterEach(() => api.close());
+
+  it('responde 401 UNAUTHORIZED sin sesión y no guarda nada', async () => {
+    const response = await api.send('POST', '/businesses', { body: bakery });
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(401);
+    expect(body.error.code).toBe('UNAUTHORIZED');
+    expect(api.store.businesses).toHaveLength(0);
+  });
+
+  it('crea la ficha (201), con el slug del nombre y el dueño de la sesión', async () => {
+    const response = await api.send('POST', '/businesses', {
+      cookie: api.asUser('user-1'),
+      body: {
+        ...bakery,
+        description: 'Pan casero y facturas.',
+        channels: { whatsapp: { value: '+54 379 412-3456', isPublic: true } },
+        paymentMethods: ['cash', 'transfer'],
+        offersDelivery: true,
+      },
+    });
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({
+      slug: 'panaderia-la-espiga',
+      name: 'Panadería La Espiga',
+      description: 'Pan casero y facturas.',
+      category: { slug: 'panaderia', name: 'Panadería' },
+      photoUrl: null,
+      channels: { whatsapp: { value: '+543794123456', isPublic: true }, instagram: null },
+      paymentMethods: ['cash', 'transfer'],
+      offersDelivery: true,
+      isPaused: false,
+    });
+    expect(api.store.bySlug('panaderia-la-espiga')?.ownerId).toBe('user-1');
+  });
+
+  it('lo guardado se ve en la ficha pública', async () => {
+    await api.send('POST', '/businesses', {
+      cookie: api.asUser('user-1'),
+      body: { ...bakery, paymentMethods: ['card'], offersDelivery: true },
+    });
+
+    const response = await api.send('GET', '/businesses/panaderia-la-espiga');
+    const body = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({
+      name: 'Panadería La Espiga',
+      category: { slug: 'panaderia', name: 'Panadería' },
+      paymentMethods: ['card'],
+      offersDelivery: true,
+      channels: [],
+    });
+  });
+
+  it('responde 400 VALIDATION_ERROR si falta el nombre', async () => {
+    const response = await api.send('POST', '/businesses', {
+      cookie: api.asUser('user-1'),
+      body: { categorySlug: 'panaderia' },
+    });
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(400);
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(body.error.details.map((detail) => detail.path)).toEqual(['body.name']);
+  });
+
+  it('responde 400 si la descripción pasa los 80 caracteres', async () => {
+    const response = await api.send('POST', '/businesses', {
+      cookie: api.asUser('user-1'),
+      body: { ...bakery, description: 'a'.repeat(81) },
+    });
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(400);
+    expect(body.error.details.map((detail) => detail.path)).toEqual(['body.description']);
+    expect(api.store.businesses).toHaveLength(0);
+  });
+
+  it.each([
+    ['un WhatsApp sin código de país', { whatsapp: { value: '3794123456', isPublic: true } }],
+    ['un Instagram con espacios', { instagram: { value: 'la espiga', isPublic: true } }],
+    ['un canal sin el interruptor', { whatsapp: { value: '+5493794123456' } }],
+  ])('responde 400 con %s', async (_name, channels) => {
+    const response = await api.send('POST', '/businesses', {
+      cookie: api.asUser('user-1'),
+      body: { ...bakery, channels },
+    });
+
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as ErrorBody).error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('responde 400 con un medio de pago que no existe', async () => {
+    const response = await api.send('POST', '/businesses', {
+      cookie: api.asUser('user-1'),
+      body: { ...bakery, paymentMethods: ['bitcoin'] },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it('responde 400 con un rubro que no existe', async () => {
+    const response = await api.send('POST', '/businesses', {
+      cookie: api.asUser('user-1'),
+      body: { ...bakery, categorySlug: 'astrologia' },
+    });
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(400);
+    expect(body.error.details).toEqual([
+      { path: 'body.categorySlug', message: 'No existe ese rubro' },
+    ]);
+  });
+
+  it('responde 409 BUSINESS_ALREADY_EXISTS si el dueño ya tiene un negocio', async () => {
+    const cookie = api.asUser('user-1');
+    await api.send('POST', '/businesses', { cookie, body: bakery });
+
+    const response = await api.send('POST', '/businesses', {
+      cookie,
+      body: { name: 'Kiosco', categorySlug: 'kiosco' },
+    });
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(409);
+    expect(body.error.code).toBe('BUSINESS_ALREADY_EXISTS');
+    expect(api.store.businesses).toHaveLength(1);
+  });
+
+  it('dos dueños con el mismo nombre reciben slugs distintos', async () => {
+    await api.send('POST', '/businesses', { cookie: api.asUser('user-1'), body: bakery });
+
+    const response = await api.send('POST', '/businesses', {
+      cookie: api.asUser('user-2'),
+      body: bakery,
+    });
+
+    expect(((await response.json()) as { slug: string }).slug).toBe('panaderia-la-espiga-2');
+  });
+
+  it('responde 400 INVALID_JSON con un cuerpo que no es JSON', async () => {
+    const response = await fetch(`${api.baseUrl}/businesses`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: api.asUser('user-1') },
+      body: '{"name": ',
+    });
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(400);
+    expect(body.error.code).toBe('INVALID_JSON');
+  });
+});
+
+describe('PATCH /api/businesses/:slug', () => {
+  let api: Api;
+
+  beforeEach(async () => {
+    api = await startApi();
+    api.store.seed({
+      ownerId: 'user-1',
+      slug: 'panaderia-la-espiga',
+      name: 'Panadería La Espiga',
+      channels: [
+        { type: 'whatsapp', value: '+5493794123456', isPublic: true },
+        { type: 'instagram', value: 'laespiga', isPublic: true },
+      ],
+    });
+    api.store.seed({ ownerId: 'user-2', slug: 'kiosco-la-esquina', name: 'Kiosco La Esquina' });
+  });
+
+  afterEach(() => api.close());
+
+  const patch = (slug: string, body: unknown, cookie?: string) =>
+    api.send('PATCH', `/businesses/${slug}`, { body, ...(cookie ? { cookie } : {}) });
+
+  it('responde 401 UNAUTHORIZED sin sesión', async () => {
+    const response = await patch('panaderia-la-espiga', { name: 'Nuevo' });
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(401);
+    expect(body.error.code).toBe('UNAUTHORIZED');
+    expect(api.store.bySlug('panaderia-la-espiga')?.name).toBe('Panadería La Espiga');
+  });
+
+  it('responde 403 FORBIDDEN sobre el negocio de otro dueño y no lo modifica', async () => {
+    const response = await patch('kiosco-la-esquina', { name: 'Robado' }, api.asUser('user-1'));
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(403);
+    expect(body.error.code).toBe('FORBIDDEN');
+    expect(api.store.bySlug('kiosco-la-esquina')?.name).toBe('Kiosco La Esquina');
+  });
+
+  it('responde 403 antes que 400: un cuerpo inválido sobre un negocio ajeno no revela validaciones', async () => {
+    const response = await patch('kiosco-la-esquina', {}, api.asUser('user-1'));
+
+    expect(response.status).toBe(403);
+  });
+
+  it('responde 404 BUSINESS_NOT_FOUND si el negocio no existe', async () => {
+    const response = await patch('no-existe', { name: 'Nuevo' }, api.asUser('user-1'));
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(404);
+    expect(body.error.code).toBe('BUSINESS_NOT_FOUND');
+  });
+
+  it('edita la ficha (200) y el cambio se ve en la ficha pública', async () => {
+    const response = await patch(
+      'panaderia-la-espiga',
+      {
+        description: 'Ahora también tortas.',
+        paymentMethods: ['mercado_pago'],
+        offersDelivery: true,
+      },
+      api.asUser('user-1'),
+    );
+    const publicResponse = await api.send('GET', '/businesses/panaderia-la-espiga');
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      slug: 'panaderia-la-espiga',
+      description: 'Ahora también tortas.',
+      paymentMethods: ['mercado_pago'],
+      offersDelivery: true,
+    });
+    expect(await publicResponse.json()).toMatchObject({
+      description: 'Ahora también tortas.',
+      paymentMethods: ['mercado_pago'],
+      offersDelivery: true,
+    });
+  });
+
+  it('el slug no cambia aunque se edite el nombre: la ficha sigue en la misma dirección', async () => {
+    const response = await patch(
+      'panaderia-la-espiga',
+      { name: 'La Espiga de Oro' },
+      api.asUser('user-1'),
+    );
+    const oldUrl = await api.send('GET', '/businesses/panaderia-la-espiga');
+    const newUrl = await api.send('GET', '/businesses/la-espiga-de-oro');
+
+    expect(((await response.json()) as { slug: string }).slug).toBe('panaderia-la-espiga');
+    expect(((await oldUrl.json()) as { name: string }).name).toBe('La Espiga de Oro');
+    expect(newUrl.status).toBe(404);
+  });
+
+  describe('visibilidad de los canales (US-16)', () => {
+    it('un canal oculto no aparece en la API pública, aunque el dueño lo siga viendo', async () => {
+      const cookie = api.asUser('user-1');
+
+      const edited = await patch(
+        'panaderia-la-espiga',
+        { channels: { whatsapp: { value: '+5493794123456', isPublic: false } } },
+        cookie,
+      );
+      const publicResponse = await api.send('GET', '/businesses/panaderia-la-espiga');
+      const publicText = await publicResponse.text();
+      const mine = await api.send('GET', '/me/businesses', { cookie });
+
+      expect(edited.status).toBe(200);
+      expect(JSON.parse(publicText)).toMatchObject({
+        channels: [{ type: 'instagram', value: 'laespiga' }],
+      });
+      // Ni el valor ni el tipo del canal oculto salen en ninguna parte de la respuesta pública.
+      expect(publicText).not.toContain('5493794123456');
+      expect(publicText).not.toContain('whatsapp');
+      expect(publicText).not.toContain('isPublic');
+      expect(await mine.json()).toMatchObject({
+        data: [{ channels: { whatsapp: { value: '+5493794123456', isPublic: false } } }],
+      });
+    });
+
+    it('volver a mostrar un canal lo devuelve a la API pública', async () => {
+      const cookie = api.asUser('user-1');
+      await patch(
+        'panaderia-la-espiga',
+        { channels: { instagram: { value: 'laespiga', isPublic: false } } },
+        cookie,
+      );
+
+      await patch(
+        'panaderia-la-espiga',
+        { channels: { instagram: { value: 'laespiga', isPublic: true } } },
+        cookie,
+      );
+      const publicResponse = await api.send('GET', '/businesses/panaderia-la-espiga');
+
+      expect(await publicResponse.json()).toMatchObject({
+        channels: [
+          { type: 'whatsapp', value: '+5493794123456' },
+          { type: 'instagram', value: 'laespiga' },
+        ],
+      });
+    });
+
+    it('con null borra un canal: ni el dueño ni los vecinos lo ven', async () => {
+      const cookie = api.asUser('user-1');
+
+      const edited = await patch('panaderia-la-espiga', { channels: { whatsapp: null } }, cookie);
+      const publicResponse = await api.send('GET', '/businesses/panaderia-la-espiga');
+
+      expect(((await edited.json()) as { channels: unknown }).channels).toEqual({
+        whatsapp: null,
+        instagram: { value: 'laespiga', isPublic: true },
+      });
+      expect(await publicResponse.json()).toMatchObject({
+        channels: [{ type: 'instagram', value: 'laespiga' }],
+      });
+    });
+
+    it('responde 400 y no guarda nada si un canal no cumple el formato', async () => {
+      const response = await patch(
+        'panaderia-la-espiga',
+        { name: 'Cambio', channels: { whatsapp: { value: '12345', isPublic: true } } },
+        api.asUser('user-1'),
+      );
+      const body = (await response.json()) as ErrorBody;
+
+      expect(response.status).toBe(400);
+      expect(body.error.details.map((detail) => detail.path)).toEqual([
+        'body.channels.whatsapp.value',
+      ]);
+      expect(api.store.bySlug('panaderia-la-espiga')?.name).toBe('Panadería La Espiga');
+    });
+  });
+
+  it('responde 400 con un cuerpo sin ningún dato para editar', async () => {
+    const response = await patch('panaderia-la-espiga', {}, api.asUser('user-1'));
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(400);
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('responde 400 si la descripción pasa los 80 caracteres', async () => {
+    const response = await patch(
+      'panaderia-la-espiga',
+      { description: 'a'.repeat(81) },
+      api.asUser('user-1'),
+    );
+
+    expect(response.status).toBe(400);
+  });
+});
+
+describe('GET /api/me/businesses', () => {
+  let api: Api;
+
+  beforeEach(async () => {
+    api = await startApi();
+  });
+
+  afterEach(() => api.close());
+
+  it('responde 401 UNAUTHORIZED sin sesión', async () => {
+    const response = await api.send('GET', '/me/businesses');
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(401);
+    expect(body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('devuelve una lista vacía a un dueño sin negocio', async () => {
+    const response = await api.send('GET', '/me/businesses', { cookie: api.asUser('user-1') });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: [], page: 1, limit: 20, total: 0 });
+  });
+
+  it('devuelve solo el negocio del dueño de la sesión, con todos sus datos', async () => {
+    api.store.seed({
+      ownerId: 'user-1',
+      slug: 'panaderia-la-espiga',
+      name: 'Panadería La Espiga',
+      description: 'Pan casero.',
+      channels: [{ type: 'instagram', value: 'laespiga', isPublic: false }],
+      paymentMethods: ['cash'],
+      offersDelivery: true,
+    });
+    api.store.seed({ ownerId: 'user-2', slug: 'kiosco-la-esquina' });
+
+    const response = await api.send('GET', '/me/businesses', { cookie: api.asUser('user-1') });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      data: [
+        {
+          slug: 'panaderia-la-espiga',
+          name: 'Panadería La Espiga',
+          description: 'Pan casero.',
+          category: { slug: 'panaderia', name: 'Panadería' },
+          photoUrl: null,
+          channels: { whatsapp: null, instagram: { value: 'laespiga', isPublic: false } },
+          paymentMethods: ['cash'],
+          offersDelivery: true,
+          isPaused: false,
+        },
+      ],
+      page: 1,
+      limit: 20,
+      total: 1,
+    });
+  });
+
+  it('responde 400 con un limit fuera de rango', async () => {
+    const response = await api.send('GET', '/me/businesses?limit=500', {
+      cookie: api.asUser('user-1'),
+    });
+
+    expect(response.status).toBe(400);
+  });
+});
+
+describe('rutas públicas de negocios', () => {
+  it('siguen sin pedir sesión', async () => {
+    const api = await startApi();
+    api.store.seed({ ownerId: 'user-1', slug: 'panaderia-la-espiga' });
+
+    const list = await api.send('GET', '/businesses');
+    const detail = await api.send('GET', '/businesses/panaderia-la-espiga');
+    await api.close();
+
+    expect(list.status).toBe(200);
+    expect(detail.status).toBe(200);
+  });
+});

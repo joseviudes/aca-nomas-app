@@ -5,6 +5,8 @@ import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import type { AuthController } from './modules/auth/controllers/auth.controller.js';
+import type { BusinessController } from './modules/businesses/controllers/business.controller.js';
+import type { OwnerBusinessController } from './modules/businesses/controllers/owner-business.controller.js';
 import { createApiRouter } from './routes.js';
 import { createCors } from './shared/middlewares/cors.js';
 import { errorHandler } from './shared/middlewares/error-handler.js';
@@ -16,14 +18,20 @@ export interface AppOptions {
   apiDocs?: boolean;
   // Los arma container.ts (D-06). Sin ellos, la app arranca sin esas rutas (por ejemplo, en pruebas).
   authController?: AuthController;
+  businessController?: BusinessController;
+  ownerBusinessController?: OwnerBusinessController;
   requireAuth?: RequestHandler;
+  requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
 }
 
 export function createApp({
   apiDocs = env.NODE_ENV !== 'production',
   authController,
+  businessController,
+  ownerBusinessController,
   requireAuth,
+  requireBusinessOwner,
   loginRateLimit,
 }: AppOptions = {}): Express {
   const app = express();
@@ -46,7 +54,18 @@ export function createApp({
     });
   }
 
-  app.use('/api', createApiRouter({ apiDocs, authController, requireAuth, loginRateLimit }));
+  app.use(
+    '/api',
+    createApiRouter({
+      apiDocs,
+      authController,
+      businessController,
+      ownerBusinessController,
+      requireAuth,
+      requireBusinessOwner,
+      loginRateLimit,
+    }),
+  );
 
   // Siempre al final: primero el 404 y después el manejador de errores.
   app.use(notFound);

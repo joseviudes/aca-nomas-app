@@ -50,6 +50,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.42    | 01/12/2026 | José            | Agrega y acepta D-61: el listado se ordena (abiertos primero y por cercanía) y suma la distancia en el servicio, de US-05 y US-06. D-59 pasa a reemplazada parcialmente                                               |
 | 0.43    | 01/12/2026 | Tobias          | Agrega y acepta D-62: geolocalización del visitante en el cliente sin coordenadas en la URL. Actualiza la nota de D-44 sobre US-06 (renumerada desde D-61 al integrar D-61 de US-05·06 BE)                             |
 | 0.44    | 01/12/2026 | José            | Agrega y acepta D-63 y D-64: la sesión (JWT en cookie, `GET /api/auth/me`, `JWT_SECRET`) y el control de acceso del panel (límite de login, `requireAuth`, `requireBusinessOwner`), de US-13·14 BE. Completa D-10 |
+| 0.45    | 01/12/2026 | José            | Agrega y acepta D-65: ficha del dueño (un negocio por dueño, localidad asignada por el servidor, formato de los canales, slug), de US-15·16·17 BE. Resuelve en D-20 "un dueño con varios negocios" para el MVP |
 
 ## Índice
 
@@ -119,6 +120,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-62 | Geolocalización del visitante en el cliente sin coordenadas en la URL                 | Aceptada                                                  |
 | D-63 | Sesión con JWT en cookie `session`, `GET /api/auth/me` y `JWT_SECRET`                 | Aceptada                                                  |
 | D-64 | Control de acceso del panel: límite de login, `requireAuth` y `requireBusinessOwner`  | Aceptada                                                  |
+| D-65 | Ficha del dueño: un negocio por dueño, localidad del servidor, canales y slug         | Aceptada                                                  |
 
 ---
 
@@ -303,7 +305,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | ------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | Localidad inicial              | Mantilla, Corrientes. El seed la usa con centro en la plaza                                        | Resuelta                              |
 | Aprobación de fichas nuevas    | Se publican de inmediato                                                                           | A confirmar                           |
-| Un dueño con varios negocios   | El modelo lo permite; la interfaz del MVP muestra uno                                              | A confirmar                           |
+| Un dueño con varios negocios   | El modelo lo permite; la interfaz del MVP muestra uno                                              | Resuelta para el MVP en D-65          |
 | Rubros                         | Lista fija chica por seed; administración en otra fase                                             | A definir                             |
 | Frontend de la web pública     | Next.js o renderizado en el servidor para vistas previas al compartir; panel como SPA con Vite     | Resuelta en D-27                      |
 | Hosting del primer despliegue  | Sin definir                                                                                        | Pendiente                             |
@@ -879,3 +881,35 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:**
   - **Pendiente:** detrás de un proxy (el hosting) todas las requests pueden llegar con la IP del proxy, y entonces el límite sería compartido por todos los usuarios. Al desplegar hay que configurar `trust proxy` en Express si corresponde.
   - Surgió en US-13·14 (`[BE] Sesión y permisos`).
+
+## D-65 Ficha del dueño: un negocio por dueño, localidad del servidor, canales y slug
+
+- **Decisión:** completa lo que D-20 y D-22 dejaron abierto para US-15, US-16 y US-17.
+  - **Un negocio por dueño.** `POST /api/businesses` responde `409 BUSINESS_ALREADY_EXISTS` si el dueño de la sesión ya tiene uno. Es una regla del servicio: el modelo sigue permitiendo varios (D-22), así que levantarla no necesita migración. `GET /api/me/businesses` devuelve la lista paginada de siempre (D-25) con 0 o 1 elemento, para que el contrato no cambie si algún día son varios.
+  - **La localidad la asigna el servidor.** El cuerpo no trae localidad: el servicio usa la más antigua de la tabla `localities`, que en el MVP es la única (Mantilla, D-20). Si la tabla está vacía, responde `500` y el detalle queda en el log, porque falta cargar el seed y no es un error del cliente.
+  - **Dirección y teléfono quedan afuera del MVP.** El ERS y las historias (RF-16 a RF-18) no los piden: el contacto es WhatsApp e Instagram (RN-06) y el lugar lo da el pin del mapa (US-18). No hay migración. Si se quieren, se suman con una decisión nueva.
+  - **Formato de los canales**, validado con Zod en el borde:
+    - **WhatsApp:** formato internacional (E.164): `+` y de 8 a 15 dígitos, el primero distinto de 0. Antes de validar se sacan los espacios, guiones y paréntesis, así `+54 9 379 412-3456` se guarda como `+5493794123456`.
+    - **Instagram:** usuario sin `@`, de 1 a 30 caracteres entre letras, números, punto y guion bajo. Si llega con `@` al principio, se saca.
+    - **Interruptor obligatorio:** cada canal que se manda lleva `value` e `isPublic` juntos. Un `isPublic` con valor por defecto permitiría que editar el número de un canal oculto lo dejara público sin que el dueño lo note (RN-06).
+    - **Alta y borrado:** al editar, un canal sin la clave queda como está y con `null` se borra. Un canal en `null` al crear no se guarda.
+  - **Los canales ocultos no salen de la API pública.** `GET /api/businesses/:slug` devuelve `channels` como una lista de `{ type, value }` con solo los visibles, sin el interruptor. Lo filtra `BusinessService.getBySlug`, el único lugar que arma esa respuesta; el repositorio devuelve todos. El dueño los ve todos, con su `isPublic`, en `GET /api/me/businesses` y en las respuestas de `POST` y `PATCH`.
+  - **El slug sale del nombre y no cambia.** Se genera con `toUniqueSlug` al crear: `panaderia-la-espiga`, y `panaderia-la-espiga-2` si ya existe (RN-05). Al editar el nombre no se toca: la dirección de la ficha pública no se rompe. Si `PATCH` trae un `slug`, se ignora.
+  - **Rubro por slug.** El cuerpo trae `categorySlug` (el de `GET /api/categories`). Un rubro que no existe responde `400 VALIDATION_ERROR` con `body.categorySlug` en `details`, como cualquier dato mal enviado.
+  - **Edición parcial.** `PATCH` manda solo lo que cambia y tiene que traer al menos un dato (si no, `400`). `paymentMethods` reemplaza la lista entera; una lista vacía quita todos los medios de pago. `description` en `null` o vacía deja el negocio sin descripción.
+  - **Tope del nombre:** 100 caracteres (`MAX_NAME_LENGTH`), el mismo que el texto de búsqueda (D-57). La descripción sigue en 80 (RF-16).
+  - **Respuesta del panel:** `POST` (`201`) y `PATCH` (`200`) devuelven la ficha completa tal como la ve el dueño (`OwnerBusiness`), así el panel no necesita pedirla de nuevo. No lleva el estado actual: el estado con su motivo es de US-25.
+  - **Puerto aparte.** Las escrituras van por `OwnerBusinessRepository` (`shared/ports/`) y `OwnerBusinessService`, separados de `BusinessRepository` y `BusinessService`, que quedan para la lectura pública.
+- **Motivo:** el MVP muestra un negocio por dueño y una localidad (D-20), así que pedirle al panel que elija localidad o negocio sumaría pantallas y un endpoint de localidades que nadie usa. Dejar la regla en el servicio y no en la base permite levantarla sin migrar. Aceptar el formato que escribe el dueño y normalizarlo en el borde evita que el panel tenga que limpiar los textos y deja un valor guardado uniforme, que es el que después usan los enlaces de WhatsApp e Instagram. Filtrar los canales ocultos en el único lugar que arma la ficha pública hace que no haya otra ruta por la que se escapen (RN-06).
+- **Descartado:**
+  - **Que el cliente mande `localityId`.** Obliga a exponer la lista de localidades y deja que se cree un negocio en una localidad que no existe en la interfaz.
+  - **Una variable de entorno con la localidad por defecto.** Suma una variable y su validación para algo que la base ya sabe.
+  - **Varios negocios por dueño desde ya.** El modelo lo permite, pero faltaría decidir en el panel cuál se edita; sin esa decisión, solo suma casos sin pantalla.
+  - **Agregar `address` o un canal `phone`.** Necesitan migración, seed y cambios de ERS para un dato que ninguna historia pide.
+  - **`isPublic` con valor por defecto `true`.** Ver "Interruptor obligatorio".
+  - **Rechazar con `400` los formatos con espacios o con `@`.** Obliga al panel a limpiar lo que escribe el dueño antes de mandarlo.
+  - **Devolver los canales ocultos en la API pública con un `isPublic` para que la web los ignore.** Un canal oculto no tiene que salir del servidor (RN-06).
+- **Nota:**
+  - **Condición de carrera conocida:** dos altas simultáneas con el mismo nombre pueden calcular el mismo slug; la restricción única de la base rechaza la segunda y sale como `500`. Con una sola localidad y altas manuales no se espera, y no se agrega un reintento hasta que aparezca. Lo mismo vale para "un negocio por dueño": la comprobación no es atómica porque la base no tiene una restricción única sobre `owner_id` (D-22).
+  - `POST /api/businesses` pide sesión pero no revisa el rol: cualquier usuario con sesión puede crear su ficha. El MVP no tiene panel de administración (D-22), así que en la práctica solo la crean dueños.
+  - Surgió en US-15·16·17 (`[BE] Ficha del dueño`).

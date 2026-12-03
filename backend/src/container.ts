@@ -7,10 +7,13 @@ import { PrismaUserRepository } from './modules/auth/repositories/prisma-user.re
 import { AuthService } from './modules/auth/services/auth.service.js';
 import { BusinessController } from './modules/businesses/controllers/business.controller.js';
 import { CategoryController } from './modules/businesses/controllers/category.controller.js';
+import { OwnerBusinessController } from './modules/businesses/controllers/owner-business.controller.js';
 import { PrismaBusinessRepository } from './modules/businesses/repositories/prisma-business.repository.js';
 import { PrismaCategoryRepository } from './modules/businesses/repositories/prisma-category.repository.js';
+import { PrismaOwnerBusinessRepository } from './modules/businesses/repositories/prisma-owner-business.repository.js';
 import { BusinessService } from './modules/businesses/services/business.service.js';
 import { CategoryService } from './modules/businesses/services/category.service.js';
+import { OwnerBusinessService } from './modules/businesses/services/owner-business.service.js';
 import { OpeningHoursService } from './modules/opening-hours/services/opening-hours.service.js';
 import { SessionCookie } from './shared/http/session-cookie.js';
 import { createLoginRateLimit } from './shared/middlewares/login-rate-limit.js';
@@ -34,6 +37,7 @@ const authService = new AuthService(userRepository, tokenService);
 const openingHoursService = new OpeningHoursService();
 const businessRepository = new PrismaBusinessRepository(prisma);
 const businessService = new BusinessService(businessRepository, openingHoursService);
+const ownerBusinessService = new OwnerBusinessService(new PrismaOwnerBusinessRepository(prisma));
 const categoryRepository = new PrismaCategoryRepository(prisma);
 const categoryService = new CategoryService(categoryRepository);
 
@@ -45,6 +49,7 @@ export const container = {
   requireBusinessOwner: createRequireBusinessOwner(businessService),
   loginRateLimit: createLoginRateLimit(LOGIN_RATE_LIMIT),
   businessController: new BusinessController(businessService),
+  ownerBusinessController: new OwnerBusinessController(ownerBusinessService),
   categoryController: new CategoryController(categoryService),
 };
 
