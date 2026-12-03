@@ -553,7 +553,7 @@ export interface paths {
         };
         /**
          * Devuelve la ficha pública de un negocio
-         * @description Público, sin sesión (US-08 y US-09). La web la muestra en /negocios/[slug] (D-29). Si el negocio no existe, responde 404 y la web muestra su página 404 (RF-08). Un slug mal escrito (con mayúsculas o tildes) también da 404: ningún negocio lo tiene. status es el estado en el momento de la consulta (RN-01), con la hora de cierre si está abierto y la próxima apertura si no, en UTC. schedule es el horario semanal en hora local de la localidad: siempre 7 días de lunes a domingo, con today para marcar el día de hoy. La web no calcula nada: muestra lo que devuelve la API. channels (US-16) trae solo los canales que el dueño dejó visibles: uno oculto no figura, y sin ninguno visible viene vacía (RN-06). paymentMethods y offersDelivery (US-17) son los medios de pago y la entrega a domicilio que cargó el dueño.
+         * @description Público, sin sesión (US-08 y US-09). La web la muestra en /negocios/[slug] (D-29). Si el negocio no existe, responde 404 y la web muestra su página 404 (RF-08). Un slug mal escrito (con mayúsculas o tildes) también da 404: ningún negocio lo tiene. status es el estado en el momento de la consulta (RN-01), con la hora de cierre si está abierto y la próxima apertura si no, en UTC. schedule es el horario semanal en hora local de la localidad: siempre 7 días de lunes a domingo, con today para marcar el día de hoy. La web no calcula nada: muestra lo que devuelve la API. channels (US-16) trae solo los canales que el dueño dejó visibles: uno oculto no figura, y sin ninguno visible viene vacía (RN-06). Cada canal trae su url (US-10, D-67), lista para el botón: https://wa.me/<número sin +> con un mensaje inicial para WhatsApp y https://www.instagram.com/<usuario> para Instagram; value es el texto para mostrar. directionsUrl es el enlace de "Cómo llegar": Google Maps con las coordenadas del negocio como destino, o null si el negocio no tiene ubicación (hasta US-18, solo los del seed la tienen): en ese caso la web no muestra el botón. paymentMethods y offersDelivery (US-17) son los medios de pago y la entrega a domicilio que cargó el dueño.
          */
         get: {
             parameters: {
@@ -1756,9 +1756,16 @@ export interface components {
          *       "channels": [
          *         {
          *           "type": "whatsapp",
-         *           "value": "+5493794123456"
+         *           "value": "+5493794123456",
+         *           "url": "https://wa.me/5493794123456?text=Hola%2C%20vi%20tu%20negocio%20en%20Ac%C3%A1N%C3%B3mas%20y%20quiero%20hacerte%20una%20consulta."
+         *         },
+         *         {
+         *           "type": "instagram",
+         *           "value": "laespiga.ctes",
+         *           "url": "https://www.instagram.com/laespiga.ctes"
          *         }
          *       ],
+         *       "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537",
          *       "paymentMethods": [
          *         "cash",
          *         "transfer"
@@ -1780,6 +1787,8 @@ export interface components {
             schedule: components["schemas"]["WeeklySchedule"];
             /** @description Solo los canales que el dueño dejó visibles (US-16). Vacía si no hay ninguno */
             channels: components["schemas"]["ContactChannel"][];
+            /** @description Enlace de "Cómo llegar" (US-10): Google Maps con las coordenadas del negocio como destino. null si el negocio no tiene ubicación cargada (hasta US-18, solo la tienen los del seed) */
+            directionsUrl: string | null;
             /** @description Medios de pago que acepta (US-17). Vacía si no cargó ninguno */
             paymentMethods: ("cash" | "transfer" | "card" | "mercado_pago")[];
             /** @description Si hace entregas a domicilio (US-17) */
@@ -1800,8 +1809,13 @@ export interface components {
         ContactChannel: {
             /** @enum {string} */
             type: "whatsapp" | "instagram";
-            /** @description whatsapp: número en formato internacional con + (+5493794123456) · instagram: usuario sin @ */
+            /** @description Para mostrar. whatsapp: número en formato internacional con + (+5493794123456) · instagram: usuario sin @ */
             value: string;
+            /**
+             * Format: uri
+             * @description Enlace del botón. whatsapp: https://wa.me/<número sin +> con un mensaje inicial · instagram: https://www.instagram.com/<usuario>
+             */
+            url: string;
         };
         /**
          * @example {

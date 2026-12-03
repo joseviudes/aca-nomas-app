@@ -365,6 +365,34 @@ describe('PATCH /api/businesses/:slug', () => {
       });
     });
 
+    // US-10 (D-67): el enlace de cada botón sale del servidor, y "Cómo llegar" de las coordenadas.
+    it('la ficha pública trae el enlace de cada canal visible y el de "Cómo llegar"', async () => {
+      const business = api.store.bySlug('panaderia-la-espiga');
+      if (!business) throw new Error('Falta el negocio de la prueba');
+      business.latitude = -28.7506;
+      business.longitude = -58.6537;
+
+      const response = await api.send('GET', '/businesses/panaderia-la-espiga');
+      const body = (await response.json()) as {
+        channels: { type: string; url: string }[];
+        directionsUrl: string | null;
+      };
+
+      expect(body.channels.map((channel) => channel.url)).toEqual([
+        expect.stringMatching(/^https:\/\/wa\.me\/5493794123456\?text=/) as unknown,
+        'https://www.instagram.com/laespiga',
+      ]);
+      expect(body.directionsUrl).toBe(
+        'https://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537',
+      );
+    });
+
+    it('sin ubicación cargada, "Cómo llegar" viene en null (hasta US-18)', async () => {
+      const response = await api.send('GET', '/businesses/panaderia-la-espiga');
+
+      expect(await response.json()).toMatchObject({ directionsUrl: null });
+    });
+
     it('con null borra un canal: ni el dueño ni los vecinos lo ven', async () => {
       const cookie = api.asUser('user-1');
 

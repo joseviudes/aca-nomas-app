@@ -30,6 +30,9 @@ interface StoredBusiness extends NewBusiness {
   isPaused: boolean;
   closedTodayDate: string | null;
   shifts: Shift[];
+  // Hasta US-18 el panel no los escribe: solo se cargan con seed().
+  latitude: number | null;
+  longitude: number | null;
 }
 
 // Una sola "base" en memoria para las pruebas de la ficha del dueño: la que escribe el panel es la
@@ -58,6 +61,8 @@ export class InMemoryBusinessStore
       isPaused: false,
       closedTodayDate: null,
       shifts: [],
+      latitude: null,
+      longitude: null,
       ...business,
     });
   }
@@ -122,6 +127,8 @@ export class InMemoryBusinessStore
       category: this.categoryOf(business.categoryId),
       openingHours: this.hoursOf(business),
       timezone: TIMEZONE,
+      latitude: business.latitude,
+      longitude: business.longitude,
       // Como el repositorio real: todos los canales, también los ocultos. Filtra el servicio.
       channels: business.channels.map((channel) => ({ ...channel })),
       paymentMethods: [...business.paymentMethods],
@@ -163,6 +170,8 @@ export class InMemoryBusinessStore
       isPaused: false,
       closedTodayDate: null,
       shifts: [],
+      latitude: null,
+      longitude: null,
     };
     this.businesses.push(business);
     return Promise.resolve(this.toOwnerEntry(business));

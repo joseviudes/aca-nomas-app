@@ -37,6 +37,10 @@ export interface BusinessDetailEntry {
   openingHours: OpeningHours;
   // Zona horaria IANA de la localidad del negocio (D-12).
   timezone: string;
+  // US-10: posición del negocio, para "Cómo llegar". Los dos o ninguno (D-22). Hasta US-18 solo
+  // los carga el seed.
+  latitude: number | null;
+  longitude: number | null;
   // US-16: todos los canales cargados, también los ocultos.
   channels: ContactChannelEntry[];
   // US-17

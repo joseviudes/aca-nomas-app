@@ -15,6 +15,7 @@ Las reglas comunes a todos los endpoints y la lista de endpoints del MVP. El det
 | 0.7 | 01/12/2026 | José | El listado de negocios suma `lat`, `lng` y la distancia, y se ordena con los abiertos primero (D-61) |
 | 0.8 | 01/12/2026 | José | Implementa `GET /api/me/businesses`, `POST /api/businesses` y `PATCH /api/businesses/:slug` (D-65). La ficha pública suma canales visibles, medios de pago y entregas |
 | 0.9 | 03/12/2026 | José | Define el contrato del horario semanal, "hoy no abro", la pausa y el estado con motivo del dueño (D-66). Suma `GET /api/businesses/:slug/status` |
+| 0.10 | 03/12/2026 | José | La ficha pública suma `url` en cada canal y `directionsUrl` para "Cómo llegar" (D-67) |
 
 ## Índice
 
@@ -152,7 +153,7 @@ Los marcados como **propuesta** no tienen la ruta escrita en la historia. Quien 
 |---|---|---|
 | `GET /api/health` | Comprueba que la API responde. **Ya existe** | — |
 | `GET /api/businesses` | Listado paginado de negocios de la localidad. Filtros: `q` (texto), `category` (slug del rubro), `openNow`, `lat` y `lng` (ubicación del visitante, van juntas). Orden: abiertos primero y los más cercanos (D-61). Incluye estado y distancia | US-01 a US-07 |
-| `GET /api/businesses/:slug` | Ficha pública: datos, estado actual, hora de cierre o próxima apertura, horario semanal, canales visibles (los ocultos no salen, RN-06), medios de pago, entregas y foto | US-08 a US-11, US-16, US-17 |
+| `GET /api/businesses/:slug` | Ficha pública: datos, estado actual, hora de cierre o próxima apertura, horario semanal, canales visibles con su enlace (`url`; los ocultos no salen, RN-06), enlace de "Cómo llegar" (`directionsUrl`, `null` sin ubicación; D-67), medios de pago, entregas y foto | US-08 a US-11, US-16, US-17 |
 | `GET /api/categories` | Lista de rubros para el filtro | US-03 |
 
 ### Cuenta del dueño
