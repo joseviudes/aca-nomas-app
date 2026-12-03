@@ -23,6 +23,20 @@ export const MAX_PASSWORD_LENGTH = 72;
 // Estado actual del negocio (RN-01). Lo calcula isOpenNow (HT-01) y no se guarda en la base (D-22).
 export const BUSINESS_STATES = ['open', 'closed', 'closed_today', 'paused'] as const;
 
+// Turnos por día en el horario semanal (RF-22).
+export const MAX_SHIFTS_PER_DAY = 2;
+
+// Motivo del estado que ve el dueño en su panel (US-25, D-66). Dice por qué el negocio figura así,
+// no solo cómo: dentro del horario, fuera del horario, sin horario cargado, "hoy no abro" o pausa.
+export const STATUS_REASONS = [
+  'within_hours',
+  'outside_hours',
+  'no_hours',
+  'closed_today',
+  'paused',
+] as const;
+export type StatusReason = (typeof STATUS_REASONS)[number];
+
 // Medios de pago permitidos (RF-18). La base guarda la lista en JSONB y no valida los valores (D-22).
 export const PAYMENT_METHODS = ['cash', 'transfer', 'card', 'mercado_pago'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
