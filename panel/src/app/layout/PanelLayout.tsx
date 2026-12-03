@@ -9,7 +9,10 @@ type PanelNavItem = {
 
 // Las secciones del menú. Cada historia que agrega una sección suma acá su ruta (en español, D-29):
 // "Mi ficha" con US-15 y "Horarios" con US-21.
-const navItems: PanelNavItem[] = [{ to: '/', label: 'Inicio' }];
+const navItems: PanelNavItem[] = [
+  { to: '/', label: 'Inicio' },
+  { to: '/horarios', label: 'Horarios' },
+];
 
 function navLinkClass(isActive: boolean) {
   return cx(

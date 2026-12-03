@@ -1,5 +1,6 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { LoginPage, ProtectedRoute, RegisterPage } from '../modules/auth';
+import { OpeningHoursPage } from '../modules/opening-hours';
 import { PanelLayout } from './layout/PanelLayout';
 import { SessionRoot } from './layout/SessionRoot';
 import { HomePage } from './pages/HomePage';
@@ -20,7 +21,10 @@ export const panelRoutes: RouteObject[] = [
         children: [
           {
             Component: PanelLayout,
-            children: [{ index: true, Component: HomePage }],
+            children: [
+              { index: true, Component: HomePage },
+              { path: '/horarios', Component: OpeningHoursPage },
+            ],
           },
         ],
       },
