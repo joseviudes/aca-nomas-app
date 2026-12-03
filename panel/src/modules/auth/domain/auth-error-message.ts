@@ -13,3 +13,27 @@ export function getRegisterErrorMessage(code: string | null): string {
       return 'No pudimos crear tu cuenta en este momento. Intentá de nuevo en unos minutos.';
   }
 }
+
+export function getLoginErrorMessage(code: string | null): string {
+  switch (code) {
+    case 'INVALID_CREDENTIALS':
+      return 'El email o la contraseña no son correctos.';
+    case 'TOO_MANY_REQUESTS':
+      return 'Demasiados intentos. Probá de nuevo en unos minutos.';
+    case 'VALIDATION_ERROR':
+      return 'Revisá los datos ingresados e intentá de nuevo.';
+    case 'NETWORK_ERROR':
+      return 'No se pudo conectar con el servidor. Verificá tu conexión e intentá de nuevo.';
+    default:
+      return 'No pudimos iniciar sesión en este momento. Intentá de nuevo en unos minutos.';
+  }
+}
+
+export function getLogoutErrorMessage(code: string | null): string {
+  switch (code) {
+    case 'NETWORK_ERROR':
+      return 'No se pudo conectar con el servidor. Verificá tu conexión e intentá de nuevo.';
+    default:
+      return 'No pudimos cerrar tu sesión en este momento. Intentá de nuevo.';
+  }
+}

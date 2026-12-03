@@ -11,6 +11,13 @@ type RequestOptions<T> = Omit<RequestInit, 'body' | 'headers'> & {
   schema?: z.ZodType<T>;
 };
 
+let unauthorizedListener: (() => void) | null = null;
+
+// Permite que la capa de sesión reaccione a un 401 inesperado sin acoplar el http-client al router.
+export function setUnauthorizedListener(listener: (() => void) | null): void {
+  unauthorizedListener = listener;
+}
+
 async function request<T>(path: string, options: RequestOptions<T> = {}): Promise<T> {
   const { body, headers, schema, ...init } = options;
 
@@ -44,7 +51,11 @@ async function request<T>(path: string, options: RequestOptions<T> = {}): Promis
   }
 
   if (!response.ok) {
-    throw ApiError.fromResponse(response.status, data);
+    const error = ApiError.fromResponse(response.status, data);
+    if (error.status === 401 && error.code !== 'INVALID_CREDENTIALS') {
+      unauthorizedListener?.();
+    }
+    throw error;
   }
   if (!schema) return data as T;
 
