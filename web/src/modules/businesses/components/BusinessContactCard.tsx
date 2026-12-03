@@ -1,17 +1,23 @@
 import { Card } from '@/shared/ui/Card';
-import { type BusinessContactLinks, resolveContactLinks } from '../domain/business-contact';
+import { resolveContactLinks } from '../domain/business-contact';
 import { businessDetailPath } from '../domain/business-display';
+import type { ContactChannel } from '../schemas/business-detail.schema';
 import { CopyLinkButton } from './CopyLinkButton';
 
 type BusinessContactCardProps = {
   slug: string;
-  contactLinks?: Partial<BusinessContactLinks> | null;
+  channels: readonly ContactChannel[];
+  directionsUrl: string | null;
 };
 
-// Bloque de contacto de la ficha (US-10): reúne los canales habilitados por el dueño y el botón
-// para copiar el enlace. Los canales sin enlace válido se omiten para no mostrar acciones rotas.
-export function BusinessContactCard({ slug, contactLinks }: BusinessContactCardProps) {
-  const { whatsappUrl, instagramUrl, mapsUrl } = resolveContactLinks(contactLinks);
+// Bloque de contacto de la ficha (US-10): usa los enlaces ya armados por la API (D-67) y el botón
+// para copiar el enlace. Los canales sin enlace HTTPS válido y "Cómo llegar" sin ubicación se omiten.
+export function BusinessContactCard({ slug, channels, directionsUrl }: BusinessContactCardProps) {
+  const {
+    whatsappUrl,
+    instagramUrl,
+    directionsUrl: safeDirectionsUrl,
+  } = resolveContactLinks(channels, directionsUrl);
 
   return (
     <Card as="aside" tone="brand" aria-labelledby="contacto-titulo" className="flex flex-col gap-4">
@@ -47,9 +53,9 @@ export function BusinessContactCard({ slug, contactLinks }: BusinessContactCardP
             Ver Instagram
           </a>
         )}
-        {mapsUrl && (
+        {safeDirectionsUrl && (
           <a
-            href={mapsUrl}
+            href={safeDirectionsUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 w-full items-center justify-center rounded-full border-2 border-paper px-5 text-base font-bold text-paper"

@@ -4,6 +4,8 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   businessDetailSchema,
   type BusinessDetail,
+  type ContactChannel,
+  type PaymentMethod,
 } from '@/modules/businesses/schemas/business-detail.schema';
 import {
   businessListResponseSchema,
@@ -29,8 +31,16 @@ describe('contrato de tipos con el backend (D-57)', () => {
     expectTypeOf<ApiSchemas['BusinessListItem']>().toExtend<BusinessListItem>();
     expectTypeOf<ApiSchemas['BusinessListResponse']>().toExtend<BusinessListResponse>();
     expectTypeOf<ApiSchemas['BusinessDetail']>().toExtend<BusinessDetail>();
+    expectTypeOf<ApiSchemas['ContactChannel']>().toExtend<ContactChannel>();
     expectTypeOf<ApiSchemas['Category']>().toExtend<Category>();
     expectTypeOf<ApiSchemas['CategoryListResponse']>().toExtend<CategoryListResponse>();
+  });
+
+  it('BusinessDetail incluye channels, directionsUrl, paymentMethods y offersDelivery (D-65, D-67)', () => {
+    expectTypeOf<BusinessDetail['channels']>().toEqualTypeOf<ContactChannel[]>();
+    expectTypeOf<BusinessDetail['directionsUrl']>().toEqualTypeOf<string | null>();
+    expectTypeOf<BusinessDetail['paymentMethods']>().toEqualTypeOf<PaymentMethod[]>();
+    expectTypeOf<BusinessDetail['offersDelivery']>().toEqualTypeOf<boolean>();
   });
 
   it('los parámetros openNow, lat y lng de GET /businesses existen en el contrato generado', () => {
@@ -65,10 +75,15 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
     expect(example).toMatchObject(businessListResponseSchema.parse(example));
   });
 
-  it('BusinessDetail pasa businessDetailSchema', () => {
+  it('BusinessDetail pasa businessDetailSchema con channels, directionsUrl, paymentMethods y offersDelivery', () => {
     const example = document.components?.schemas?.BusinessDetail?.example;
     expect(example).toBeDefined();
-    expect(example).toMatchObject(businessDetailSchema.parse(example));
+    const parsed = businessDetailSchema.parse(example);
+    expect(example).toMatchObject(parsed);
+    expect(parsed.channels.length).toBeGreaterThan(0);
+    expect(parsed.directionsUrl).not.toBeNull();
+    expect(parsed.paymentMethods.length).toBeGreaterThan(0);
+    expect(typeof parsed.offersDelivery).toBe('boolean');
   });
 
   it('CategoryListResponse pasa categoryListResponseSchema', () => {

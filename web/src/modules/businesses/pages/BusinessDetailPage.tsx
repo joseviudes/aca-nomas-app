@@ -35,10 +35,17 @@ export async function BusinessDetailPage({ slug }: { slug: string }) {
     <>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
         <BusinessDetail business={business} now={now} />
-        <BusinessContactCard slug={business.slug} />
+        <BusinessContactCard
+          slug={business.slug}
+          channels={business.channels}
+          directionsUrl={business.directionsUrl}
+        />
       </div>
       <WeeklySchedule schedule={business.schedule} />
-      <BusinessPaymentTags />
+      <BusinessPaymentTags
+        paymentMethods={business.paymentMethods}
+        offersDelivery={business.offersDelivery}
+      />
     </>
   );
 }

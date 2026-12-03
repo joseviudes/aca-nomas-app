@@ -1,7 +1,9 @@
+import type { ContactChannel } from '../schemas/business-detail.schema';
+
 export type BusinessContactLinks = {
   whatsappUrl: string | null;
   instagramUrl: string | null;
-  mapsUrl: string | null;
+  directionsUrl: string | null;
 };
 
 // Acepta solo enlaces externos con HTTPS para evitar esquemas inseguros (javascript:, data:, http:).
@@ -20,16 +22,17 @@ export function safeExternalUrl(url: string | null | undefined): string | null {
   }
 }
 
+// Toma los enlaces ya armados por la API (D-67) y los deja listos para el bloque de contacto.
 export function resolveContactLinks(
-  links?: Partial<BusinessContactLinks> | null,
+  channels: readonly ContactChannel[],
+  directionsUrl: string | null,
 ): BusinessContactLinks {
-  return {
-    whatsappUrl: safeExternalUrl(links?.whatsappUrl),
-    instagramUrl: safeExternalUrl(links?.instagramUrl),
-    mapsUrl: safeExternalUrl(links?.mapsUrl),
-  };
-}
+  const whatsapp = channels.find((channel) => channel.type === 'whatsapp');
+  const instagram = channels.find((channel) => channel.type === 'instagram');
 
-export function hasDirectContact(links: BusinessContactLinks): boolean {
-  return Boolean(links.whatsappUrl || links.instagramUrl || links.mapsUrl);
+  return {
+    whatsappUrl: safeExternalUrl(whatsapp?.url),
+    instagramUrl: safeExternalUrl(instagram?.url),
+    directionsUrl: safeExternalUrl(directionsUrl),
+  };
 }

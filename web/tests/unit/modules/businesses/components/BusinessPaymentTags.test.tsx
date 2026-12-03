@@ -9,7 +9,9 @@ afterEach(() => {
 
 describe('BusinessPaymentTags', () => {
   it('renders nothing when there are no payment methods and delivery is false', () => {
-    const { container } = render(<BusinessPaymentTags />);
+    const { container } = render(
+      <BusinessPaymentTags paymentMethods={[]} offersDelivery={false} />,
+    );
 
     expect(container.firstChild).toBeNull();
   });
@@ -32,7 +34,7 @@ describe('BusinessPaymentTags', () => {
   });
 
   it('renders only the delivery pill when no payment methods are provided', () => {
-    render(<BusinessPaymentTags offersDelivery />);
+    render(<BusinessPaymentTags paymentMethods={[]} offersDelivery />);
 
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Hace entregas',

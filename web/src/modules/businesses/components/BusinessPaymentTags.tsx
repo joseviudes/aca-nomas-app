@@ -7,16 +7,13 @@ import {
 } from '../domain/business-payment';
 
 type BusinessPaymentTagsProps = {
-  paymentMethods?: readonly PaymentMethod[];
-  offersDelivery?: boolean;
+  paymentMethods: readonly PaymentMethod[];
+  offersDelivery: boolean;
 };
 
 // Etiquetas informativas de medios de pago y entregas en la ficha (US-17).
 // Si el negocio no cargó medios de pago ni ofrece entregas, no se muestra la sección vacía.
-export function BusinessPaymentTags({
-  paymentMethods = [],
-  offersDelivery = false,
-}: BusinessPaymentTagsProps) {
+export function BusinessPaymentTags({ paymentMethods, offersDelivery }: BusinessPaymentTagsProps) {
   const methods = uniquePaymentMethods(paymentMethods);
 
   if (!hasPaymentOrDeliveryInfo(methods, offersDelivery)) {

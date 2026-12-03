@@ -1,6 +1,6 @@
-import { PAYMENT_METHODS } from '@/shared/api/contract/api-constants.generated';
+import type { PaymentMethod } from '../schemas/business-detail.schema';
 
-export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export type { PaymentMethod };
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Efectivo',
