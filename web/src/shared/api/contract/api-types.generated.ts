@@ -709,6 +709,567 @@ export interface paths {
         };
         trace?: never;
     };
+    "/businesses/{slug}/opening-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reemplaza el horario semanal del negocio
+         * @description Panel (US-21 y US-22). Con sesión del dueño de ese negocio. Reemplaza el horario completo: se mandan siempre los 7 días, cada uno una sola vez y en cualquier orden, y lo que había antes se descarta. Un día sin turnos es un día cerrado (RN-03). Cada día admite hasta 2 turnos que no se superpongan: el fin es exclusivo, así que 08:00–12:00 y 12:00–16:00 valen. Las horas son locales de la localidad, en HH:mm. Un turno con fin menor o igual al inicio cruza la medianoche y pertenece al día en que empieza (RN-02): el de lunes 19:00–03:00 mantiene abierto el negocio el martes hasta las 03:00. "Copiar a todos los días" (US-22) lo resuelve el panel y guarda con esta misma ruta. Responde con el horario guardado, con la misma forma que schedule en GET /api/businesses/:slug. Para cargar el editor, el panel lee ese schedule de la ficha pública. Guardar el horario no cambia la pausa ni "hoy no abro".
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateOpeningHoursBody"];
+                };
+            };
+            responses: {
+                /** @description Horario guardado, tal como lo ve la ficha pública */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WeeklySchedule"];
+                    };
+                };
+                /** @description Faltan días, hay uno repetido, un día tiene más de 2 turnos o se superponen, o una hora no es HH:mm (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "VALIDATION_ERROR",
+                         *         "message": "Los datos enviados no son válidos",
+                         *         "details": [
+                         *           {
+                         *             "path": "body.days.0.shifts",
+                         *             "message": "Los turnos de un mismo día no pueden superponerse"
+                         *           }
+                         *         ]
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El negocio es de otro dueño (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "El negocio es de otro dueño",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/businesses/{slug}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Devuelve cómo figura el negocio ahora, con su motivo
+         * @description Panel (US-25). Con sesión del dueño de ese negocio. Es el mismo estado que ve el visitante en la ficha pública (RN-01: pausa, "hoy no abro" y después el horario semanal, en ese orden), con la hora de cierre si está abierto y la próxima apertura si no, en UTC. Suma reason, el motivo (los textos los pone el panel), e isPaused y closedToday, para saber qué botón mostrar: "Reactivar" o "Deshacer". isPaused y closedToday se informan aunque el otro tape el estado: un negocio pausado con "hoy no abro" marcado figura paused, con los dos en true.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description El estado actual con su motivo */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerBusinessStatus"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El negocio es de otro dueño (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "El negocio es de otro dueño",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/businesses/{slug}/closed-today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Marca "hoy no abro"
+         * @description Panel (US-23). Con sesión del dueño de ese negocio. No lleva cuerpo: el servidor guarda la fecha de hoy en la zona horaria de la localidad, no la que mande el navegador. Solo vale para esa fecha: al día siguiente el negocio vuelve solo a su horario normal, sin que el dueño haga nada. Repetir la petición deja el mismo resultado. Un negocio pausado puede marcarlo: sigue figurando pausado hasta que lo reactive. Responde con el estado nuevo, igual que GET /api/businesses/:slug/status.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Marcado. El estado ahora figura closed_today (salvo que esté pausado) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerBusinessStatus"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El negocio es de otro dueño (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "El negocio es de otro dueño",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Quita "hoy no abro"
+         * @description Panel (US-23, "deshacer"). Con sesión del dueño de ese negocio. Siempre responde 204, haya o no una marca de hoy: deshacer algo que ya no está no es un error. El panel pide el estado nuevo con GET /api/businesses/:slug/status.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description "Hoy no abro" quitado */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El negocio es de otro dueño (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "El negocio es de otro dueño",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/businesses/{slug}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pausa el negocio
+         * @description Panel (US-24). Con sesión del dueño de ese negocio. No lleva cuerpo. Un negocio pausado nunca figura abierto, tenga el horario que tenga (RN-01), y no tiene próxima apertura: depende de cuándo lo reactive el dueño. La pausa no vence sola: dura hasta que se reactiva con DELETE. El horario cargado se conserva. Repetir la petición deja el mismo resultado. Responde con el estado nuevo, igual que GET /api/businesses/:slug/status.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Pausado. El estado ahora figura paused */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerBusinessStatus"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El negocio es de otro dueño (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "El negocio es de otro dueño",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Reactiva el negocio
+         * @description Panel (US-24). Con sesión del dueño de ese negocio. Siempre responde 204, haya o no pausa. Después de reactivar, el negocio vuelve a figurar según "hoy no abro" y su horario. El panel pide el estado nuevo con GET /api/businesses/:slug/status.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Negocio reactivado */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El negocio es de otro dueño (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "El negocio es de otro dueño",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -863,6 +1424,103 @@ export interface components {
             };
             paymentMethods?: ("cash" | "transfer" | "card" | "mercado_pago")[];
             offersDelivery?: boolean;
+        };
+        /**
+         * @example {
+         *       "days": [
+         *         {
+         *           "dayOfWeek": 1,
+         *           "shifts": [
+         *             {
+         *               "opensAt": "08:00",
+         *               "closesAt": "12:00"
+         *             },
+         *             {
+         *               "opensAt": "16:00",
+         *               "closesAt": "20:00"
+         *             }
+         *           ]
+         *         },
+         *         {
+         *           "dayOfWeek": 2,
+         *           "shifts": [
+         *             {
+         *               "opensAt": "08:00",
+         *               "closesAt": "12:00"
+         *             },
+         *             {
+         *               "opensAt": "16:00",
+         *               "closesAt": "20:00"
+         *             }
+         *           ]
+         *         },
+         *         {
+         *           "dayOfWeek": 3,
+         *           "shifts": [
+         *             {
+         *               "opensAt": "08:00",
+         *               "closesAt": "12:00"
+         *             },
+         *             {
+         *               "opensAt": "16:00",
+         *               "closesAt": "20:00"
+         *             }
+         *           ]
+         *         },
+         *         {
+         *           "dayOfWeek": 4,
+         *           "shifts": [
+         *             {
+         *               "opensAt": "08:00",
+         *               "closesAt": "12:00"
+         *             },
+         *             {
+         *               "opensAt": "16:00",
+         *               "closesAt": "20:00"
+         *             }
+         *           ]
+         *         },
+         *         {
+         *           "dayOfWeek": 5,
+         *           "shifts": [
+         *             {
+         *               "opensAt": "08:00",
+         *               "closesAt": "12:00"
+         *             },
+         *             {
+         *               "opensAt": "16:00",
+         *               "closesAt": "20:00"
+         *             }
+         *           ]
+         *         },
+         *         {
+         *           "dayOfWeek": 6,
+         *           "shifts": [
+         *             {
+         *               "opensAt": "09:00",
+         *               "closesAt": "13:00"
+         *             }
+         *           ]
+         *         },
+         *         {
+         *           "dayOfWeek": 7,
+         *           "shifts": []
+         *         }
+         *       ]
+         *     }
+         */
+        UpdateOpeningHoursBody: {
+            /** @description Los 7 días, en cualquier orden. Un día sin turnos es un día cerrado. Las horas son locales de la localidad, en HH:mm */
+            days: {
+                /** @description 1 es lunes y 7 es domingo */
+                dayOfWeek: number;
+                /** @description Hasta 2 turnos (RF-22). Vacía si ese día no abre (RN-03) */
+                shifts: components["schemas"]["Shift"][];
+            }[];
+        };
+        Shift: {
+            opensAt: string;
+            closesAt: string;
         };
         RegisterResponse: {
             /** @example b3f1c2d4-0000-4000-8000-000000000000 */
@@ -1137,17 +1795,43 @@ export interface components {
         };
         DaySchedule: {
             dayOfWeek: number;
-            shifts: components["schemas"]["Shift"][];
-        };
-        Shift: {
-            opensAt: string;
-            closesAt: string;
+            shifts: components["schemas"]["ShiftOutput"][];
         };
         ContactChannel: {
             /** @enum {string} */
             type: "whatsapp" | "instagram";
             /** @description whatsapp: número en formato internacional con + (+5493794123456) · instagram: usuario sin @ */
             value: string;
+        };
+        /**
+         * @example {
+         *       "state": "open",
+         *       "reason": "within_hours",
+         *       "closesAt": "2026-11-17T23:00:00.000Z",
+         *       "nextOpeningAt": null,
+         *       "isPaused": false,
+         *       "closedToday": false
+         *     }
+         */
+        OwnerBusinessStatus: {
+            /**
+             * @description open: abierto · closed: cerrado · closed_today: hoy no abre · paused: pausado
+             * @enum {string}
+             */
+            state: "open" | "closed" | "closed_today" | "paused";
+            /** @description Cuándo cierra. Solo con state open; en el resto, null */
+            closesAt: string | null;
+            /** @description Cuándo vuelve a abrir. Con state open, o si no tiene turnos cargados, null */
+            nextOpeningAt: string | null;
+            /**
+             * @description Por qué figura así. within_hours: abierto, dentro de un turno · outside_hours: cerrado, fuera de sus turnos · no_hours: cerrado, sin horario cargado · closed_today: marcó "hoy no abro" · paused: pausado
+             * @enum {string}
+             */
+            reason: "within_hours" | "outside_hours" | "no_hours" | "closed_today" | "paused";
+            /** @description Si el dueño pausó el negocio (US-24) */
+            isPaused: boolean;
+            /** @description Si marcó "hoy no abro" para la fecha de hoy en la localidad (US-23). Al cambiar el día vuelve a false sola */
+            closedToday: boolean;
         };
         /**
          * @example {
@@ -1190,6 +1874,10 @@ export interface components {
                 message: string;
                 details: unknown[];
             };
+        };
+        ShiftOutput: {
+            opensAt: string;
+            closesAt: string;
         };
     };
     responses: never;

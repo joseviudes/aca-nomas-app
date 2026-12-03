@@ -51,6 +51,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.43    | 01/12/2026 | Tobias          | Agrega y acepta D-62: geolocalización del visitante en el cliente sin coordenadas en la URL. Actualiza la nota de D-44 sobre US-06 (renumerada desde D-61 al integrar D-61 de US-05·06 BE)                             |
 | 0.44    | 01/12/2026 | José            | Agrega y acepta D-63 y D-64: la sesión (JWT en cookie, `GET /api/auth/me`, `JWT_SECRET`) y el control de acceso del panel (límite de login, `requireAuth`, `requireBusinessOwner`), de US-13·14 BE. Completa D-10 |
 | 0.45    | 01/12/2026 | José            | Agrega y acepta D-65: ficha del dueño (un negocio por dueño, localidad asignada por el servidor, formato de los canales, slug), de US-15·16·17 BE. Resuelve en D-20 "un dueño con varios negocios" para el MVP |
+| 0.46    | 03/12/2026 | José            | Agrega y acepta D-66: horario semanal, "hoy no abro", pausa y estado con motivo del dueño (rutas, forma del estado y reglas de los turnos), de US-21·23·24·25 BE                                               |
 
 ## Índice
 
@@ -121,6 +122,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-63 | Sesión con JWT en cookie `session`, `GET /api/auth/me` y `JWT_SECRET`                 | Aceptada                                                  |
 | D-64 | Control de acceso del panel: límite de login, `requireAuth` y `requireBusinessOwner`  | Aceptada                                                  |
 | D-65 | Ficha del dueño: un negocio por dueño, localidad del servidor, canales y slug         | Aceptada                                                  |
+| D-66 | Horario semanal, "hoy no abro", pausa y estado con motivo del dueño                   | Aceptada                                                  |
 
 ---
 
@@ -913,3 +915,44 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Condición de carrera conocida:** dos altas simultáneas con el mismo nombre pueden calcular el mismo slug; la restricción única de la base rechaza la segunda y sale como `500`. Con una sola localidad y altas manuales no se espera, y no se agrega un reintento hasta que aparezca. Lo mismo vale para "un negocio por dueño": la comprobación no es atómica porque la base no tiene una restricción única sobre `owner_id` (D-22).
   - `POST /api/businesses` pide sesión pero no revisa el rol: cualquier usuario con sesión puede crear su ficha. El MVP no tiene panel de administración (D-22), así que en la práctica solo la crean dueños.
   - Surgió en US-15·16·17 (`[BE] Ficha del dueño`).
+
+## D-66 Horario semanal, "hoy no abro", pausa y estado con motivo del dueño
+
+- **Decisión:** completa lo que D-22 y `docs/api.md` dejaron como propuesta para US-21, US-23, US-24 y US-25. Todas las rutas piden `requireAuth` y `requireBusinessOwner` (D-64): `401` sin sesión, `403` si el negocio es de otro dueño, `404` si no existe.
+  - **Rutas** (las de `docs/api.md`, que dejan de ser propuesta, más una de lectura):
+
+    | Ruta | Qué hace | Respuesta |
+    | --- | --- | --- |
+    | `PUT /api/businesses/:slug/opening-hours` | Reemplaza el horario semanal completo | `200` con el horario (`WeeklySchedule`) |
+    | `GET /api/businesses/:slug/status` | Cómo figura el negocio ahora, con su motivo | `200` con `OwnerBusinessStatus` |
+    | `PUT /api/businesses/:slug/closed-today` | Marca "hoy no abro" | `200` con `OwnerBusinessStatus` |
+    | `DELETE /api/businesses/:slug/closed-today` | Quita "hoy no abro" | `204` |
+    | `PUT /api/businesses/:slug/pause` | Pausa el negocio | `200` con `OwnerBusinessStatus` |
+    | `DELETE /api/businesses/:slug/pause` | Reactiva el negocio | `204` |
+
+  - **Horario: siempre los 7 días.** El cuerpo es `{ days: [{ dayOfWeek, shifts }] }` con los 7 días, cada uno una sola vez y en cualquier orden. Es la misma forma que `schedule` en la ficha pública (sin `timezone` ni `today`, que pone el servidor), así el panel manda lo mismo que recibió. Un día con `shifts` vacío es un día cerrado (RN-03). Para cargar el editor, el panel lee `schedule` de `GET /api/businesses/:slug`: no hay un `GET` aparte del horario.
+  - **Reglas de los turnos**, validadas con Zod en el borde:
+    - Hasta **2 turnos por día** (`MAX_SHIFTS_PER_DAY`, RF-22).
+    - Los turnos de **un mismo día no se superponen.** El fin es exclusivo: `08:00–12:00` y `12:00–16:00` valen. Si un turno cruza la medianoche (fin menor o igual al inicio, RN-02), su fin se cuenta al día siguiente al comparar: `19:00–03:00` choca con `22:00–23:00` del mismo día, pero no con `08:00–12:00`.
+    - Un fin **igual** al inicio es un turno de 24 horas (RN-02) y no deja lugar a otro turno ese día.
+    - **No se compara un día con el siguiente.** Un nocturno del lunes que llega hasta las 03:00 no choca con un turno del martes que empieza a las 01:00: la regla de US-21 habla de turnos del mismo día, y `isOpenNow` ya resuelve ese caso sin error.
+    - Las horas son locales de la localidad, en `HH:mm`. Los turnos se guardan y se devuelven ordenados por hora de inicio.
+  - **"Hoy no abro":** el servidor guarda la fecha de hoy en la **zona horaria de la localidad** (D-12), nunca la del navegador. Vale solo para esa fecha: al cambiar el día la marca deja de coincidir y el negocio vuelve solo a su horario, sin tarea programada (D-22). `PUT` y `DELETE` son idempotentes: repetirlos deja el mismo resultado, y `DELETE` responde `204` aunque no hubiera marca.
+  - **Pausa:** `PUT` pausa y `DELETE` reactiva, siempre explícito (US-24). No vence sola y conserva el horario. La pausa gana sobre "hoy no abro" (RN-01): un negocio pausado con la marca puesta figura `paused`, y reactivarlo lo deja `closed_today` hasta que cambie el día.
+  - **Estado con motivo (`OwnerBusinessStatus`):** es el estado público (`state`, `closesAt`, `nextOpeningAt`, calculado con `isOpenNow`) más tres campos:
+    - `reason`: por qué figura así. Valores de `STATUS_REASONS`: `within_hours` (abierto, dentro de un turno), `outside_hours` (cerrado, fuera de sus turnos), `no_hours` (cerrado, sin horario cargado), `closed_today` y `paused`. Es un código estable: **los textos para el dueño los escribe el panel.**
+    - `isPaused` y `closedToday`: los dos interruptores, informados aunque el otro tape el estado. Así el panel sabe si mostrar "Reactivar" o "Deshacer" sin deducirlo de `state`.
+  - **`GET /api/me/businesses` no cambia.** `OwnerBusiness` (D-65) sigue sin estado: el panel lo pide con `GET /api/businesses/:slug/status`. Las acciones `PUT` devuelven ese mismo estado para no hacer otra petición.
+  - **Guardar el horario no toca la pausa ni "hoy no abro".**
+- **Motivo:** el horario se reemplaza entero porque el editor del panel trabaja con la semana completa y el "copiar a todos" (US-22) también: un solo `PUT` evita estados a medias y no obliga a decidir qué hacer con los días que faltan. Devolver el estado de una acción lo hace testeable de una sola vez y le ahorra una petición al panel. `reason` e `isPaused`/`closedToday` salen del servidor para que el panel no repita las reglas de RN-01 (D-57). Dejar la fecha de "hoy no abro" en manos del servidor evita que un navegador con la hora mal marque otro día.
+- **Descartado:**
+  - **Aceptar solo los días que cambian.** Obliga a definir qué pasa con los demás y complica el "copiar a todos".
+  - **Un `GET /opening-hours` aparte.** La ficha pública ya devuelve el horario en la misma forma, y no hay nada del horario que el dueño vea y el visitante no.
+  - **Sumar `status` a `GET /api/me/businesses`.** Cambia un contrato que el panel ya usa y calcula el estado de la ficha en cada carga, aunque la pantalla solo lo necesite en el inicio.
+  - **Un solo `PATCH` con `isPaused` y `closedToday`.** "Hoy no abro" necesita que el servidor calcule la fecha, y una acción por botón es más clara que un formulario (`docs/api.md`).
+  - **Que `DELETE` devuelva el estado.** `docs/api.md` define `DELETE` como `204` sin cuerpo; el panel lo pide con el `GET`.
+  - **Mandar el motivo como texto en español.** Ata la API a un idioma de interfaz y obliga al panel a comparar textos (`convenciones-de-codigo`).
+  - **Rechazar el choque entre un nocturno y el turno del día siguiente.** Va más allá de US-21 y haría que el panel reciba `400` en casos que su validación no marca.
+- **Nota:**
+  - Surgió en US-21·23·24·25 (`[BE] Horarios y estado`). El contrato se publica primero (D-60); la implementación llega en otro PR.
+  - `GET /api/businesses/:slug/status` es una propuesta de esta decisión: `docs/api.md` no la tenía. Si el equipo prefiere otra ruta, se cambia antes de que el panel se conecte.

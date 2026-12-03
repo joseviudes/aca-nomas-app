@@ -15,9 +15,11 @@ import {
   MAX_PAGE_SIZE,
   MAX_PASSWORD_LENGTH,
   MAX_SEARCH_LENGTH,
+  MAX_SHIFTS_PER_DAY,
   MIN_PASSWORD_LENGTH,
   PAYMENT_METHODS,
   SLUG_PATTERN_SOURCE,
+  STATUS_REASONS,
   WHATSAPP_PATTERN_SOURCE,
 } from '../src/shared/contract/constants.js';
 
@@ -46,7 +48,9 @@ function renderConstantsModule(): string {
     `export const MAX_NAME_LENGTH = ${JSON.stringify(MAX_NAME_LENGTH)} as const;`,
     `export const MIN_PASSWORD_LENGTH = ${JSON.stringify(MIN_PASSWORD_LENGTH)} as const;`,
     `export const MAX_PASSWORD_LENGTH = ${JSON.stringify(MAX_PASSWORD_LENGTH)} as const;`,
+    `export const MAX_SHIFTS_PER_DAY = ${JSON.stringify(MAX_SHIFTS_PER_DAY)} as const;`,
     `export const BUSINESS_STATES = ${JSON.stringify(BUSINESS_STATES)} as const;`,
+    `export const STATUS_REASONS = ${JSON.stringify(STATUS_REASONS)} as const;`,
     `export const PAYMENT_METHODS = ${JSON.stringify(PAYMENT_METHODS)} as const;`,
     `export const CHANNEL_TYPES = ${JSON.stringify(CHANNEL_TYPES)} as const;`,
     `export const WHATSAPP_PATTERN_SOURCE = ${JSON.stringify(WHATSAPP_PATTERN_SOURCE)} as const;`,
