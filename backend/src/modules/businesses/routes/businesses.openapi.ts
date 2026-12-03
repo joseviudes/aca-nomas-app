@@ -144,8 +144,13 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         'localidad: siempre 7 días de lunes a domingo, con today para marcar el día de hoy. La ' +
         'web no calcula nada: muestra lo que devuelve la API. channels (US-16) trae solo los ' +
         'canales que el dueño dejó visibles: uno oculto no figura, y sin ninguno visible viene ' +
-        'vacía (RN-06). paymentMethods y offersDelivery (US-17) son los medios de pago y la ' +
-        'entrega a domicilio que cargó el dueño.',
+        'vacía (RN-06). Cada canal trae su url (US-10, D-67), lista para el botón: ' +
+        'https://wa.me/<número sin +> con un mensaje inicial para WhatsApp y ' +
+        'https://www.instagram.com/<usuario> para Instagram; value es el texto para mostrar. ' +
+        'directionsUrl es el enlace de "Cómo llegar": Google Maps con las coordenadas del ' +
+        'negocio como destino, o null si el negocio no tiene ubicación (hasta US-18, solo los ' +
+        'del seed la tienen): en ese caso la web no muestra el botón. paymentMethods y ' +
+        'offersDelivery (US-17) son los medios de pago y la entrega a domicilio que cargó el dueño.',
       requestParams: { path: businessSlugParamsSchema },
       responses: {
         '200': {

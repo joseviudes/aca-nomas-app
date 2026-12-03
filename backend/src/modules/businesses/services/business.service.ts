@@ -7,6 +7,7 @@ import type {
   BusinessRepository,
 } from '../../../shared/ports/business.repository.js';
 import { openFirstThenDistance } from '../domain/business-sorting.js';
+import { buildContactLinks } from '../domain/contact-links.js';
 import { formatDistance, haversineMeters, type Coordinates } from '../domain/distance.js';
 import { toStatusResponse } from '../domain/status-response.js';
 import type {
@@ -47,6 +48,8 @@ export class BusinessService implements BusinessOwnership {
     if (!entry) {
       throw new NotFoundError('No se encontró el negocio', 'BUSINESS_NOT_FOUND');
     }
+    // US-10 y RN-06: buildContactLinks deja solo los canales visibles y arma sus enlaces.
+    const contact = buildContactLinks(entry);
     return {
       slug: entry.slug,
       name: entry.name,
@@ -58,11 +61,8 @@ export class BusinessService implements BusinessOwnership {
         this.openingHoursService.currentStatus(entry.openingHours, entry.timezone),
       ),
       schedule: this.openingHoursService.weeklySchedule(entry.openingHours, entry.timezone),
-      // RN-06: un canal oculto no sale de la API pública. Se filtra acá, en el único lugar que arma
-      // la ficha, y no se manda el interruptor: lo que llega es visible por definición.
-      channels: entry.channels
-        .filter((channel) => channel.isPublic)
-        .map(({ type, value }) => ({ type, value })),
+      channels: contact.channels,
+      directionsUrl: contact.directionsUrl,
       paymentMethods: entry.paymentMethods,
       offersDelivery: entry.offersDelivery,
     };

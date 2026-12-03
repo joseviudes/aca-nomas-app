@@ -4,6 +4,7 @@ import {
   businessListResponseSchema,
 } from '../../../src/modules/businesses/schemas/business.schema.js';
 import { BusinessService } from '../../../src/modules/businesses/services/business.service.js';
+import { whatsappUrl } from '../../../src/modules/businesses/domain/contact-links.js';
 import type { OpeningHours } from '../../../src/modules/opening-hours/domain/opening-hours.types.js';
 import { OpeningHoursService } from '../../../src/modules/opening-hours/services/opening-hours.service.js';
 import { ForbiddenError, NotFoundError } from '../../../src/shared/errors/http-errors.js';
@@ -643,6 +644,8 @@ describe('BusinessService.getBySlug', () => {
     category: { slug: 'panaderia', name: 'Panadería' },
     openingHours: MORNING_SHIFTS,
     timezone: TIMEZONE,
+    latitude: null,
+    longitude: null,
     channels: [],
     paymentMethods: [],
     offersDelivery: false,
@@ -669,6 +672,7 @@ describe('BusinessService.getBySlug', () => {
       status: { state: 'open', closesAt: '2026-11-17T16:00:00.000Z', nextOpeningAt: null },
       schedule: expect.objectContaining({ timezone: TIMEZONE, today: 2 }) as unknown,
       channels: [],
+      directionsUrl: null,
       paymentMethods: [],
       offersDelivery: false,
     });
@@ -680,15 +684,16 @@ describe('BusinessService.getBySlug', () => {
     const whatsapp = { type: 'whatsapp', value: '+5493794123456', isPublic: true } as const;
     const instagram = { type: 'instagram', value: 'laespiga', isPublic: true } as const;
 
-    it('devuelve los canales visibles sin el interruptor', async () => {
+    it('devuelve los canales visibles sin el interruptor y con su enlace (US-10)', async () => {
       const service = serviceWithDetails([{ ...bakeryDetail, channels: [whatsapp, instagram] }]);
 
       const detail = await service.getBySlug('panaderia-la-espiga');
 
       expect(detail.channels).toEqual([
-        { type: 'whatsapp', value: '+5493794123456' },
-        { type: 'instagram', value: 'laespiga' },
+        { type: 'whatsapp', value: '+5493794123456', url: whatsappUrl('+5493794123456') },
+        { type: 'instagram', value: 'laespiga', url: 'https://www.instagram.com/laespiga' },
       ]);
+      expect(businessDetailSchema.safeParse(detail).success).toBe(true);
     });
 
     it('no devuelve un canal oculto', async () => {
@@ -697,8 +702,11 @@ describe('BusinessService.getBySlug', () => {
 
       const detail = await service.getBySlug('panaderia-la-espiga');
 
-      expect(detail.channels).toEqual([{ type: 'instagram', value: 'laespiga' }]);
-      expect(JSON.stringify(detail)).not.toContain('+5493794123456');
+      expect(detail.channels).toEqual([
+        { type: 'instagram', value: 'laespiga', url: 'https://www.instagram.com/laespiga' },
+      ]);
+      // Ni el número ni su enlace de wa.me salen: el enlace lleva el número sin el +.
+      expect(JSON.stringify(detail)).not.toContain('5493794123456');
     });
 
     it('devuelve una lista vacía si todos los canales están ocultos o no hay ninguno', async () => {
@@ -713,6 +721,40 @@ describe('BusinessService.getBySlug', () => {
 
       expect((await service.getBySlug('panaderia-la-espiga')).channels).toEqual([]);
       expect((await service.getBySlug('sin-canales')).channels).toEqual([]);
+    });
+  });
+
+  // US-10: "Cómo llegar" sale de las coordenadas del negocio, no de un canal.
+  describe('Cómo llegar (US-10)', () => {
+    it('arma el enlace al mapa con las coordenadas del negocio', async () => {
+      const service = serviceWithDetails([
+        { ...bakeryDetail, latitude: -28.7506, longitude: -58.6537 },
+      ]);
+
+      const detail = await service.getBySlug('panaderia-la-espiga');
+
+      expect(detail.directionsUrl).toBe(
+        'https://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537',
+      );
+      expect(businessDetailSchema.safeParse(detail).success).toBe(true);
+    });
+
+    it('es null si el negocio no tiene ubicación', async () => {
+      const detail = await serviceWithDetails([bakeryDetail]).getBySlug('panaderia-la-espiga');
+
+      expect(detail.directionsUrl).toBeNull();
+    });
+
+    it('sale aunque el dueño haya ocultado todos sus canales', async () => {
+      const hidden = { type: 'whatsapp', value: '+5493794123456', isPublic: false } as const;
+      const service = serviceWithDetails([
+        { ...bakeryDetail, channels: [hidden], latitude: -28.7506, longitude: -58.6537 },
+      ]);
+
+      const detail = await service.getBySlug('panaderia-la-espiga');
+
+      expect(detail.channels).toEqual([]);
+      expect(detail.directionsUrl).not.toBeNull();
     });
   });
 

@@ -297,6 +297,7 @@ describe('businessDetailSchema', () => {
         days: [1, 2, 3, 4, 5, 6, 7].map((dayOfWeek) => ({ dayOfWeek, shifts: [] })),
       },
       channels: [],
+      directionsUrl: null,
       paymentMethods: [],
       offersDelivery: false,
     };
@@ -314,7 +315,25 @@ describe('businessDetailSchema', () => {
     });
 
     it('rechaza un canal que no es whatsapp ni instagram', () => {
-      expect(parse({ channels: [{ type: 'telefono', value: '3794123456' }] })).toBe(false);
+      expect(
+        parse({
+          channels: [{ type: 'telefono', value: '3794123456', url: 'https://example.com' }],
+        }),
+      ).toBe(false);
+    });
+
+    // US-10 (D-67): el enlace del botón sale del backend, así que un canal sin url no cumple el contrato.
+    it('rechaza un canal sin url o con una url que no es un enlace', () => {
+      expect(parse({ channels: [{ type: 'instagram', value: 'laespiga' }] })).toBe(false);
+      expect(parse({ channels: [{ type: 'instagram', value: 'laespiga', url: 'laespiga' }] })).toBe(
+        false,
+      );
+    });
+
+    it('"Cómo llegar" puede ser null, pero no puede faltar', () => {
+      expect(parse({ directionsUrl: null })).toBe(true);
+      expect(parse({ directionsUrl: undefined })).toBe(false);
+      expect(parse({ directionsUrl: 'no es un enlace' })).toBe(false);
     });
 
     it('rechaza un medio de pago que no existe o repetido', () => {

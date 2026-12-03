@@ -226,7 +226,13 @@ export const publicContactChannelSchema = z
     type: z.enum(CHANNEL_TYPES),
     value: z.string().meta({
       description:
-        'whatsapp: número en formato internacional con + (+5493794123456) · instagram: usuario sin @',
+        'Para mostrar. whatsapp: número en formato internacional con + (+5493794123456) · instagram: usuario sin @',
+    }),
+    // US-10 (D-67): lo arma el backend para que la web y el panel no repitan las reglas de cada
+    // canal (D-57). La web lo usa tal cual en el botón.
+    url: z.url().meta({
+      description:
+        'Enlace del botón. whatsapp: https://wa.me/<número sin +> con un mensaje inicial · instagram: https://www.instagram.com/<usuario>',
     }),
   })
   .meta({ id: 'ContactChannel' });
@@ -251,6 +257,11 @@ export const businessDetailSchema = z
     schedule: weeklyScheduleSchema,
     channels: z.array(publicContactChannelSchema).meta({
       description: 'Solo los canales que el dueño dejó visibles (US-16). Vacía si no hay ninguno',
+    }),
+    // "Cómo llegar" no es un canal: no lo carga el dueño ni tiene interruptor, sale de la ubicación.
+    directionsUrl: z.url().nullable().meta({
+      description:
+        'Enlace de "Cómo llegar" (US-10): Google Maps con las coordenadas del negocio como destino. null si el negocio no tiene ubicación cargada (hasta US-18, solo la tienen los del seed)',
     }),
     paymentMethods: paymentMethodsSchema.meta({
       description: 'Medios de pago que acepta (US-17). Vacía si no cargó ninguno',
@@ -281,7 +292,19 @@ export const businessDetailSchema = z
           { dayOfWeek: 7, shifts: [] },
         ],
       },
-      channels: [{ type: 'whatsapp', value: '+5493794123456' }],
+      channels: [
+        {
+          type: 'whatsapp',
+          value: '+5493794123456',
+          url: 'https://wa.me/5493794123456?text=Hola%2C%20vi%20tu%20negocio%20en%20Ac%C3%A1N%C3%B3mas%20y%20quiero%20hacerte%20una%20consulta.',
+        },
+        {
+          type: 'instagram',
+          value: 'laespiga.ctes',
+          url: 'https://www.instagram.com/laespiga.ctes',
+        },
+      ],
+      directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537',
       paymentMethods: ['cash', 'transfer'],
       offersDelivery: true,
     },
