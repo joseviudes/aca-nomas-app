@@ -12,6 +12,9 @@ import { SessionCookie } from '../../../src/shared/http/session-cookie.js';
 import { createRequireAuth } from '../../../src/shared/middlewares/require-auth.js';
 import { createRequireBusinessOwner } from '../../../src/shared/middlewares/require-business-owner.js';
 import { InMemoryBusinessStore } from '../../support/in-memory-business.store.js';
+import { InMemoryStorageService } from '../../support/in-memory-storage.service.js';
+
+const storage = new InMemoryStorageService();
 
 // Levanta la API real (rutas, validación, sesión, control de acceso y errores) con una base en
 // memoria compartida entre el panel y la ficha pública, así las pruebas no necesitan PostgreSQL.
@@ -25,10 +28,10 @@ async function startApi() {
   const store = new InMemoryBusinessStore();
   const tokens = new JwtTokenService(SECRET, 60);
   const sessionCookie = new SessionCookie({ secure: false, sameSite: 'lax', maxAgeMs: 60_000 });
-  const businessService = new BusinessService(store, new OpeningHoursService());
+  const businessService = new BusinessService(store, new OpeningHoursService(), storage);
   const server: Server = createApp({
     businessController: new BusinessController(businessService),
-    ownerBusinessController: new OwnerBusinessController(new OwnerBusinessService(store)),
+    ownerBusinessController: new OwnerBusinessController(new OwnerBusinessService(store, storage)),
     requireAuth: createRequireAuth(sessionCookie, tokens),
     requireBusinessOwner: createRequireBusinessOwner(businessService),
   }).listen(0);
@@ -100,6 +103,9 @@ describe('POST /api/businesses', () => {
       paymentMethods: ['cash', 'transfer'],
       offersDelivery: true,
       isPaused: false,
+      // La ubicación se marca después, al editar (US-18).
+      lat: null,
+      lng: null,
     });
     expect(api.store.bySlug('panaderia-la-espiga')?.ownerId).toBe('user-1');
   });
@@ -387,7 +393,7 @@ describe('PATCH /api/businesses/:slug', () => {
       );
     });
 
-    it('sin ubicación cargada, "Cómo llegar" viene en null (hasta US-18)', async () => {
+    it('sin ubicación cargada, "Cómo llegar" viene en null', async () => {
       const response = await api.send('GET', '/businesses/panaderia-la-espiga');
 
       expect(await response.json()).toMatchObject({ directionsUrl: null });
@@ -421,6 +427,90 @@ describe('PATCH /api/businesses/:slug', () => {
         'body.channels.whatsapp.value',
       ]);
       expect(api.store.bySlug('panaderia-la-espiga')?.name).toBe('Panadería La Espiga');
+    });
+  });
+
+  // US-18 (D-69): el dueño marca el pin y el mapa público lo muestra.
+  describe('ubicación (US-18)', () => {
+    const location = { lat: -28.7506, lng: -58.6537 };
+
+    it('guarda la ubicación (200) y el dueño la ve en su ficha', async () => {
+      const cookie = api.asUser('user-1');
+
+      const response = await patch('panaderia-la-espiga', location, cookie);
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject(location);
+      const own = await api.send('GET', '/me/businesses', { cookie });
+      expect(await own.json()).toMatchObject({ data: [location] });
+    });
+
+    it('lo guardado se ve en el listado público (US-07) y en "Cómo llegar"', async () => {
+      await patch('panaderia-la-espiga', location, api.asUser('user-1'));
+
+      const list = await api.send('GET', '/businesses');
+      const detail = await api.send('GET', '/businesses/panaderia-la-espiga');
+
+      const { data } = (await list.json()) as { data: { slug: string }[] };
+      expect(data.find(({ slug }) => slug === 'panaderia-la-espiga')).toMatchObject(location);
+      expect(data.find(({ slug }) => slug === 'kiosco-la-esquina')).toMatchObject({
+        lat: null,
+        lng: null,
+      });
+      expect(await detail.json()).toMatchObject({
+        directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537',
+      });
+    });
+
+    it('con las dos en null borra la ubicación: el listado y "Cómo llegar" vuelven a null', async () => {
+      const cookie = api.asUser('user-1');
+      await patch('panaderia-la-espiga', location, cookie);
+
+      const response = await patch('panaderia-la-espiga', { lat: null, lng: null }, cookie);
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ lat: null, lng: null });
+      const detail = await api.send('GET', '/businesses/panaderia-la-espiga');
+      expect(await detail.json()).toMatchObject({ directionsUrl: null });
+    });
+
+    it('editar otro dato no toca la ubicación', async () => {
+      const cookie = api.asUser('user-1');
+      await patch('panaderia-la-espiga', location, cookie);
+
+      const response = await patch('panaderia-la-espiga', { offersDelivery: true }, cookie);
+
+      expect(await response.json()).toMatchObject(location);
+    });
+
+    it.each([
+      [{ lat: 91, lng: 0 }, 'body.lat'],
+      [{ lat: 0, lng: -181 }, 'body.lng'],
+      [{ lat: '-28.75', lng: '-58.65' }, 'body.lat'],
+      [{ lat: -28.75 }, 'body.lng'],
+      [{ lng: -58.65 }, 'body.lat'],
+      [{ lat: null, lng: -58.65 }, 'body.lat'],
+    ])('responde 400 con %o y no guarda nada', async (body, path) => {
+      const response = await patch('panaderia-la-espiga', body, api.asUser('user-1'));
+      const error = (await response.json()) as ErrorBody;
+
+      expect(response.status).toBe(400);
+      expect(error.error.code).toBe('VALIDATION_ERROR');
+      expect(error.error.details.map((detail) => detail.path)).toContain(path);
+      expect(api.store.bySlug('panaderia-la-espiga')).toMatchObject({
+        latitude: null,
+        longitude: null,
+      });
+    });
+
+    it('responde 403 sobre el negocio de otro dueño y no cambia su ubicación', async () => {
+      const response = await patch('kiosco-la-esquina', location, api.asUser('user-1'));
+
+      expect(response.status).toBe(403);
+      expect(api.store.bySlug('kiosco-la-esquina')).toMatchObject({
+        latitude: null,
+        longitude: null,
+      });
     });
   });
 
@@ -494,6 +584,8 @@ describe('GET /api/me/businesses', () => {
           paymentMethods: ['cash'],
           offersDelivery: true,
           isPaused: false,
+          lat: null,
+          lng: null,
         },
       ],
       page: 1,

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+backend/uploads/
 # Cliente de Prisma: se genera con npm install (postinstall)
 backend/src/generated/
 build/

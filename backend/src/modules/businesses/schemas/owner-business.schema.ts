@@ -7,7 +7,7 @@ import {
   WHATSAPP_PATTERN_SOURCE,
 } from '../../../shared/contract/constants.js';
 import { MAX_PAGE_SIZE } from '../../../shared/pagination/pagination.js';
-import { paymentMethodsSchema } from './business.schema.js';
+import { latitudeSchema, longitudeSchema, paymentMethodsSchema } from './business.schema.js';
 
 // Ficha del dueño (US-15, US-16 y US-17): el cuerpo para crearla y editarla, y lo que devuelve el
 // panel. Es lo que ve el dueño, con los canales ocultos incluidos: la ficha pública es
@@ -96,6 +96,28 @@ export const createBusinessBodySchema = z
 
 export type CreateBusinessBody = z.infer<typeof createBusinessBodySchema>;
 
+// Ubicación del negocio (US-18, D-69). Como en la base: las dos coordenadas o ninguna. Sin las claves
+// no se toca; las dos en null borran la ubicación.
+function requireCoordinatesTogether(
+  { lat, lng }: { lat?: number | null | undefined; lng?: number | null | undefined },
+  ctx: z.core.$RefinementCtx,
+): void {
+  if (lat === undefined && lng === undefined) return;
+  if (lat === undefined || lng === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: [lat === undefined ? 'lat' : 'lng'],
+      message: 'lat y lng van juntas',
+    });
+  } else if ((lat === null) !== (lng === null)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: [lat === null ? 'lat' : 'lng'],
+      message: 'lat y lng van las dos con valor o las dos en null',
+    });
+  }
+}
+
 // Editar manda solo lo que cambia. El slug no se edita aunque cambie el nombre (RN-05): si llega,
 // se ignora.
 export const updateBusinessBodySchema = z
@@ -106,7 +128,17 @@ export const updateBusinessBodySchema = z
     channels: channelsInputSchema.optional(),
     paymentMethods: paymentMethodsSchema.optional(),
     offersDelivery: z.boolean().optional(),
+    lat: latitudeSchema.nullable().optional().meta({
+      description:
+        'Latitud del negocio, de -90 a 90. Va junto con lng. Sin la clave no se toca; con null (y lng en null) se borra la ubicación',
+      example: -28.7506,
+    }),
+    lng: longitudeSchema.nullable().optional().meta({
+      description: 'Longitud del negocio, de -180 a 180. Va junto con lat',
+      example: -58.6537,
+    }),
   })
+  .superRefine(requireCoordinatesTogether)
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
     message: 'Mandá al menos un dato para editar',
   })
@@ -134,6 +166,9 @@ export const ownerBusinessSchema = z
     paymentMethods: paymentMethodsSchema,
     offersDelivery: z.boolean(),
     isPaused: z.boolean(),
+    // US-18: para que el selector del panel muestre el pin actual. null si todavía no lo marcó.
+    lat: latitudeSchema.nullable(),
+    lng: longitudeSchema.nullable(),
   })
   .meta({
     id: 'OwnerBusiness',
@@ -151,6 +186,8 @@ export const ownerBusinessSchema = z
       paymentMethods: ['cash', 'transfer'],
       offersDelivery: true,
       isPaused: false,
+      lat: -28.7506,
+      lng: -58.6537,
     },
   });
 

@@ -37,6 +37,12 @@ export const STATUS_REASONS = [
 ] as const;
 export type StatusReason = (typeof STATUS_REASONS)[number];
 
+// Foto del negocio (US-19, D-14, D-68): formatos y tamaño que acepta la subida. El servidor mira
+// el contenido real del archivo y no solo lo que declara el cliente.
+export const PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export type PhotoMimeType = (typeof PHOTO_MIME_TYPES)[number];
+export const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024;
+
 // Medios de pago permitidos (RF-18). La base guarda la lista en JSONB y no valida los valores (D-22).
 export const PAYMENT_METHODS = ['cash', 'transfer', 'card', 'mercado_pago'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];

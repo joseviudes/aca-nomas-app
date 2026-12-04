@@ -6,6 +6,7 @@ import type {
   OwnerBusinessEntry,
   OwnerBusinessRepository,
 } from '../../../shared/ports/owner-business.repository.js';
+import type { StorageService } from '../../../shared/ports/storage.service.js';
 import { toSlug, toUniqueSlug } from '../domain/slug.js';
 import type {
   CreateBusinessBody,
@@ -14,7 +15,7 @@ import type {
   UpdateBusinessBody,
 } from '../schemas/owner-business.schema.js';
 
-function toOwnerBusiness(entry: OwnerBusinessEntry): OwnerBusiness {
+function toOwnerBusiness(entry: OwnerBusinessEntry, storage: StorageService): OwnerBusiness {
   // El panel recibe siempre los dos canales: el cargado, con su interruptor, o null.
   const channelOf = (type: ChannelType) => {
     const channel = entry.channels.find((candidate) => candidate.type === type);
@@ -26,22 +27,29 @@ function toOwnerBusiness(entry: OwnerBusinessEntry): OwnerBusiness {
     name: entry.name,
     description: entry.description,
     category: entry.category,
-    // Hasta US-19 no hay adaptador que convierta photoKey en una URL (D-14).
-    photoUrl: null,
+    // La base guarda la clave y el almacenamiento arma la URL según el entorno (D-14).
+    photoUrl: entry.photoKey === null ? null : storage.getUrl(entry.photoKey),
     channels: { whatsapp: channelOf('whatsapp'), instagram: channelOf('instagram') },
     paymentMethods: entry.paymentMethods,
     offersDelivery: entry.offersDelivery,
     isPaused: entry.isPaused,
+    lat: entry.latitude,
+    lng: entry.longitude,
   };
 }
 
 // Ficha del dueño: alta, edición y listado (US-15, US-16 y US-17). Que el negocio sea del usuario lo
 // comprueba requireBusinessOwner antes de llegar acá (US-14, D-64).
 export class OwnerBusinessService {
-  constructor(private readonly repository: OwnerBusinessRepository) {}
+  constructor(
+    private readonly repository: OwnerBusinessRepository,
+    private readonly storage: StorageService,
+  ) {}
 
   async listOwn(ownerId: string, query: PaginationQuery): Promise<OwnerBusinessListResponse> {
-    const items = (await this.repository.findByOwnerId(ownerId)).map(toOwnerBusiness);
+    const items = (await this.repository.findByOwnerId(ownerId)).map((entry) =>
+      toOwnerBusiness(entry, this.storage),
+    );
     const offset = toOffset(query);
     return toPage(items.slice(offset, offset + query.limit), items.length, query);
   }
@@ -77,7 +85,7 @@ export class OwnerBusinessService {
       paymentMethods: body.paymentMethods,
       offersDelivery: body.offersDelivery,
     });
-    return toOwnerBusiness(created);
+    return toOwnerBusiness(created, this.storage);
   }
 
   // El slug no entra en los cambios: no cambia aunque se edite el nombre (RN-05).
@@ -88,6 +96,11 @@ export class OwnerBusinessService {
       paymentMethods: body.paymentMethods,
       offersDelivery: body.offersDelivery,
     };
+    // El esquema ya garantiza que lat y lng llegan juntas, las dos con valor o las dos en null.
+    if (body.lat !== undefined && body.lng !== undefined) {
+      changes.location =
+        body.lat === null || body.lng === null ? null : { latitude: body.lat, longitude: body.lng };
+    }
     if (body.categorySlug !== undefined) {
       changes.categoryId = await this.resolveCategoryId(body.categorySlug);
     }
@@ -99,7 +112,7 @@ export class OwnerBusinessService {
       }
     }
 
-    return toOwnerBusiness(await this.repository.update(slug, changes));
+    return toOwnerBusiness(await this.repository.update(slug, changes), this.storage);
   }
 
   // Un rubro que no existe es un dato mal enviado: sale como cualquier otro error de validación.

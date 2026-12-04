@@ -53,6 +53,8 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.45    | 01/12/2026 | José            | Agrega y acepta D-65: ficha del dueño (un negocio por dueño, localidad asignada por el servidor, formato de los canales, slug), de US-15·16·17 BE. Resuelve en D-20 "un dueño con varios negocios" para el MVP |
 | 0.46    | 03/12/2026 | José            | Agrega y acepta D-66: horario semanal, "hoy no abro", pausa y estado con motivo del dueño (rutas, forma del estado y reglas de los turnos), de US-21·23·24·25 BE                                               |
 | 0.47    | 03/12/2026 | José            | Agrega y acepta D-67: enlaces de contacto de la ficha pública (`url` en cada canal y `directionsUrl` para "Cómo llegar"), de US-10 BE |
+| 0.48    | 03/12/2026 | José            | Agrega y acepta D-68: subida de la foto del negocio (`PUT /api/businesses/:slug/photo`), puerto `StorageService` con adaptador local y de Supabase Storage, y validación por el contenido del archivo, de US-19 BE. Completa D-14 |
+| 0.49    | 03/12/2026 | José            | Agrega y acepta D-69: ubicación del negocio (`lat` y `lng` en el listado, en la ficha del dueño y al editar), de US-07·18 BE. Completa D-13 y D-67 |
 
 ## Índice
 
@@ -125,6 +127,8 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-65 | Ficha del dueño: un negocio por dueño, localidad del servidor, canales y slug         | Aceptada                                                  |
 | D-66 | Horario semanal, "hoy no abro", pausa y estado con motivo del dueño                   | Aceptada                                                  |
 | D-67 | Enlaces de contacto de la ficha pública: `url` en cada canal y `directionsUrl`          | Aceptada                                                  |
+| D-68 | Subida de la foto del negocio: `StorageService`, validación por contenido y Supabase Storage | Aceptada                                                  |
+| D-69 | Ubicación del negocio: `lat` y `lng` en el listado, en la ficha del dueño y al editar | Aceptada                                                  |
 
 ---
 
@@ -982,3 +986,70 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **A confirmar con el equipo:** el texto del mensaje de WhatsApp (`WHATSAPP_GREETING`) y que el mapa sea Google Maps. Los dos viven en `contact-links.ts`, así que cambiarlos no cambia el contrato.
   - El seed guardaba los WhatsApp sin el `+` que pide D-65 (`5493794000001`). Se corrigió a `+5493794000001`; la función igual funciona con ambos formatos.
   - Surgió en US-10 (`[BE] Contacto del negocio`). Como la ficha pública ya existía, el contrato y su lógica van en el mismo PR: separar el esquema de su lógica dejaría a la API respondiendo distinto de lo que dice Swagger.
+
+## D-68 Subida de la foto del negocio: `StorageService`, validación por contenido y Supabase Storage
+
+- **Decisión:** completa D-14 con lo que faltaba para US-19.
+  - **Endpoint:** `PUT /api/businesses/:slug/photo`, `multipart/form-data` con un solo campo, `photo`. Pide sesión del dueño de ese negocio (D-63, D-64). Sube o reemplaza: un negocio tiene una sola foto. Responde `200 { photoUrl }`.
+  - **Formatos y tamaño:** JPG, PNG y WebP de hasta 5 MB (`PHOTO_MIME_TYPES` y `MAX_PHOTO_SIZE_BYTES` en `constants.ts`, que llegan a la web y al panel con `contract:export`, D-57). Un archivo de exactamente 5 MB entra.
+  - **Errores propios:**
+
+    | HTTP | `code` | Cuándo |
+    |---|---|---|
+    | 400 | `PHOTO_REQUIRED` | No vino el archivo en el campo `photo`, o el cuerpo no es multipart |
+    | 400 | `INVALID_MULTIPART` | El multipart está mal armado (sin *boundary*, cortado) |
+    | 413 | `FILE_TOO_LARGE` | Pesa más de 5 MB |
+    | 415 | `UNSUPPORTED_MEDIA_TYPE` | No es JPG, PNG ni WebP |
+
+    Los nombres de 413 y 415 son los que el panel ya espera.
+  - **El tipo se decide por el contenido, no por lo que dice el cliente.** El nombre del archivo y el `Content-Type` los manda quien sube y se falsean con facilidad. El servidor mira los primeros bytes (la firma de JPEG, PNG o WebP) en `domain/photo-type.ts`. Un `.exe` renombrado a `.jpg` da `415`. SVG no se admite: es texto con posibles scripts.
+  - **Puerto `StorageService`** (`shared/ports/storage.service.ts`) con tres operaciones: `upload`, `delete` y `getUrl`. La base guarda solo la clave (`photoKey`, D-14); `getUrl` arma la URL a partir de ella sin consultar el almacenamiento. Dos adaptadores en `infrastructure/storage/`:
+    - **`LocalStorageService`** (desarrollo y pruebas): escribe en la carpeta `STORAGE_LOCAL_DIR` (por defecto `backend/uploads/`, ignorada por Git). La API la sirve en `/uploads` con `express.static`, sin listar la carpeta y con `Cross-Origin-Resource-Policy: cross-origin`: sin eso `helmet` haría que el navegador bloquee la imagen cuando la pide la web (3001) o el panel (3002).
+    - **`SupabaseStorageService`** (staging y producción): usa la API REST de Supabase Storage con `fetch`, con la clave de servicio, sobre un bucket público. La URL es la pública del bucket.
+  - **Clave del archivo:** `businesses/<slug>/<uuid>.<ext>`, con un UUID nuevo en cada subida. Así la URL cambia al reemplazar la foto y el navegador no muestra la vieja guardada en su caché.
+  - **Orden al reemplazar:** primero se sube la foto nueva, después se guarda su clave en la base y por último se borra la anterior. Si falla la base, se borra el archivo nuevo para no dejarlo huérfano. Si falla el borrado de la anterior, se registra en el log y la subida igual sale bien: el dueño no puede hacer nada con ese error.
+  - **`photoUrl` deja de ser siempre `null`.** `BusinessService` (listado y ficha) y `OwnerBusinessService` (`GET /api/me/businesses`, `POST` y `PATCH`) convierten `photoKey` en URL con el puerto. Un negocio sin foto sigue con `photoUrl: null`.
+  - **Variables de entorno** (`config/env.ts`, `.env.example`):
+    - `STORAGE_DRIVER`: `local` o `supabase`. Fuera de producción es `local` por defecto. **En producción es obligatoria**: el disco de un contenedor se pierde en cada despliegue y no debe usarse sin elegirlo a propósito.
+    - Con `local`: `STORAGE_LOCAL_DIR` y `STORAGE_PUBLIC_URL` (por defecto `http://localhost:<PORT>/uploads`; en producción con `local` es obligatoria).
+    - Con `supabase`: `SUPABASE_URL`, `SUPABASE_STORAGE_BUCKET` y `SUPABASE_SERVICE_ROLE_KEY` (secreta, nunca en el repositorio). Si falta alguna, la API no arranca.
+  - **Lectura del multipart:** `multer` con almacenamiento en memoria, en `shared/middlewares/upload-file.ts`. Va después de `requireAuth`, `requireBusinessOwner` y `validate`, así que sin sesión o con un negocio ajeno el cuerpo ni se lee. Corta apenas el archivo pasa de 5 MB.
+- **Motivo:** el contrato de D-14 ya decía qué se guarda; faltaba decidir cómo se valida, dónde vive cada archivo y qué pasa al reemplazarlo. Validar por contenido evita que entre cualquier cosa con solo cambiar la extensión. Guardar la clave y no la URL permite cambiar de almacenamiento (o de dominio) sin tocar la base. Una clave nueva por subida resuelve la caché sin parámetros en la URL. Usar `fetch` contra Supabase evita sumar una dependencia para tres operaciones.
+- **Descartado:**
+  - **Confiar en el `Content-Type` o en la extensión.** Los manda el cliente: no prueban nada.
+  - **Guardar la URL completa en la base.** Ataría los datos al servidor o al proveedor de hoy; D-14 ya lo descartó.
+  - **`@supabase/supabase-js`.** Es mucho código para subir, borrar y armar una URL.
+  - **Reemplazar el archivo con la misma clave.** La URL no cambiaría y el navegador o una CDN seguirían mostrando la foto anterior.
+  - **Procesar la imagen (achicarla, pasarla a WebP).** Es útil, pero queda fuera de la historia; se puede sumar después sin cambiar el contrato.
+  - **Un bucket privado con URLs firmadas.** Las fotos son públicas por diseño (la ficha las muestra a cualquiera) y las URLs firmadas vencen.
+- **Nota:**
+  - Surgió en US-19 (`[BE] Subida de foto`). No hay `DELETE` de la foto: la tarjeta no lo pide. Si el panel lo necesita, se agrega con el mismo puerto.
+  - **A confirmar con el equipo antes del despliegue:** el nombre del bucket de staging y que sea público. Hay que crearlo en Supabase a mano.
+  - Con la API en Docker (`--profile api`), las fotos quedan dentro del contenedor y se pierden al recrearlo. Para conservarlas, correr la API con `npm run dev`.
+
+## D-69 Ubicación del negocio: `lat` y `lng` en el listado, en la ficha del dueño y al editar
+
+- **Decisión:** completa lo que D-13 (el dueño marca el pin) y D-67 (la ubicación llega con US-18) dejaron pendiente. El pin de US-07 y el selector de US-18 usan las mismas coordenadas.
+  - **Forma: `lat` y `lng` planas, `number | null`, siempre presentes.** Rangos: `lat` de -90 a 90 y `lng` de -180 a 180, en número JSON (no se acepta un texto como `"-28.75"`). `0` es un valor válido, no "sin ubicación". Las dos con valor o las dos en `null`: es la misma regla que la base (`businesses_coordinates_check`, D-22). En la base y en el código interno se llaman `latitude` y `longitude`.
+  - **Dónde salen:**
+    - `GET /api/businesses`: cada negocio suma `lat` y `lng`, para el pin del mapa (US-07). Salen con o sin la ubicación del visitante. Un negocio sin ubicación trae las dos en `null` y la web no le dibuja el pin.
+    - `GET /api/me/businesses`, `POST` y `PATCH` (`OwnerBusiness`): suman `lat` y `lng`, para que el selector del panel arranque en el pin actual (US-18).
+    - **La ficha pública no cambia.** Ya trae `directionsUrl` (D-67), y el mapa se arma con el listado. Sumarlas después no rompe a nadie.
+  - **Edición: `PATCH /api/businesses/:slug` acepta `lat` y `lng`.**
+    - Van **juntas**: mandar una sola da `400 VALIDATION_ERROR`, con la que falta en `details`. Sin esa validación la base rechazaría el cambio con un `500`.
+    - **Sin las claves, la ubicación no se toca.** Con las dos en `null`, se borra, igual que un canal en D-65. Una con valor y otra en `null` da `400`.
+    - Cuenta como "un dato para editar": se puede mandar solo la ubicación.
+    - Guardar una ubicación nueva reemplaza la anterior.
+  - **`POST /api/businesses` no recibe la ubicación.** El dueño crea la ficha y después marca el pin, como pide la tarjeta ("al editar la ficha"). Si el panel quiere pedirla en el alta, se suma sin romper el contrato.
+  - **Capas.** `OwnerBusinessEntry` suma `latitude` y `longitude`, y `BusinessChanges` suma `location` (`{ latitude, longitude }` para guardar, `null` para borrar, `undefined` para no tocar). Así el puerto no puede expresar una sola coordenada. El servicio traduce `lat` y `lng` a `location`. No hay migración: las columnas y el check ya existen.
+- **Motivo:** la web y el panel necesitan las coordenadas ya validadas y con una sola forma (D-57). Los nombres `lat` y `lng` son los de la tarjeta y los que ya usa la consulta del listado; no confunden porque la descripción aclara que en la consulta son del visitante y en la respuesta, del negocio. Que vayan juntas evita un estado que la base no admite. Borrar con `null` sigue lo que ya hace el panel con los canales y la descripción (D-65).
+- **Descartado:**
+  - **Un objeto `location: { lat, lng } | null`.** Expresa "las dos o ninguna" en el tipo, pero la tarjeta ya promete `lat` y `lng` en cada ítem del listado, y la validación de pares es una sola función.
+  - **Omitir `lat` y `lng` si no hay ubicación.** El contrato generado los marcaría como opcionales y la web tendría que distinguir "no vino" de "no hay" (mismo motivo que `directionsUrl` en D-67).
+  - **Devolverlas también en la ficha pública.** No las necesita nadie todavía: la web usa `directionsUrl` y el listado para el mapa.
+  - **Aceptar números como texto (`z.coerce`).** Convertiría un texto vacío en `0`, un punto válido del mapa. El cuerpo es JSON: los números van como números.
+  - **Redondear las coordenadas al guardar.** El selector marca un punto en el mapa y el redondeo cambiaría dónde queda el pin sin que el dueño lo note.
+  - **Convertir direcciones en coordenadas (geocodificación).** D-13 ya lo descartó: el dueño marca el pin con un clic.
+- **Nota:**
+  - Surgió en US-07·18 (`[BE] Coordenadas para mapas`). Las consumen `US-07 [WEB] Mapa público` y `US-18 [PANEL] Selector de ubicación`.
+  - La ubicación de un negocio es pública (el pin está en el mapa y `directionsUrl` la contiene): el dueño elige el punto sabiendo eso. Es el dato de su local, no el de una persona.

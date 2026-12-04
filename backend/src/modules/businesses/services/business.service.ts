@@ -6,6 +6,7 @@ import type {
   BusinessListEntry,
   BusinessRepository,
 } from '../../../shared/ports/business.repository.js';
+import type { StorageService } from '../../../shared/ports/storage.service.js';
 import { openFirstThenDistance } from '../domain/business-sorting.js';
 import { buildContactLinks } from '../domain/contact-links.js';
 import { formatDistance, haversineMeters, type Coordinates } from '../domain/distance.js';
@@ -21,6 +22,7 @@ export class BusinessService implements BusinessOwnership {
   constructor(
     private readonly businessRepository: BusinessRepository,
     private readonly openingHoursService: OpeningHoursService,
+    private readonly storage: StorageService,
   ) {}
 
   // US-05 y US-06 (D-61): el estado y la distancia no se guardan (D-22), y el orden depende de los
@@ -55,8 +57,7 @@ export class BusinessService implements BusinessOwnership {
       name: entry.name,
       description: entry.description,
       category: entry.category,
-      // Como en el listado: hasta US-19 no hay adaptador que convierta photoKey en una URL (D-14).
-      photoUrl: null,
+      photoUrl: this.photoUrlOf(entry.photoKey),
       status: toStatusResponse(
         this.openingHoursService.currentStatus(entry.openingHours, entry.timezone),
       ),
@@ -79,6 +80,11 @@ export class BusinessService implements BusinessOwnership {
     }
   }
 
+  // La base guarda la clave y el almacenamiento arma la URL según el entorno (D-14).
+  private photoUrlOf(photoKey: string | null): string | null {
+    return photoKey === null ? null : this.storage.getUrl(photoKey);
+  }
+
   private toListItem(entry: BusinessListEntry, visitor: Coordinates | null): BusinessListItem {
     const status = this.openingHoursService.currentStatus(entry.openingHours, entry.timezone);
     // Sin la ubicación del visitante, o sin las coordenadas del negocio, no hay distancia.
@@ -90,9 +96,10 @@ export class BusinessService implements BusinessOwnership {
       slug: entry.slug,
       name: entry.name,
       category: entry.category,
-      // Hasta US-19 no hay adaptador de almacenamiento que convierta photoKey en una URL (D-14).
-      photoUrl: null,
+      photoUrl: this.photoUrlOf(entry.photoKey),
       status: toStatusResponse(status),
+      lat: entry.latitude,
+      lng: entry.longitude,
       distanceMeters,
       distanceFormatted: distanceMeters === null ? null : formatDistance(distanceMeters),
     };

@@ -17,6 +17,7 @@ import type {
   OwnerHoursEntry,
   OwnerHoursRepository,
 } from '../../src/shared/ports/owner-hours.repository.js';
+import type { OwnerPhotoRepository } from '../../src/shared/ports/owner-photo.repository.js';
 import type {
   BusinessChanges,
   NewBusiness,
@@ -30,7 +31,8 @@ interface StoredBusiness extends NewBusiness {
   isPaused: boolean;
   closedTodayDate: string | null;
   shifts: Shift[];
-  // Hasta US-18 el panel no los escribe: solo se cargan con seed().
+  photoKey: string | null;
+  // Las dos o ninguna, como el check de la base. Se cargan con seed() o con update (US-18).
   latitude: number | null;
   longitude: number | null;
 }
@@ -38,7 +40,7 @@ interface StoredBusiness extends NewBusiness {
 // Una sola "base" en memoria para las pruebas de la ficha del dueño: la que escribe el panel es la
 // misma que lee la ficha pública, así se prueba que lo guardado se ve y que lo oculto no.
 export class InMemoryBusinessStore
-  implements BusinessRepository, OwnerBusinessRepository, OwnerHoursRepository
+  implements BusinessRepository, OwnerBusinessRepository, OwnerHoursRepository, OwnerPhotoRepository
 {
   readonly categories = [
     { id: 'cat-panaderia', slug: 'panaderia', name: 'Panadería' },
@@ -61,6 +63,7 @@ export class InMemoryBusinessStore
       isPaused: false,
       closedTodayDate: null,
       shifts: [],
+      photoKey: null,
       latitude: null,
       longitude: null,
       ...business,
@@ -90,12 +93,14 @@ export class InMemoryBusinessStore
       slug: business.slug,
       name: business.name,
       description: business.description,
-      photoKey: null,
+      photoKey: business.photoKey,
       category: this.categoryOf(business.categoryId),
       channels: business.channels.map((channel) => ({ ...channel })),
       paymentMethods: [...business.paymentMethods],
       offersDelivery: business.offersDelivery,
       isPaused: business.isPaused,
+      latitude: business.latitude,
+      longitude: business.longitude,
     };
   }
 
@@ -106,12 +111,12 @@ export class InMemoryBusinessStore
       this.businesses.map((business) => ({
         slug: business.slug,
         name: business.name,
-        photoKey: null,
+        photoKey: business.photoKey,
         category: this.categoryOf(business.categoryId),
         openingHours: this.hoursOf(business),
         timezone: TIMEZONE,
-        latitude: null,
-        longitude: null,
+        latitude: business.latitude,
+        longitude: business.longitude,
       })),
     );
   }
@@ -123,7 +128,7 @@ export class InMemoryBusinessStore
       slug: business.slug,
       name: business.name,
       description: business.description,
-      photoKey: null,
+      photoKey: business.photoKey,
       category: this.categoryOf(business.categoryId),
       openingHours: this.hoursOf(business),
       timezone: TIMEZONE,
@@ -170,6 +175,7 @@ export class InMemoryBusinessStore
       isPaused: false,
       closedTodayDate: null,
       shifts: [],
+      photoKey: null,
       latitude: null,
       longitude: null,
     };
@@ -188,6 +194,10 @@ export class InMemoryBusinessStore
       business.paymentMethods = changes.paymentMethods as PaymentMethod[];
     }
     if (changes.offersDelivery !== undefined) business.offersDelivery = changes.offersDelivery;
+    if (changes.location !== undefined) {
+      business.latitude = changes.location?.latitude ?? null;
+      business.longitude = changes.location?.longitude ?? null;
+    }
 
     for (const [type, channel] of Object.entries(changes.channels ?? {}) as [
       ChannelType,
@@ -225,6 +235,17 @@ export class InMemoryBusinessStore
 
   setPaused(slug: string, isPaused: boolean): Promise<void> {
     this.existing(slug).isPaused = isPaused;
+    return Promise.resolve();
+  }
+
+  // --- OwnerPhotoRepository ---
+
+  findPhotoKey(slug: string): Promise<string | null> {
+    return Promise.resolve(this.existing(slug).photoKey);
+  }
+
+  setPhotoKey(slug: string, photoKey: string | null): Promise<void> {
+    this.existing(slug).photoKey = photoKey;
     return Promise.resolve();
   }
 

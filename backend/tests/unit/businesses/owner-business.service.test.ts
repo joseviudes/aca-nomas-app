@@ -10,6 +10,9 @@ import {
 } from '../../../src/modules/businesses/schemas/owner-business.schema.js';
 import { ConflictError, ValidationError } from '../../../src/shared/errors/http-errors.js';
 import { InMemoryBusinessStore } from '../../support/in-memory-business.store.js';
+import { InMemoryStorageService } from '../../support/in-memory-storage.service.js';
+
+const storage = new InMemoryStorageService();
 
 // Los cuerpos pasan por el esquema, como en la ruta: el servicio recibe lo ya validado y limpio.
 const create = (body: unknown): CreateBusinessBody => createBusinessBodySchema.parse(body);
@@ -24,7 +27,7 @@ describe('OwnerBusinessService.create', () => {
 
   beforeEach(() => {
     store = new InMemoryBusinessStore();
-    service = new OwnerBusinessService(store);
+    service = new OwnerBusinessService(store, storage);
   });
 
   it('guarda el negocio del dueño y lo devuelve como lo ve el panel', async () => {
@@ -55,6 +58,9 @@ describe('OwnerBusinessService.create', () => {
       paymentMethods: ['cash', 'mercado_pago'],
       offersDelivery: true,
       isPaused: false,
+      // La ubicación se marca después, al editar (US-18).
+      lat: null,
+      lng: null,
     });
     expect(ownerBusinessSchema.safeParse(business).success).toBe(true);
   });
@@ -167,7 +173,7 @@ describe('OwnerBusinessService.update', () => {
 
   beforeEach(() => {
     store = new InMemoryBusinessStore();
-    service = new OwnerBusinessService(store);
+    service = new OwnerBusinessService(store, storage);
     store.seed({
       ownerId: OWNER,
       slug: 'panaderia-la-espiga',
@@ -227,6 +233,56 @@ describe('OwnerBusinessService.update', () => {
     const business = await update({ description: null });
 
     expect(business.description).toBeNull();
+  });
+
+  describe('ubicación (US-18)', () => {
+    it('guarda las dos coordenadas y las devuelve como lat y lng', async () => {
+      const business = await update({ lat: -28.7506, lng: -58.6537 });
+
+      expect(business).toMatchObject({ lat: -28.7506, lng: -58.6537 });
+      expect(store.bySlug('panaderia-la-espiga')).toMatchObject({
+        latitude: -28.7506,
+        longitude: -58.6537,
+      });
+      expect(ownerBusinessSchema.safeParse(business).success).toBe(true);
+    });
+
+    it('guarda el punto (0, 0): cero es una coordenada, no "sin ubicación"', async () => {
+      const business = await update({ lat: 0, lng: 0 });
+
+      expect(business).toMatchObject({ lat: 0, lng: 0 });
+    });
+
+    it('reemplaza la ubicación anterior', async () => {
+      await update({ lat: -28.7506, lng: -58.6537 });
+      const business = await update({ lat: -28.76, lng: -58.66 });
+
+      expect(business).toMatchObject({ lat: -28.76, lng: -58.66 });
+    });
+
+    it('con las dos en null borra la ubicación', async () => {
+      await update({ lat: -28.7506, lng: -58.6537 });
+      const business = await update({ lat: null, lng: null });
+
+      expect(business).toMatchObject({ lat: null, lng: null });
+      expect(store.bySlug('panaderia-la-espiga')).toMatchObject({
+        latitude: null,
+        longitude: null,
+      });
+    });
+
+    it('editar otro dato no toca la ubicación', async () => {
+      await update({ lat: -28.7506, lng: -58.6537 });
+      const business = await update({ name: 'La Espiga Dorada' });
+
+      expect(business).toMatchObject({ lat: -28.7506, lng: -58.6537 });
+    });
+
+    it('un negocio sin ubicación la devuelve en null', async () => {
+      const business = await update({ name: 'La Espiga Dorada' });
+
+      expect(business).toMatchObject({ lat: null, lng: null });
+    });
   });
 
   describe('canales (US-16)', () => {
@@ -313,7 +369,7 @@ describe('OwnerBusinessService.listOwn', () => {
       slug: 'panaderia-la-espiga',
       channels: [{ type: 'instagram', value: 'laespiga', isPublic: false }],
     });
-    const service = new OwnerBusinessService(store);
+    const service = new OwnerBusinessService(store, storage);
 
     const result = await service.listOwn(OWNER, query);
 
@@ -326,7 +382,7 @@ describe('OwnerBusinessService.listOwn', () => {
     const store = new InMemoryBusinessStore();
     store.seed({ ownerId: 'user-2', slug: 'ajeno' });
 
-    const result = await new OwnerBusinessService(store).listOwn(OWNER, query);
+    const result = await new OwnerBusinessService(store, storage).listOwn(OWNER, query);
 
     expect(result).toEqual({ data: [], page: 1, limit: 20, total: 0 });
   });
@@ -335,7 +391,10 @@ describe('OwnerBusinessService.listOwn', () => {
     const store = new InMemoryBusinessStore();
     store.seed({ ownerId: OWNER, slug: 'mio' });
 
-    const result = await new OwnerBusinessService(store).listOwn(OWNER, { page: 2, limit: 20 });
+    const result = await new OwnerBusinessService(store, storage).listOwn(OWNER, {
+      page: 2,
+      limit: 20,
+    });
 
     expect(result).toEqual({ data: [], page: 2, limit: 20, total: 1 });
   });

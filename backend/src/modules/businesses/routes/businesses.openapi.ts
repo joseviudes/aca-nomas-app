@@ -41,7 +41,10 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         'van juntas, y mandar una sola da 400. Con ellas, cada negocio trae distanceMeters (metros ' +
         'en línea recta) y distanceFormatted, listo para mostrar ("350 m" por debajo de 1 km y ' +
         '"1,2 km" desde 1 km). Sin ellas, o si el negocio no tiene coordenadas, los dos vienen en ' +
-        'null; un negocio sin coordenadas va después de los que tienen distancia de su grupo.',
+        'null; un negocio sin coordenadas va después de los que tienen distancia de su grupo. Cada ' +
+        'negocio trae su ubicación en lat y lng (US-07), para dibujar el pin en el mapa: las dos ' +
+        'con valor o las dos en null si el dueño todavía no la marcó (US-18). No son la ubicación ' +
+        'del visitante, que es lo que mandan lat y lng de la consulta.',
       requestParams: { query: businessListQuerySchema },
       responses: {
         '200': {
@@ -116,7 +119,8 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         'Panel (US-15). Con todos sus datos, incluidos los canales ocultos y su interruptor. ' +
         'Con la regla de un negocio por dueño (D-65) trae 0 o 1 elemento; una cuenta nueva, sin ' +
         'ficha, recibe data vacía y el panel le muestra el formulario de alta. Es paginada como ' +
-        'el resto de las listas (D-25).',
+        'el resto de las listas (D-25). lat y lng (US-18) son la ubicación guardada, o null si ' +
+        'todavía no la marcó: el selector del panel arranca desde ahí.',
       security: [{ sessionCookie: [] }],
       requestParams: { query: paginationQuerySchema },
       responses: {
@@ -148,8 +152,8 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         'https://wa.me/<número sin +> con un mensaje inicial para WhatsApp y ' +
         'https://www.instagram.com/<usuario> para Instagram; value es el texto para mostrar. ' +
         'directionsUrl es el enlace de "Cómo llegar": Google Maps con las coordenadas del ' +
-        'negocio como destino, o null si el negocio no tiene ubicación (hasta US-18, solo los ' +
-        'del seed la tienen): en ese caso la web no muestra el botón. paymentMethods y ' +
+        'negocio como destino, o null si el negocio no tiene ubicación (US-18): en ese ' +
+        'caso la web no muestra el botón. paymentMethods y ' +
         'offersDelivery (US-17) son los medios de pago y la entrega a domicilio que cargó el dueño.',
       requestParams: { path: businessSlugParamsSchema },
       responses: {
@@ -175,7 +179,9 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         'tiene que traer al menos un dato. El slug no cambia aunque se edite el nombre (RN-05). ' +
         'description en null o vacía borra la descripción. En channels, un canal sin la clave ' +
         'queda como está y con null se borra; si se manda, value e isPublic van los dos. ' +
-        'paymentMethods reemplaza la lista entera.',
+        'paymentMethods reemplaza la lista entera. lat (-90 a 90) y lng (-180 a 180) (US-18) son la ' +
+        'ubicación del negocio, el pin del mapa público: van juntas, y mandar una sola da 400. ' +
+        'Sin las claves la ubicación queda como está, y con las dos en null se borra.',
       security: [{ sessionCookie: [] }],
       requestParams: { path: businessSlugParamsSchema },
       requestBody: { content: { 'application/json': { schema: updateBusinessBodySchema } } },
