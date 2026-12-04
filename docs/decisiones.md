@@ -53,6 +53,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.45    | 01/12/2026 | José            | Agrega y acepta D-65: ficha del dueño (un negocio por dueño, localidad asignada por el servidor, formato de los canales, slug), de US-15·16·17 BE. Resuelve en D-20 "un dueño con varios negocios" para el MVP |
 | 0.46    | 03/12/2026 | José            | Agrega y acepta D-66: horario semanal, "hoy no abro", pausa y estado con motivo del dueño (rutas, forma del estado y reglas de los turnos), de US-21·23·24·25 BE                                               |
 | 0.47    | 03/12/2026 | José            | Agrega y acepta D-67: enlaces de contacto de la ficha pública (`url` en cada canal y `directionsUrl` para "Cómo llegar"), de US-10 BE |
+| 0.48    | 03/12/2026 | José            | Agrega y acepta D-68: subida de la foto del negocio (`PUT /api/businesses/:slug/photo`), puerto `StorageService` con adaptador local y de Supabase Storage, y validación por el contenido del archivo, de US-19 BE. Completa D-14 |
 
 ## Índice
 
@@ -125,6 +126,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-65 | Ficha del dueño: un negocio por dueño, localidad del servidor, canales y slug         | Aceptada                                                  |
 | D-66 | Horario semanal, "hoy no abro", pausa y estado con motivo del dueño                   | Aceptada                                                  |
 | D-67 | Enlaces de contacto de la ficha pública: `url` en cada canal y `directionsUrl`          | Aceptada                                                  |
+| D-68 | Subida de la foto del negocio: `StorageService`, validación por contenido y Supabase Storage | Aceptada                                                  |
 
 ---
 
@@ -982,3 +984,43 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **A confirmar con el equipo:** el texto del mensaje de WhatsApp (`WHATSAPP_GREETING`) y que el mapa sea Google Maps. Los dos viven en `contact-links.ts`, así que cambiarlos no cambia el contrato.
   - El seed guardaba los WhatsApp sin el `+` que pide D-65 (`5493794000001`). Se corrigió a `+5493794000001`; la función igual funciona con ambos formatos.
   - Surgió en US-10 (`[BE] Contacto del negocio`). Como la ficha pública ya existía, el contrato y su lógica van en el mismo PR: separar el esquema de su lógica dejaría a la API respondiendo distinto de lo que dice Swagger.
+
+## D-68 Subida de la foto del negocio: `StorageService`, validación por contenido y Supabase Storage
+
+- **Decisión:** completa D-14 con lo que faltaba para US-19.
+  - **Endpoint:** `PUT /api/businesses/:slug/photo`, `multipart/form-data` con un solo campo, `photo`. Pide sesión del dueño de ese negocio (D-63, D-64). Sube o reemplaza: un negocio tiene una sola foto. Responde `200 { photoUrl }`.
+  - **Formatos y tamaño:** JPG, PNG y WebP de hasta 5 MB (`PHOTO_MIME_TYPES` y `MAX_PHOTO_SIZE_BYTES` en `constants.ts`, que llegan a la web y al panel con `contract:export`, D-57). Un archivo de exactamente 5 MB entra.
+  - **Errores propios:**
+
+    | HTTP | `code` | Cuándo |
+    |---|---|---|
+    | 400 | `PHOTO_REQUIRED` | No vino el archivo en el campo `photo`, o el cuerpo no es multipart |
+    | 400 | `INVALID_MULTIPART` | El multipart está mal armado (sin *boundary*, cortado) |
+    | 413 | `FILE_TOO_LARGE` | Pesa más de 5 MB |
+    | 415 | `UNSUPPORTED_MEDIA_TYPE` | No es JPG, PNG ni WebP |
+
+    Los nombres de 413 y 415 son los que el panel ya espera.
+  - **El tipo se decide por el contenido, no por lo que dice el cliente.** El nombre del archivo y el `Content-Type` los manda quien sube y se falsean con facilidad. El servidor mira los primeros bytes (la firma de JPEG, PNG o WebP) en `domain/photo-type.ts`. Un `.exe` renombrado a `.jpg` da `415`. SVG no se admite: es texto con posibles scripts.
+  - **Puerto `StorageService`** (`shared/ports/storage.service.ts`) con tres operaciones: `upload`, `delete` y `getUrl`. La base guarda solo la clave (`photoKey`, D-14); `getUrl` arma la URL a partir de ella sin consultar el almacenamiento. Dos adaptadores en `infrastructure/storage/`:
+    - **`LocalStorageService`** (desarrollo y pruebas): escribe en la carpeta `STORAGE_LOCAL_DIR` (por defecto `backend/uploads/`, ignorada por Git). La API la sirve en `/uploads` con `express.static`, sin listar la carpeta y con `Cross-Origin-Resource-Policy: cross-origin`: sin eso `helmet` haría que el navegador bloquee la imagen cuando la pide la web (3001) o el panel (3002).
+    - **`SupabaseStorageService`** (staging y producción): usa la API REST de Supabase Storage con `fetch`, con la clave de servicio, sobre un bucket público. La URL es la pública del bucket.
+  - **Clave del archivo:** `businesses/<slug>/<uuid>.<ext>`, con un UUID nuevo en cada subida. Así la URL cambia al reemplazar la foto y el navegador no muestra la vieja guardada en su caché.
+  - **Orden al reemplazar:** primero se sube la foto nueva, después se guarda su clave en la base y por último se borra la anterior. Si falla la base, se borra el archivo nuevo para no dejarlo huérfano. Si falla el borrado de la anterior, se registra en el log y la subida igual sale bien: el dueño no puede hacer nada con ese error.
+  - **`photoUrl` deja de ser siempre `null`.** `BusinessService` (listado y ficha) y `OwnerBusinessService` (`GET /api/me/businesses`, `POST` y `PATCH`) convierten `photoKey` en URL con el puerto. Un negocio sin foto sigue con `photoUrl: null`.
+  - **Variables de entorno** (`config/env.ts`, `.env.example`):
+    - `STORAGE_DRIVER`: `local` o `supabase`. Fuera de producción es `local` por defecto. **En producción es obligatoria**: el disco de un contenedor se pierde en cada despliegue y no debe usarse sin elegirlo a propósito.
+    - Con `local`: `STORAGE_LOCAL_DIR` y `STORAGE_PUBLIC_URL` (por defecto `http://localhost:<PORT>/uploads`; en producción con `local` es obligatoria).
+    - Con `supabase`: `SUPABASE_URL`, `SUPABASE_STORAGE_BUCKET` y `SUPABASE_SERVICE_ROLE_KEY` (secreta, nunca en el repositorio). Si falta alguna, la API no arranca.
+  - **Lectura del multipart:** `multer` con almacenamiento en memoria, en `shared/middlewares/upload-file.ts`. Va después de `requireAuth`, `requireBusinessOwner` y `validate`, así que sin sesión o con un negocio ajeno el cuerpo ni se lee. Corta apenas el archivo pasa de 5 MB.
+- **Motivo:** el contrato de D-14 ya decía qué se guarda; faltaba decidir cómo se valida, dónde vive cada archivo y qué pasa al reemplazarlo. Validar por contenido evita que entre cualquier cosa con solo cambiar la extensión. Guardar la clave y no la URL permite cambiar de almacenamiento (o de dominio) sin tocar la base. Una clave nueva por subida resuelve la caché sin parámetros en la URL. Usar `fetch` contra Supabase evita sumar una dependencia para tres operaciones.
+- **Descartado:**
+  - **Confiar en el `Content-Type` o en la extensión.** Los manda el cliente: no prueban nada.
+  - **Guardar la URL completa en la base.** Ataría los datos al servidor o al proveedor de hoy; D-14 ya lo descartó.
+  - **`@supabase/supabase-js`.** Es mucho código para subir, borrar y armar una URL.
+  - **Reemplazar el archivo con la misma clave.** La URL no cambiaría y el navegador o una CDN seguirían mostrando la foto anterior.
+  - **Procesar la imagen (achicarla, pasarla a WebP).** Es útil, pero queda fuera de la historia; se puede sumar después sin cambiar el contrato.
+  - **Un bucket privado con URLs firmadas.** Las fotos son públicas por diseño (la ficha las muestra a cualquiera) y las URLs firmadas vencen.
+- **Nota:**
+  - Surgió en US-19 (`[BE] Subida de foto`). No hay `DELETE` de la foto: la tarjeta no lo pide. Si el panel lo necesita, se agrega con el mismo puerto.
+  - **A confirmar con el equipo antes del despliegue:** el nombre del bucket de staging y que sea público. Hay que crearlo en Supabase a mano.
+  - Con la API en Docker (`--profile api`), las fotos quedan dentro del contenedor y se pierden al recrearlo. Para conservarlas, correr la API con `npm run dev`.
