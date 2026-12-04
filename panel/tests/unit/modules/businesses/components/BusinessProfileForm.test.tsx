@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BusinessLivePreview } from '../../../../../src/modules/businesses/components/BusinessLivePreview';
 import { BusinessProfileForm } from '../../../../../src/modules/businesses/components/BusinessProfileForm';
 import { EMPTY_BUSINESS_FORM } from '../../../../../src/modules/businesses/domain/business-profile-mapper';
 import type {
@@ -180,5 +182,45 @@ describe('BusinessProfileForm', () => {
     );
 
     expect(screen.getByRole('status').textContent).toBe('Guardamos los cambios de tu ficha.');
+  });
+
+  it('updates live preview as the owner edits fields and reverts preview on Descartar', () => {
+    function FormWithLivePreview() {
+      const [draft, setDraft] = useState<BusinessProfileFormValues>(initialValues);
+      return (
+        <>
+          <BusinessProfileForm
+            initialValues={initialValues}
+            categories={CATEGORIES_FIXTURE}
+            isCreating={false}
+            isSaving={false}
+            saveError={null}
+            saveSuccess={null}
+            onSubmit={vi.fn()}
+            onDraftChange={setDraft}
+            photoSection={<section>Bloque de foto</section>}
+          />
+          <BusinessLivePreview
+            values={draft}
+            categories={CATEGORIES_FIXTURE}
+            photoUrl={null}
+            isPaused={false}
+          />
+        </>
+      );
+    }
+
+    render(<FormWithLivePreview />);
+
+    expect(screen.getByText('Bloque de foto')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Panadería La Espiga' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Nombre'), {
+      target: { value: 'Panadería El Horno' },
+    });
+    expect(screen.getByRole('heading', { level: 3, name: 'Panadería El Horno' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(screen.getByRole('heading', { level: 3, name: 'Panadería La Espiga' })).toBeTruthy();
   });
 });

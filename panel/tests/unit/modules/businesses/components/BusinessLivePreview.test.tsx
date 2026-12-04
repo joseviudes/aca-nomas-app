@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { BusinessLivePreview } from '../../../../../src/modules/businesses/components/BusinessLivePreview';
+import type {
+  BusinessProfileFormValues,
+  Category,
+} from '../../../../../src/modules/businesses/schemas/business-profile.schema';
+
+const CATEGORIES: Category[] = [
+  { slug: 'panaderia', name: 'Panadería' },
+  { slug: 'almacen', name: 'Almacén' },
+];
+
+const BASE_VALUES: BusinessProfileFormValues = {
+  name: 'Panadería La Espiga',
+  categorySlug: 'panaderia',
+  description: 'Pan casero y facturas recién horneadas.',
+  whatsapp: '+5493794123456',
+  whatsappPublic: true,
+  instagram: 'panaderialaespiga',
+  instagramPublic: false,
+  paymentMethods: ['cash', 'mercado_pago'],
+  offersDelivery: true,
+};
+
+afterEach(() => {
+  cleanup();
+});
+
+describe('BusinessLivePreview', () => {
+  it('renders Tarjeta view by default and switches to Ficha view without interactive links or submit buttons', () => {
+    const { container } = render(
+      <BusinessLivePreview
+        values={BASE_VALUES}
+        categories={CATEGORIES}
+        photoUrl="https://cdn.example.com/panaderia.jpg"
+        isPaused={false}
+      />,
+    );
+
+    expect(screen.getByRole('tab', { name: 'Tarjeta' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Panadería La Espiga')).toBeTruthy();
+    expect(screen.getByText('Panadería')).toBeTruthy();
+    expect(screen.getByText('Abierto')).toBeTruthy();
+    expect(container.querySelectorAll('a').length).toBe(0);
+    expect(container.querySelectorAll('button[type="submit"]').length).toBe(0);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Ficha' }));
+
+    expect(screen.getByRole('tab', { name: 'Ficha' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Pan casero y facturas recién horneadas.')).toBeTruthy();
+    expect(screen.getByText('Escribir por WhatsApp')).toBeTruthy();
+    // Instagram está oculto (RN-06).
+    expect(screen.queryByText('Ver Instagram')).toBeNull();
+    expect(screen.getByText('Efectivo')).toBeTruthy();
+    expect(screen.getByText('Mercado Pago')).toBeTruthy();
+    expect(screen.getByText('Hace entregas')).toBeTruthy();
+    expect(container.querySelectorAll('a').length).toBe(0);
+    expect(container.querySelectorAll('button[type="submit"]').length).toBe(0);
+  });
+
+  it('shows Paused badge, hides empty contact and payment sections, and falls back on broken image', () => {
+    render(
+      <BusinessLivePreview
+        values={{
+          ...BASE_VALUES,
+          whatsappPublic: false,
+          instagramPublic: false,
+          paymentMethods: [],
+          offersDelivery: false,
+        }}
+        categories={CATEGORIES}
+        photoUrl="https://cdn.example.com/broken.jpg"
+        isPaused={true}
+      />,
+    );
+
+    expect(screen.getByText('Pausado')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Ficha' }));
+
+    expect(screen.getByText('Sin canales públicos visibles.')).toBeTruthy();
+    expect(screen.queryByText('Pagos y entregas')).toBeNull();
+
+    const img = screen.getByAltText('Foto de Panadería La Espiga');
+    fireEvent.error(img);
+    expect(screen.getByText('Sin foto')).toBeTruthy();
+  });
+});

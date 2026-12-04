@@ -30,6 +30,7 @@ import {
   ownerBusinessSchema,
   ownerContactChannelSchema,
   updateBusinessBodySchema,
+  uploadPhotoResponseSchema,
   type Category,
   type CategoryListResponse,
   type CreateBusinessBody,
@@ -37,6 +38,7 @@ import {
   type OwnerBusinessListResponse,
   type OwnerContactChannel,
   type UpdateBusinessBody,
+  type UploadPhotoResponse,
 } from '../../../../src/modules/businesses/schemas/business-profile.schema';
 import {
   businessDetailScheduleSchema,
@@ -79,6 +81,7 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
     expectTypeOf<ApiSchemas['OwnerBusinessListResponse']>().toExtend<OwnerBusinessListResponse>();
     expectTypeOf<CreateBusinessBody>().toExtend<ApiSchemas['CreateBusinessBody']>();
     expectTypeOf<UpdateBusinessBody>().toExtend<ApiSchemas['UpdateBusinessBody']>();
+    expectTypeOf<ApiSchemas['UploadPhotoResponse']>().toExtend<UploadPhotoResponse>();
   });
 
   it('respeta los límites MIN_PASSWORD_LENGTH y MAX_PASSWORD_LENGTH del contrato', () => {
@@ -319,6 +322,11 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
       channels: { instagram: null },
     };
     expect(sampleUpdate).toMatchObject(updateBusinessBodySchema.parse(sampleUpdate));
+  });
+
+  it('UploadPhotoResponse example passes uploadPhotoResponseSchema', () => {
+    const example = exampleFromProperties(document.components?.schemas?.UploadPhotoResponse);
+    expect(example).toMatchObject(uploadPhotoResponseSchema.parse(example));
   });
 
   it('UpdateOpeningHoursBody matches updateOpeningHoursBodySchema limits and example', () => {

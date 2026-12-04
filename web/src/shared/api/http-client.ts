@@ -32,6 +32,7 @@ export function setUnauthorizedListener(listener: (() => void) | null): void {
 
 async function request<T>(path: string, options: RequestOptions<T> = {}): Promise<T> {
   const { body, headers, schema, ...init } = options;
+  const isFormData = body instanceof FormData;
 
   let response: Response;
   try {
@@ -41,10 +42,11 @@ async function request<T>(path: string, options: RequestOptions<T> = {}): Promis
       credentials: 'include',
       headers: {
         Accept: 'application/json',
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        // Con FormData el navegador genera el Content-Type con su boundary.
+        ...(body !== undefined && !isFormData && { 'Content-Type': 'application/json' }),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     });
   } catch {
     throw ApiError.network();
