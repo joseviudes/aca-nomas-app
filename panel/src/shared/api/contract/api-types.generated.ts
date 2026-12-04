@@ -1270,6 +1270,165 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/businesses/{slug}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Sube o reemplaza la foto del negocio
+         * @description Panel (US-19). Con sesión del dueño de ese negocio. Es multipart/form-data con un solo campo, `photo`, que lleva el archivo. Acepta JPG, PNG y WebP de hasta 5 MB. El servidor no se fía del nombre ni del Content-Type que declara el cliente: mira los primeros bytes del archivo, así que un .exe renombrado a .jpg se rechaza. Si el negocio ya tenía foto, la reemplaza y borra la anterior. Responde con photoUrl, la URL pública de la foto nueva (en desarrollo es del propio servidor y en staging y producción es la de Supabase Storage, D-14); es la misma que después sale como photoUrl en la ficha pública y en GET /api/me/businesses.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description La imagen: JPG, PNG o WebP de hasta 5 MB
+                         */
+                        photo: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Foto guardada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UploadPhotoResponse"];
+                    };
+                };
+                /** @description No vino el archivo en el campo `photo`, o la petición no es multipart/form-data (PHOTO_REQUIRED) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "PHOTO_REQUIRED",
+                         *         "message": "Falta la foto: mandala en el campo \"photo\"",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El negocio es de otro dueño (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "El negocio es de otro dueño",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El archivo pesa más de 5 MB (FILE_TOO_LARGE) */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FILE_TOO_LARGE",
+                         *         "message": "La foto no puede pesar más de 5 MB",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El archivo no es JPG, PNG ni WebP (UNSUPPORTED_MEDIA_TYPE) */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNSUPPORTED_MEDIA_TYPE",
+                         *         "message": "La foto tiene que ser JPG, PNG o WebP",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -1846,6 +2005,14 @@ export interface components {
             isPaused: boolean;
             /** @description Si marcó "hoy no abro" para la fecha de hoy en la localidad (US-23). Al cambiar el día vuelve a false sola */
             closedToday: boolean;
+        };
+        UploadPhotoResponse: {
+            /**
+             * Format: uri
+             * @description URL pública de la foto guardada. Cambia en cada subida, así el navegador no muestra la anterior
+             * @example http://localhost:3000/uploads/businesses/panaderia-la-espiga/1f0c6c2e.jpg
+             */
+            photoUrl: string;
         };
         /**
          * @example {
