@@ -54,6 +54,24 @@ describe('http', () => {
     );
   });
 
+  it('sends FormData directly without setting a JSON Content-Type header', async () => {
+    const fetchMock = mockFetch(json({ photoUrl: 'http://localhost:3000/uploads/foto.jpg' }));
+    const formData = new FormData();
+    formData.append('photo', new File(['img'], 'foto.jpg', { type: 'image/jpeg' }));
+
+    await http.put('/businesses/la-espiga/photo', formData);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/businesses/la-espiga/photo`,
+      expect.objectContaining({
+        method: 'PUT',
+        credentials: 'include',
+        body: formData,
+        headers: { Accept: 'application/json' },
+      }),
+    );
+  });
+
   it('returns the parsed JSON', async () => {
     mockFetch(json({ a: 1 }));
 

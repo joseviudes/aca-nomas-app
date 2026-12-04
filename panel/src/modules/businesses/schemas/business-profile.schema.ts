@@ -81,6 +81,11 @@ export const updateBusinessBodySchema = z.object({
   offersDelivery: z.boolean().optional(),
 });
 
+// Respuesta de PUT /api/businesses/:slug/photo (US-19, D-68).
+export const uploadPhotoResponseSchema = z.object({
+  photoUrl: z.string().min(1),
+});
+
 // Esquema del formulario de "Mi ficha" con mensajes en español (D-43).
 export const businessProfileFormSchema = z.object({
   name: z
@@ -131,4 +136,5 @@ export type OwnerBusiness = z.infer<typeof ownerBusinessSchema>;
 export type OwnerBusinessListResponse = z.infer<typeof ownerBusinessListResponseSchema>;
 export type CreateBusinessBody = z.infer<typeof createBusinessBodySchema>;
 export type UpdateBusinessBody = z.infer<typeof updateBusinessBodySchema>;
+export type UploadPhotoResponse = z.infer<typeof uploadPhotoResponseSchema>;
 export type BusinessProfileFormValues = z.infer<typeof businessProfileFormSchema>;

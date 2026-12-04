@@ -1,36 +1,24 @@
-export type UploadBusinessPhotoResult = {
-  photoUrl: string;
-};
+import { http } from '../../../shared/api/http-client';
+import {
+  uploadPhotoResponseSchema,
+  type UploadPhotoResponse,
+} from '../schemas/business-profile.schema';
+
+export type UploadBusinessPhotoResult = UploadPhotoResponse;
 
 export interface BusinessPhotoAdapter {
   uploadPhoto: (slug: string, file: File) => Promise<UploadBusinessPhotoResult>;
 }
 
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        resolve(reader.result);
-        return;
-      }
-      reject(new Error('No se pudo leer el archivo seleccionado.'));
-    };
-    reader.onerror = () => reject(new Error('No se pudo leer el archivo seleccionado.'));
-    reader.readAsDataURL(file);
+// Sube o reemplaza la foto de un negocio en PUT /api/businesses/:slug/photo (US-19, D-68).
+export function uploadBusinessPhoto(slug: string, file: File): Promise<UploadBusinessPhotoResult> {
+  const formData = new FormData();
+  formData.append('photo', file);
+  return http.put(`/businesses/${encodeURIComponent(slug)}/photo`, formData, {
+    schema: uploadPhotoResponseSchema,
   });
 }
 
-// Adaptador de ejemplo para Fase A (D-40, D-60).
-// En Fase B se reemplaza por PUT /businesses/:slug/photo cuando entre US-19 [BE].
-export function createFixtureBusinessPhotoAdapter(): BusinessPhotoAdapter {
-  return {
-    async uploadPhoto(_slug: string, file: File): Promise<UploadBusinessPhotoResult> {
-      const photoUrl = await readFileAsDataUrl(file);
-      return { photoUrl };
-    },
-  };
-}
-
-export const defaultBusinessPhotoAdapter: BusinessPhotoAdapter =
-  createFixtureBusinessPhotoAdapter();
+export const defaultBusinessPhotoAdapter: BusinessPhotoAdapter = {
+  uploadPhoto: uploadBusinessPhoto,
+};

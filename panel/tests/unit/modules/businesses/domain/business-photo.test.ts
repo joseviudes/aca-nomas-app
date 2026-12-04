@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ALLOWED_PHOTO_MIME_TYPES,
   MAX_PHOTO_SIZE_BYTES,
   PHOTO_ACCEPT_ATTRIBUTE,
+  PHOTO_MIME_TYPES,
   getBusinessPhotoErrorMessage,
   validatePhotoFile,
 } from '../../../../../src/modules/businesses/domain/business-photo';
 
 describe('validatePhotoFile', () => {
   it('accepts JPG, PNG, and WebP files up to 5 MB', () => {
-    for (const type of ALLOWED_PHOTO_MIME_TYPES) {
+    for (const type of PHOTO_MIME_TYPES) {
       expect(validatePhotoFile({ type, size: 1 })).toEqual({ ok: true });
       expect(validatePhotoFile({ type, size: MAX_PHOTO_SIZE_BYTES })).toEqual({ ok: true });
     }
@@ -47,14 +47,16 @@ describe('validatePhotoFile', () => {
 });
 
 describe('getBusinessPhotoErrorMessage', () => {
-  it('maps known API error codes to Spanish messages and falls back safely', () => {
-    expect(getBusinessPhotoErrorMessage('INVALID_FILE_TYPE')).toContain('JPG, PNG o WebP');
+  it('maps D-68 API error codes to Spanish messages and falls back safely', () => {
+    expect(getBusinessPhotoErrorMessage('PHOTO_REQUIRED')).toContain('Seleccioná una foto');
+    expect(getBusinessPhotoErrorMessage('INVALID_MULTIPART')).toContain('procesar el archivo');
     expect(getBusinessPhotoErrorMessage('UNSUPPORTED_MEDIA_TYPE')).toContain('JPG, PNG o WebP');
     expect(getBusinessPhotoErrorMessage('FILE_TOO_LARGE')).toContain('5 MB');
-    expect(getBusinessPhotoErrorMessage('PAYLOAD_TOO_LARGE')).toContain('5 MB');
+    expect(getBusinessPhotoErrorMessage('UNAUTHORIZED')).toContain('sesión');
     expect(getBusinessPhotoErrorMessage('FORBIDDEN')).toContain('permiso');
     expect(getBusinessPhotoErrorMessage('BUSINESS_NOT_FOUND')).toContain('Guardá tu ficha');
     expect(getBusinessPhotoErrorMessage('NETWORK_ERROR')).toContain('conectar');
+    expect(getBusinessPhotoErrorMessage('INVALID_RESPONSE')).toContain('respuesta inesperada');
     expect(getBusinessPhotoErrorMessage('UNKNOWN')).toContain('No pudimos subir la foto');
     expect(getBusinessPhotoErrorMessage(null)).toContain('No pudimos subir la foto');
   });

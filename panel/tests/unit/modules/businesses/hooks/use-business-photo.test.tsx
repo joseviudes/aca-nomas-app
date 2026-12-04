@@ -2,10 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../../../src/shared/api/api-error';
-import {
-  createFixtureBusinessPhotoAdapter,
-  type BusinessPhotoAdapter,
-} from '../../../../../src/modules/businesses/api/business-photo.api';
+import type { BusinessPhotoAdapter } from '../../../../../src/modules/businesses/api/business-photo.api';
 import { useBusinessPhoto } from '../../../../../src/modules/businesses/hooks/use-business-photo';
 
 function createImageFile(name = 'local.jpg', type = 'image/jpeg', size = 1024): File {
@@ -176,12 +173,5 @@ describe('useBusinessPhoto', () => {
     unmount();
     resolveUpload({ photoUrl: 'https://cdn.example.com/late.jpg' });
     expect(await uploadPromise).toBe(false);
-  });
-
-  it('fixture adapter resolves a data URL for Phase A local upload', async () => {
-    const adapter = createFixtureBusinessPhotoAdapter();
-    const file = new File(['hello'], 'local.jpg', { type: 'image/jpeg' });
-    const response = await adapter.uploadPhoto('panaderia-la-espiga', file);
-    expect(response.photoUrl).toMatch(/^data:image\/jpeg;base64,/);
   });
 });
