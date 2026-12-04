@@ -127,6 +127,8 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
       instagramPublic: true,
       paymentMethods: [],
       offersDelivery: false,
+      lat: null,
+      lng: null,
     };
 
     expect(
@@ -322,6 +324,16 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
       channels: { instagram: null },
     };
     expect(sampleUpdate).toMatchObject(updateBusinessBodySchema.parse(sampleUpdate));
+
+    // D-69: lat y lng van siempre en par completo (ambas numéricas, ambas null o ambas ausentes), 0 es válido.
+    expect(updateBusinessBodySchema.safeParse({ lat: 0, lng: 0 }).success).toBe(true);
+    expect(updateBusinessBodySchema.safeParse({ lat: null, lng: null }).success).toBe(true);
+    expect(updateBusinessBodySchema.safeParse({ lat: -28.7506 }).success).toBe(false);
+    expect(updateBusinessBodySchema.safeParse({ lng: -58.6537 }).success).toBe(false);
+    expect(updateBusinessBodySchema.safeParse({ lat: -28.7506, lng: null }).success).toBe(false);
+    expect(updateBusinessBodySchema.safeParse({ lat: null, lng: -58.6537 }).success).toBe(false);
+    expect(updateBusinessBodySchema.safeParse({ lat: 91, lng: 0 }).success).toBe(false);
+    expect(updateBusinessBodySchema.safeParse({ lat: 0, lng: -181 }).success).toBe(false);
   });
 
   it('UploadPhotoResponse example passes uploadPhotoResponseSchema', () => {

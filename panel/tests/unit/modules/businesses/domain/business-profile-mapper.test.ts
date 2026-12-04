@@ -22,6 +22,8 @@ const BASE_PROFILE: OwnerBusiness = {
   paymentMethods: ['cash', 'card'],
   offersDelivery: true,
   isPaused: false,
+  lat: -28.7506,
+  lng: -58.6537,
 };
 
 describe('business-profile-mapper', () => {
@@ -62,7 +64,16 @@ describe('business-profile-mapper', () => {
       instagramPublic: true,
       paymentMethods: ['cash', 'card'],
       offersDelivery: true,
+      lat: -28.7506,
+      lng: -58.6537,
     });
+  });
+
+  it('preserves (0, 0) coordinates in profileToFormValues without falsy coercion (D-69)', () => {
+    const formValues = profileToFormValues({ ...BASE_PROFILE, lat: 0, lng: 0 });
+
+    expect(formValues.lat).toBe(0);
+    expect(formValues.lng).toBe(0);
   });
 
   it('builds CreateBusinessBody omitting empty channels and normalizing description and whatsapp', () => {
@@ -76,6 +87,8 @@ describe('business-profile-mapper', () => {
       instagramPublic: true,
       paymentMethods: ['cash', 'transfer', 'cash'],
       offersDelivery: false,
+      lat: -28.7506,
+      lng: -58.6537,
     });
 
     expect(body).toEqual({
@@ -88,6 +101,8 @@ describe('business-profile-mapper', () => {
       paymentMethods: ['cash', 'transfer'],
       offersDelivery: false,
     });
+    expect('lat' in body).toBe(false);
+    expect('lng' in body).toBe(false);
   });
 
   it('omits channels key in CreateBusinessBody when both channels are empty', () => {
@@ -101,6 +116,8 @@ describe('business-profile-mapper', () => {
       instagramPublic: true,
       paymentMethods: [],
       offersDelivery: false,
+      lat: null,
+      lng: null,
     });
 
     expect(body).toEqual({
@@ -111,6 +128,8 @@ describe('business-profile-mapper', () => {
       offersDelivery: false,
     });
     expect('channels' in body).toBe(false);
+    expect('lat' in body).toBe(false);
+    expect('lng' in body).toBe(false);
   });
 
   it('strips leading @ from instagram and keeps both channels in CreateBusinessBody', () => {
@@ -124,6 +143,8 @@ describe('business-profile-mapper', () => {
       instagramPublic: false,
       paymentMethods: ['mercado_pago'],
       offersDelivery: true,
+      lat: null,
+      lng: null,
     });
 
     expect(body.channels).toEqual({
@@ -145,6 +166,8 @@ describe('business-profile-mapper', () => {
         instagramPublic: false,
         paymentMethods: ['card', 'cash'],
         offersDelivery: true,
+        lat: -28.7506,
+        lng: -58.6537,
       },
       BASE_PROFILE,
     );
@@ -155,6 +178,32 @@ describe('business-profile-mapper', () => {
         instagram: null,
       },
     });
+  });
+
+  it('includes both lat and lng with full precision in UpdateBusinessBody only when location changes (D-69)', () => {
+    const movedPatch = formValuesToUpdateBody(
+      { ...profileToFormValues(BASE_PROFILE), lat: -28.75123456, lng: -58.65432198 },
+      BASE_PROFILE,
+    );
+    expect(movedPatch).toEqual({ lat: -28.75123456, lng: -58.65432198 });
+
+    const zeroPatch = formValuesToUpdateBody(
+      { ...profileToFormValues(BASE_PROFILE), lat: 0, lng: 0 },
+      BASE_PROFILE,
+    );
+    expect(zeroPatch).toEqual({ lat: 0, lng: 0 });
+
+    const clearedPatch = formValuesToUpdateBody(
+      { ...profileToFormValues(BASE_PROFILE), lat: null, lng: null },
+      BASE_PROFILE,
+    );
+    expect(clearedPatch).toEqual({ lat: null, lng: null });
+
+    const unchangedZeroPatch = formValuesToUpdateBody(
+      { ...profileToFormValues(BASE_PROFILE), lat: 0, lng: 0 },
+      { ...BASE_PROFILE, lat: 0, lng: 0 },
+    );
+    expect(unchangedZeroPatch).toEqual({});
   });
 
   it('returns an empty object from formValuesToUpdateBody when nothing changed', () => {

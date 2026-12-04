@@ -34,6 +34,8 @@ describe('buildBusinessPreviewModel', () => {
       instagramPublic: true,
       paymentMethods: ['card', 'cash'],
       offersDelivery: true,
+      lat: null,
+      lng: null,
     };
 
     const model = buildBusinessPreviewModel({

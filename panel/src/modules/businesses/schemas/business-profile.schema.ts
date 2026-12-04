@@ -26,13 +26,24 @@ export const categoryListResponseSchema = z.object({
 
 export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
 
+// Coordenadas geográficas del local (US-18, D-69).
+export const latitudeSchema = z
+  .number()
+  .min(-90, 'La latitud debe estar entre -90 y 90')
+  .max(90, 'La latitud debe estar entre -90 y 90');
+
+export const longitudeSchema = z
+  .number()
+  .min(-180, 'La longitud debe estar entre -180 y 180')
+  .max(180, 'La longitud debe estar entre -180 y 180');
+
 // Canal de contacto como lo ve el dueño en GET /api/me/businesses, POST y PATCH /api/businesses.
 export const ownerContactChannelSchema = z.object({
   value: z.string().min(1),
   isPublic: z.boolean(),
 });
 
-// Ficha del negocio del dueño (US-15, US-16 y US-17).
+// Ficha del negocio del dueño (US-15, US-16, US-17 y US-18).
 export const ownerBusinessSchema = z.object({
   slug: z.string().min(1),
   name: z.string().min(1),
@@ -46,6 +57,8 @@ export const ownerBusinessSchema = z.object({
   paymentMethods: z.array(paymentMethodSchema),
   offersDelivery: z.boolean(),
   isPaused: z.boolean(),
+  lat: latitudeSchema.nullable(),
+  lng: longitudeSchema.nullable(),
 });
 
 // Respuesta paginada de GET /api/me/businesses (0 o 1 negocio en el MVP, D-65).
@@ -72,14 +85,35 @@ export const createBusinessBodySchema = z.object({
 });
 
 // Cuerpo de PATCH /api/businesses/:slug.
-export const updateBusinessBodySchema = z.object({
-  name: z.string().min(1).max(MAX_NAME_LENGTH).optional(),
-  categorySlug: z.string().min(1).optional(),
-  description: z.string().max(MAX_DESCRIPTION_LENGTH).nullable().optional(),
-  channels: contactChannelsBodySchema.optional(),
-  paymentMethods: z.array(paymentMethodSchema).optional(),
-  offersDelivery: z.boolean().optional(),
-});
+export const updateBusinessBodySchema = z
+  .object({
+    name: z.string().min(1).max(MAX_NAME_LENGTH).optional(),
+    categorySlug: z.string().min(1).optional(),
+    description: z.string().max(MAX_DESCRIPTION_LENGTH).nullable().optional(),
+    channels: contactChannelsBodySchema.optional(),
+    paymentMethods: z.array(paymentMethodSchema).optional(),
+    offersDelivery: z.boolean().optional(),
+    lat: latitudeSchema.nullable().optional(),
+    lng: longitudeSchema.nullable().optional(),
+  })
+  .superRefine(({ lat, lng }, ctx) => {
+    if (lat === undefined && lng === undefined) return;
+    if (lat === undefined || lng === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [lat === undefined ? 'lat' : 'lng'],
+        message: 'La latitud y la longitud deben enviarse juntas',
+      });
+      return;
+    }
+    if ((lat === null) !== (lng === null)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [lat === null ? 'lat' : 'lng'],
+        message: 'La latitud y la longitud deben ser ambas numéricas o ambas nulas',
+      });
+    }
+  });
 
 // Respuesta de PUT /api/businesses/:slug/photo (US-19, D-68).
 export const uploadPhotoResponseSchema = z.object({
@@ -87,46 +121,53 @@ export const uploadPhotoResponseSchema = z.object({
 });
 
 // Esquema del formulario de "Mi ficha" con mensajes en español (D-43).
-export const businessProfileFormSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Ingresá el nombre de tu negocio')
-    .max(MAX_NAME_LENGTH, `El nombre no puede superar los ${MAX_NAME_LENGTH} caracteres`),
-  categorySlug: z.string().trim().min(1, 'Elegí un rubro'),
-  description: z
-    .string()
-    .trim()
-    .max(
-      MAX_DESCRIPTION_LENGTH,
-      `La descripción no puede superar los ${MAX_DESCRIPTION_LENGTH} caracteres`,
-    ),
-  whatsapp: z
-    .string()
-    .trim()
-    .transform((value) => value.replace(/[\s()-]/g, ''))
-    .refine(
-      (value) => value === '' || WHATSAPP_PATTERN.test(value),
-      'Ingresá un número de WhatsApp en formato internacional (ej. +5493794123456)',
-    ),
-  whatsappPublic: z.boolean(),
-  instagram: z
-    .string()
-    .trim()
-    .transform((value) => value.replace(/^@/, ''))
-    .refine(
-      (value) => value === '' || INSTAGRAM_PATTERN.test(value),
-      'Ingresá un usuario de Instagram válido (letras, números, puntos y guiones bajos)',
-    ),
-  instagramPublic: z.boolean(),
-  paymentMethods: z
-    .array(paymentMethodSchema)
-    .refine(
-      (methods) => new Set(methods).size === methods.length,
-      'No se pueden repetir medios de pago',
-    ),
-  offersDelivery: z.boolean(),
-});
+export const businessProfileFormSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Ingresá el nombre de tu negocio')
+      .max(MAX_NAME_LENGTH, `El nombre no puede superar los ${MAX_NAME_LENGTH} caracteres`),
+    categorySlug: z.string().trim().min(1, 'Elegí un rubro'),
+    description: z
+      .string()
+      .trim()
+      .max(
+        MAX_DESCRIPTION_LENGTH,
+        `La descripción no puede superar los ${MAX_DESCRIPTION_LENGTH} caracteres`,
+      ),
+    whatsapp: z
+      .string()
+      .trim()
+      .transform((value) => value.replace(/[\s()-]/g, ''))
+      .refine(
+        (value) => value === '' || WHATSAPP_PATTERN.test(value),
+        'Ingresá un número de WhatsApp en formato internacional (ej. +5493794123456)',
+      ),
+    whatsappPublic: z.boolean(),
+    instagram: z
+      .string()
+      .trim()
+      .transform((value) => value.replace(/^@/, ''))
+      .refine(
+        (value) => value === '' || INSTAGRAM_PATTERN.test(value),
+        'Ingresá un usuario de Instagram válido (letras, números, puntos y guiones bajos)',
+      ),
+    instagramPublic: z.boolean(),
+    paymentMethods: z
+      .array(paymentMethodSchema)
+      .refine(
+        (methods) => new Set(methods).size === methods.length,
+        'No se pueden repetir medios de pago',
+      ),
+    offersDelivery: z.boolean(),
+    lat: latitudeSchema.nullable(),
+    lng: longitudeSchema.nullable(),
+  })
+  .refine(({ lat, lng }) => (lat === null) === (lng === null), {
+    message: 'Marcá una ubicación válida en el mapa o quitala por completo.',
+    path: ['lat'],
+  });
 
 export type Category = z.infer<typeof categorySchema>;
 export type CategoryListResponse = z.infer<typeof categoryListResponseSchema>;

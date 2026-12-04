@@ -22,6 +22,8 @@ const BASE_VALUES: BusinessProfileFormValues = {
   instagramPublic: false,
   paymentMethods: ['cash', 'mercado_pago'],
   offersDelivery: true,
+  lat: null,
+  lng: null,
 };
 
 afterEach(() => {

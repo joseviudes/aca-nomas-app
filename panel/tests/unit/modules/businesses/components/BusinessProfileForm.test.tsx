@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { LeafletMapProps } from '../../../../../src/shared/ui/LeafletMap';
 import { BusinessLivePreview } from '../../../../../src/modules/businesses/components/BusinessLivePreview';
 import { BusinessProfileForm } from '../../../../../src/modules/businesses/components/BusinessProfileForm';
 import { EMPTY_BUSINESS_FORM } from '../../../../../src/modules/businesses/domain/business-profile-mapper';
@@ -9,6 +10,17 @@ import type {
   BusinessProfileFormValues,
   Category,
 } from '../../../../../src/modules/businesses/schemas/business-profile.schema';
+
+vi.mock('../../../../../src/shared/ui/LeafletMap', () => ({
+  LeafletMap: (props: LeafletMapProps) => (
+    <div
+      data-testid="leaflet-map-mock"
+      role="region"
+      aria-label={props.ariaLabel}
+      onClick={() => props.onMapClick?.({ lat: -28.7506123, lng: -58.6537456 })}
+    />
+  ),
+}));
 
 const CATEGORIES_FIXTURE: Category[] = [
   { slug: 'almacen', name: 'Almacén' },
@@ -33,6 +45,8 @@ const initialValues: BusinessProfileFormValues = {
   instagramPublic: true,
   paymentMethods: ['cash'],
   offersDelivery: false,
+  lat: null,
+  lng: null,
 };
 
 describe('BusinessProfileForm', () => {
@@ -222,5 +236,56 @@ describe('BusinessProfileForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
     expect(screen.getByRole('heading', { level: 3, name: 'Panadería La Espiga' })).toBeTruthy();
+  });
+
+  it('shows creation hint instead of map when isCreating is true and supports setting, clearing, and discarding location when editing', () => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(
+      <BusinessProfileForm
+        initialValues={EMPTY_BUSINESS_FORM}
+        categories={CATEGORIES_FIXTURE}
+        isCreating={true}
+        isSaving={false}
+        saveError={null}
+        saveSuccess={null}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    expect(
+      screen.getByText('Guardá tu ficha primero para marcar la ubicación de tu local en el mapa.'),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('leaflet-map-mock')).toBeNull();
+
+    rerender(
+      <BusinessProfileForm
+        initialValues={initialValues}
+        categories={CATEGORIES_FIXTURE}
+        isCreating={false}
+        isSaving={false}
+        saveError={null}
+        saveSuccess={null}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    // Al cambiar de modo creación a edición en el mismo mount, descartar sincroniza con initialValues.
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    fireEvent.click(screen.getByTestId('leaflet-map-mock'));
+    expect(screen.getByText('Ubicación marcada: -28.75061, -58.65375')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      ...initialValues,
+      lat: -28.7506123,
+      lng: -58.6537456,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar ubicación' }));
+    expect(screen.getByText('Todavía no marcaste la ubicación en el mapa.')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('leaflet-map-mock'));
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(screen.getByText('Todavía no marcaste la ubicación en el mapa.')).toBeTruthy();
   });
 });

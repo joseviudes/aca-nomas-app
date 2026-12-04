@@ -21,6 +21,8 @@ const validForm = {
   instagramPublic: true,
   paymentMethods: ['cash', 'mercado_pago'] as const,
   offersDelivery: true,
+  lat: null,
+  lng: null,
 };
 
 describe('business-profile.schema', () => {
@@ -56,6 +58,8 @@ describe('business-profile.schema', () => {
       paymentMethods: ['cash'],
       offersDelivery: false,
       isPaused: false,
+      lat: null,
+      lng: null,
     });
 
     expect(business.description).toBeNull();
@@ -181,5 +185,26 @@ describe('business-profile.schema', () => {
         paymentMethods: ['crypto'],
       }).success,
     ).toBe(false);
+  });
+
+  it('validates complete coordinate pairs and accepts (0, 0) in businessProfileFormSchema (D-69)', () => {
+    expect(businessProfileFormSchema.safeParse({ ...validForm, lat: 0, lng: 0 }).success).toBe(
+      true,
+    );
+    expect(
+      businessProfileFormSchema.safeParse({ ...validForm, lat: -28.7506, lng: -58.6537 }).success,
+    ).toBe(true);
+    expect(
+      businessProfileFormSchema.safeParse({ ...validForm, lat: -28.7506, lng: null }).success,
+    ).toBe(false);
+    expect(
+      businessProfileFormSchema.safeParse({ ...validForm, lat: null, lng: -58.6537 }).success,
+    ).toBe(false);
+    expect(businessProfileFormSchema.safeParse({ ...validForm, lat: 91, lng: 0 }).success).toBe(
+      false,
+    );
+    expect(businessProfileFormSchema.safeParse({ ...validForm, lat: 0, lng: 181 }).success).toBe(
+      false,
+    );
   });
 });
