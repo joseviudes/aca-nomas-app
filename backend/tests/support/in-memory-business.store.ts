@@ -32,7 +32,7 @@ interface StoredBusiness extends NewBusiness {
   closedTodayDate: string | null;
   shifts: Shift[];
   photoKey: string | null;
-  // Hasta US-18 el panel no los escribe: solo se cargan con seed().
+  // Las dos o ninguna, como el check de la base. Se cargan con seed() o con update (US-18).
   latitude: number | null;
   longitude: number | null;
 }
@@ -99,6 +99,8 @@ export class InMemoryBusinessStore
       paymentMethods: [...business.paymentMethods],
       offersDelivery: business.offersDelivery,
       isPaused: business.isPaused,
+      latitude: business.latitude,
+      longitude: business.longitude,
     };
   }
 
@@ -113,8 +115,8 @@ export class InMemoryBusinessStore
         category: this.categoryOf(business.categoryId),
         openingHours: this.hoursOf(business),
         timezone: TIMEZONE,
-        latitude: null,
-        longitude: null,
+        latitude: business.latitude,
+        longitude: business.longitude,
       })),
     );
   }
@@ -192,6 +194,10 @@ export class InMemoryBusinessStore
       business.paymentMethods = changes.paymentMethods as PaymentMethod[];
     }
     if (changes.offersDelivery !== undefined) business.offersDelivery = changes.offersDelivery;
+    if (changes.location !== undefined) {
+      business.latitude = changes.location?.latitude ?? null;
+      business.longitude = changes.location?.longitude ?? null;
+    }
 
     for (const [type, channel] of Object.entries(changes.channels ?? {}) as [
       ChannelType,

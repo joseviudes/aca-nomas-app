@@ -33,6 +33,8 @@ function toOwnerBusiness(entry: OwnerBusinessEntry, storage: StorageService): Ow
     paymentMethods: entry.paymentMethods,
     offersDelivery: entry.offersDelivery,
     isPaused: entry.isPaused,
+    lat: entry.latitude,
+    lng: entry.longitude,
   };
 }
 
@@ -94,6 +96,11 @@ export class OwnerBusinessService {
       paymentMethods: body.paymentMethods,
       offersDelivery: body.offersDelivery,
     };
+    // El esquema ya garantiza que lat y lng llegan juntas, las dos con valor o las dos en null.
+    if (body.lat !== undefined && body.lng !== undefined) {
+      changes.location =
+        body.lat === null || body.lng === null ? null : { latitude: body.lat, longitude: body.lng };
+    }
     if (body.categorySlug !== undefined) {
       changes.categoryId = await this.resolveCategoryId(body.categorySlug);
     }
