@@ -58,6 +58,9 @@ describe('OwnerBusinessService.create', () => {
       paymentMethods: ['cash', 'mercado_pago'],
       offersDelivery: true,
       isPaused: false,
+      // La ubicación se marca después, al editar (US-18).
+      lat: null,
+      lng: null,
     });
     expect(ownerBusinessSchema.safeParse(business).success).toBe(true);
   });
@@ -230,6 +233,56 @@ describe('OwnerBusinessService.update', () => {
     const business = await update({ description: null });
 
     expect(business.description).toBeNull();
+  });
+
+  describe('ubicación (US-18)', () => {
+    it('guarda las dos coordenadas y las devuelve como lat y lng', async () => {
+      const business = await update({ lat: -28.7506, lng: -58.6537 });
+
+      expect(business).toMatchObject({ lat: -28.7506, lng: -58.6537 });
+      expect(store.bySlug('panaderia-la-espiga')).toMatchObject({
+        latitude: -28.7506,
+        longitude: -58.6537,
+      });
+      expect(ownerBusinessSchema.safeParse(business).success).toBe(true);
+    });
+
+    it('guarda el punto (0, 0): cero es una coordenada, no "sin ubicación"', async () => {
+      const business = await update({ lat: 0, lng: 0 });
+
+      expect(business).toMatchObject({ lat: 0, lng: 0 });
+    });
+
+    it('reemplaza la ubicación anterior', async () => {
+      await update({ lat: -28.7506, lng: -58.6537 });
+      const business = await update({ lat: -28.76, lng: -58.66 });
+
+      expect(business).toMatchObject({ lat: -28.76, lng: -58.66 });
+    });
+
+    it('con las dos en null borra la ubicación', async () => {
+      await update({ lat: -28.7506, lng: -58.6537 });
+      const business = await update({ lat: null, lng: null });
+
+      expect(business).toMatchObject({ lat: null, lng: null });
+      expect(store.bySlug('panaderia-la-espiga')).toMatchObject({
+        latitude: null,
+        longitude: null,
+      });
+    });
+
+    it('editar otro dato no toca la ubicación', async () => {
+      await update({ lat: -28.7506, lng: -58.6537 });
+      const business = await update({ name: 'La Espiga Dorada' });
+
+      expect(business).toMatchObject({ lat: -28.7506, lng: -58.6537 });
+    });
+
+    it('un negocio sin ubicación la devuelve en null', async () => {
+      const business = await update({ name: 'La Espiga Dorada' });
+
+      expect(business).toMatchObject({ lat: null, lng: null });
+    });
   });
 
   describe('canales (US-16)', () => {

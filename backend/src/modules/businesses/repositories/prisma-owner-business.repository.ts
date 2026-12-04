@@ -17,6 +17,8 @@ const OWNER_BUSINESS_SELECT = {
   paymentMethods: true,
   offersDelivery: true,
   isPaused: true,
+  latitude: true,
+  longitude: true,
   category: { select: { slug: true, name: true } },
   contactChannels: CHANNELS_SELECT,
 } as const;
@@ -29,6 +31,8 @@ interface OwnerBusinessRow {
   paymentMethods: unknown;
   offersDelivery: boolean;
   isPaused: boolean;
+  latitude: number | null;
+  longitude: number | null;
   category: { slug: string; name: string };
   contactChannels: Parameters<typeof toChannelEntries>[0];
 }
@@ -44,6 +48,8 @@ function toEntry(row: OwnerBusinessRow): OwnerBusinessEntry {
     paymentMethods: toPaymentMethods(row.paymentMethods),
     offersDelivery: row.offersDelivery,
     isPaused: row.isPaused,
+    latitude: row.latitude,
+    longitude: row.longitude,
   };
 }
 
@@ -110,6 +116,11 @@ export class PrismaOwnerBusinessRepository implements OwnerBusinessRepository {
           description: changes.description,
           paymentMethods: changes.paymentMethods,
           offersDelivery: changes.offersDelivery,
+          // Las dos coordenadas se escriben juntas o se borran juntas: el check de la base lo exige.
+          ...(changes.location !== undefined && {
+            latitude: changes.location?.latitude ?? null,
+            longitude: changes.location?.longitude ?? null,
+          }),
         },
         select: { id: true },
       });

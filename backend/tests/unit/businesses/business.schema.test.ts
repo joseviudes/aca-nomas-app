@@ -208,6 +208,8 @@ const openBusiness: BusinessListItem = {
   category: { slug: 'panaderia', name: 'Panadería' },
   photoUrl: null,
   status: { state: 'open', closesAt: '2026-11-10T23:00:00.000Z', nextOpeningAt: null },
+  lat: null,
+  lng: null,
   distanceMeters: null,
   distanceFormatted: null,
 };
@@ -221,6 +223,38 @@ describe('businessListResponseSchema', () => {
 
   it('acepta una página vacía', () => {
     expect(businessListResponseSchema.safeParse(listOf()).success).toBe(true);
+  });
+
+  describe('lat y lng del negocio (US-07)', () => {
+    const parses = (lat: unknown, lng: unknown) =>
+      businessListResponseSchema.safeParse(listOf({ ...openBusiness, lat, lng })).success;
+
+    it.each([
+      [-28.7506, -58.6537],
+      [0, 0],
+      [-90, -180],
+      [90, 180],
+      [null, null],
+    ])('acepta (%s, %s)', (lat, lng) => {
+      expect(parses(lat, lng)).toBe(true);
+    });
+
+    it.each([
+      [90.1, 0],
+      [-90.1, 0],
+      [0, 180.1],
+      [0, -180.1],
+      ['-28.75', '-58.65'],
+    ])('rechaza (%s, %s)', (lat, lng) => {
+      expect(parses(lat, lng)).toBe(false);
+    });
+
+    it('no admite omitirlos: la web distingue "sin ubicación" de "no vino"', () => {
+      const withoutCoordinates: Partial<BusinessListItem> = { ...openBusiness };
+      delete withoutCoordinates.lat;
+      delete withoutCoordinates.lng;
+      expect(businessListResponseSchema.safeParse(listOf(withoutCoordinates)).success).toBe(false);
+    });
   });
 
   it.each(['open', 'closed', 'closed_today', 'paused'])('acepta el estado %s', (state) => {

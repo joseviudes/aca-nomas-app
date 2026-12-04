@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { z } from 'zod';
 import {
   createBusinessBodySchema,
   ownerBusinessSchema,
@@ -7,7 +8,7 @@ import {
 
 const valid = { name: 'Panadería La Espiga', categorySlug: 'panaderia' };
 
-function issuePaths(schema: typeof createBusinessBodySchema, body: unknown): string[] {
+function issuePaths(schema: z.ZodType, body: unknown): string[] {
   const result = schema.safeParse(body);
   return result.success ? [] : result.error.issues.map((issue) => issue.path.join('.'));
 }
@@ -208,6 +209,82 @@ describe('updateBusinessBodySchema', () => {
 
   it('una lista de medios de pago vacía es válida: reemplaza la anterior', () => {
     expect(updateBusinessBodySchema.parse({ paymentMethods: [] })).toEqual({ paymentMethods: [] });
+  });
+});
+
+describe('updateBusinessBodySchema: ubicación (US-18)', () => {
+  it('acepta lat y lng juntas', () => {
+    expect(updateBusinessBodySchema.parse({ lat: -28.7506, lng: -58.6537 })).toEqual({
+      lat: -28.7506,
+      lng: -58.6537,
+    });
+  });
+
+  it('cuenta como un dato para editar: no hace falta mandar nada más', () => {
+    expect(updateBusinessBodySchema.safeParse({ lat: 0, lng: 0 }).success).toBe(true);
+  });
+
+  it.each([
+    [-90, -180],
+    [90, 180],
+    [0, 0],
+  ])('acepta los bordes y el punto cero (%s, %s)', (lat, lng) => {
+    expect(updateBusinessBodySchema.safeParse({ lat, lng }).success).toBe(true);
+  });
+
+  it.each([
+    [{ lat: 90.0001, lng: 0 }, ['lat']],
+    [{ lat: -91, lng: 0 }, ['lat']],
+    [{ lat: 0, lng: 180.0001 }, ['lng']],
+    [{ lat: 0, lng: -181 }, ['lng']],
+    [{ lat: 100, lng: 200 }, ['lat', 'lng']],
+  ])('rechaza %o fuera de rango y marca %o', (body, paths) => {
+    expect(issuePaths(updateBusinessBodySchema, body)).toEqual(paths);
+  });
+
+  it.each([
+    [{ lat: '-28.75', lng: '-58.65' }, ['lat', 'lng']],
+    [{ lat: true, lng: false }, ['lat', 'lng']],
+    [{ lat: Number.NaN, lng: 0 }, ['lat']],
+  ])('no convierte ni acepta lo que no es un número (%o)', (body, paths) => {
+    expect(issuePaths(updateBusinessBodySchema, body)).toEqual(paths);
+  });
+
+  it.each([
+    [{ lat: -28.75 }, 'lng'],
+    [{ lng: -58.65 }, 'lat'],
+    [{ name: 'Nuevo', lat: -28.75 }, 'lng'],
+  ])('rechaza %o: van juntas y falta %s', (body, path) => {
+    expect(issuePaths(updateBusinessBodySchema, body)).toEqual([path]);
+  });
+
+  it('con las dos en null borra la ubicación', () => {
+    expect(updateBusinessBodySchema.parse({ lat: null, lng: null })).toEqual({
+      lat: null,
+      lng: null,
+    });
+  });
+
+  it.each([
+    [{ lat: null, lng: -58.65 }, 'lat'],
+    [{ lat: -28.75, lng: null }, 'lng'],
+    [{ lat: null }, 'lng'],
+  ])('rechaza %o: o las dos con valor o las dos en null', (body, path) => {
+    expect(issuePaths(updateBusinessBodySchema, body)).toEqual([path]);
+  });
+
+  it('sin las claves no toca la ubicación', () => {
+    const body = updateBusinessBodySchema.parse({ name: 'Nuevo' });
+    expect(body).not.toHaveProperty('lat');
+    expect(body).not.toHaveProperty('lng');
+  });
+});
+
+describe('createBusinessBodySchema: ubicación', () => {
+  it('no la recibe al crear: se marca después, al editar (D-69)', () => {
+    expect(
+      createBusinessBodySchema.parse({ ...valid, lat: -28.75, lng: -58.65 }),
+    ).not.toHaveProperty('lat');
   });
 });
 

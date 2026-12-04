@@ -40,6 +40,11 @@ export const businessStatusSchema = z
 
 export type BusinessStatus = z.infer<typeof businessStatusSchema>;
 
+// Ubicación de un negocio (US-07 y US-18): el pin del mapa. Rangos de latitud y longitud geográficas.
+// Los usa el listado, la ficha del dueño y la edición (owner-business.schema.ts).
+export const latitudeSchema = z.number().min(-90).max(90);
+export const longitudeSchema = z.number().min(-180).max(180);
+
 // Lo que muestra la tarjeta del listado (US-01): nombre, rubro, estado y foto. El slug arma el
 // enlace a la ficha (US-08). La distancia (US-06) solo se calcula si el visitante manda su ubicación.
 export const businessListItemSchema = z
@@ -51,6 +56,14 @@ export const businessListItemSchema = z
     // Hasta US-19 no hay almacenamiento, así que viene siempre en null.
     photoUrl: z.url().nullable(),
     status: businessStatusSchema,
+    // US-07: el pin del negocio en el mapa. Van juntas: las dos con valor o las dos en null (D-69).
+    // No confundir con lat y lng de la consulta, que son la ubicación del visitante.
+    lat: latitudeSchema.nullable().meta({
+      description: 'Latitud del negocio, de -90 a 90. null si el dueño no marcó su ubicación',
+    }),
+    lng: longitudeSchema.nullable().meta({
+      description: 'Longitud del negocio, de -180 a 180. null si el dueño no marcó su ubicación',
+    }),
     // US-06: la calcula el backend para que la web y el panel no repitan la fórmula (D-57).
     distanceMeters: z.number().int().min(0).nullable().meta({
       description:
@@ -153,6 +166,8 @@ export const businessListResponseSchema = z
           category: { slug: 'ferreteria', name: 'Ferretería' },
           photoUrl: null,
           status: { state: 'paused', closesAt: null, nextOpeningAt: null },
+          lat: -28.7597,
+          lng: -58.6555,
           distanceMeters: null,
           distanceFormatted: null,
         },
@@ -162,6 +177,8 @@ export const businessListResponseSchema = z
           category: { slug: 'kiosco', name: 'Kiosco' },
           photoUrl: null,
           status: { state: 'open', closesAt: '2026-11-18T02:30:00.000Z', nextOpeningAt: null },
+          lat: -28.7523,
+          lng: -58.662,
           distanceMeters: null,
           distanceFormatted: null,
         },
@@ -261,7 +278,7 @@ export const businessDetailSchema = z
     // "Cómo llegar" no es un canal: no lo carga el dueño ni tiene interruptor, sale de la ubicación.
     directionsUrl: z.url().nullable().meta({
       description:
-        'Enlace de "Cómo llegar" (US-10): Google Maps con las coordenadas del negocio como destino. null si el negocio no tiene ubicación cargada (hasta US-18, solo la tienen los del seed)',
+        'Enlace de "Cómo llegar" (US-10): Google Maps con las coordenadas del negocio como destino. null si el negocio no tiene ubicación cargada (US-18)',
     }),
     paymentMethods: paymentMethodsSchema.meta({
       description: 'Medios de pago que acepta (US-17). Vacía si no cargó ninguno',

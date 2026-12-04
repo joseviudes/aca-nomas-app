@@ -98,6 +98,8 @@ export class BusinessService implements BusinessOwnership {
       category: entry.category,
       photoUrl: this.photoUrlOf(entry.photoKey),
       status: toStatusResponse(status),
+      lat: entry.latitude,
+      lng: entry.longitude,
       distanceMeters,
       distanceFormatted: distanceMeters === null ? null : formatDistance(distanceMeters),
     };

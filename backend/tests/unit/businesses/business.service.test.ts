@@ -123,11 +123,32 @@ describe('BusinessService.list', () => {
         photoUrl: null,
         // Abierta hasta las 13:00 de Mantilla, en UTC.
         status: { state: 'open', closesAt: '2026-11-17T16:00:00.000Z', nextOpeningAt: null },
+        // Sin ubicación cargada por el dueño, el pin no se dibuja (US-07, US-18).
+        lat: null,
+        lng: null,
         // Sin lat y lng del visitante no hay distancia (US-06).
         distanceMeters: null,
         distanceFormatted: null,
       },
     ]);
+  });
+
+  // US-07: el pin del mapa sale de la ubicación del negocio, con o sin la del visitante.
+  it('suma lat y lng de cada negocio, aunque el visitante no mande su ubicación', async () => {
+    const located = { ...bakery, latitude: -28.7506, longitude: -58.6537 };
+    const { service } = serviceWith([located, hardware]);
+
+    const result = await service.list({ page: 1, limit: 20 });
+
+    expect(result.data.find(({ slug }) => slug === located.slug)).toMatchObject({
+      lat: -28.7506,
+      lng: -58.6537,
+      distanceMeters: null,
+    });
+    expect(result.data.find(({ slug }) => slug === hardware.slug)).toMatchObject({
+      lat: null,
+      lng: null,
+    });
   });
 
   it('devuelve una respuesta que cumple el contrato del endpoint', async () => {

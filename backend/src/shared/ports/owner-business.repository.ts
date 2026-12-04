@@ -13,6 +13,9 @@ export interface OwnerBusinessEntry {
   paymentMethods: PaymentMethod[];
   offersDelivery: boolean;
   isPaused: boolean;
+  // Las dos o ninguna (US-18): la base lo exige con un check.
+  latitude: number | null;
+  longitude: number | null;
 }
 
 // Lo que hace falta para guardar un negocio nuevo. El slug ya viene resuelto (RN-05).
@@ -39,6 +42,8 @@ export interface BusinessChanges {
   // Reemplaza la lista entera.
   paymentMethods?: PaymentMethod[] | undefined;
   offersDelivery?: boolean | undefined;
+  // US-18: un objeto guarda las dos coordenadas juntas y null las borra (D-69).
+  location?: { latitude: number; longitude: number } | null | undefined;
 }
 
 export interface OwnerBusinessRepository {
