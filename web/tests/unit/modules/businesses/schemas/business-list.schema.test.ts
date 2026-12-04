@@ -16,6 +16,8 @@ const openApiExample = {
       category: { slug: 'ferreteria', name: 'Ferretería' },
       photoUrl: null,
       status: { state: 'paused', closesAt: null, nextOpeningAt: null },
+      lat: -28.7514,
+      lng: -58.6531,
       distanceMeters: null,
       distanceFormatted: null,
     },
@@ -25,6 +27,8 @@ const openApiExample = {
       category: { slug: 'kiosco', name: 'Kiosco' },
       photoUrl: null,
       status: { state: 'closed', closesAt: null, nextOpeningAt: null },
+      lat: null,
+      lng: null,
       distanceMeters: null,
       distanceFormatted: null,
     },
@@ -61,6 +65,22 @@ describe('businessListResponseSchema', () => {
     const badDistance = { ...firstItem, distanceMeters: '350' };
 
     expect(businessListResponseSchema.safeParse(withItem(badDistance)).success).toBe(false);
+  });
+
+  it('accepts zero coordinates as valid numbers', () => {
+    const atOrigin = { ...firstItem, lat: 0, lng: 0 };
+
+    expect(businessListResponseSchema.safeParse(withItem(atOrigin)).success).toBe(true);
+  });
+
+  it.each([
+    ['out-of-range lat', { lat: 91, lng: -58.6531 }],
+    ['out-of-range lng', { lat: -28.7514, lng: -181 }],
+    ['non-numeric lat', { lat: '-28.7514', lng: -58.6531 }],
+  ])('rejects %s', (_label, coords) => {
+    const invalid = { ...firstItem, ...coords };
+
+    expect(businessListResponseSchema.safeParse(withItem(invalid)).success).toBe(false);
   });
 
   it('rejects a response without total', () => {

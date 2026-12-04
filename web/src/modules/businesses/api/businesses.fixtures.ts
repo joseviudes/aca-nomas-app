@@ -70,20 +70,34 @@ const DESCRIPTIONS: Partial<Record<string, string>> = {
   'rotiseria-sabores': 'Empanadas, pollo al spiedo y minutas para llevar.',
 };
 
+// Algunos negocios sin ubicación cargada para probar que el mapa los omite sin fallar (US-07).
+const WITHOUT_COORDS = new Set(['bicicleteria-pedal-norte', 'almacen-la-esquinita']);
+
 const businessListItemsFixture: BusinessListItem[] = BUSINESSES.map(
-  ([slug, name, category, state = 'closed']) => ({
-    slug,
-    name,
-    category: { slug: category, name: CATEGORIES[category] },
-    photoUrl: null,
-    status: {
-      state,
-      closesAt: state === 'open' ? '2026-11-17T23:00:00.000Z' : null,
-      nextOpeningAt: null,
-    },
-    distanceMeters: null,
-    distanceFormatted: null,
-  }),
+  ([slug, name, category, state = 'closed'], index) => {
+    const hasCoords = !WITHOUT_COORDS.has(slug);
+    // Coordenadas de ejemplo alrededor de Mantilla, Corrientes (D-20).
+    const lat = hasCoords ? Number((-28.7514 + ((index % 5) - 2) * 0.0012).toFixed(4)) : null;
+    const lng = hasCoords
+      ? Number((-58.6531 + (Math.floor(index / 5) - 2) * 0.0014).toFixed(4))
+      : null;
+
+    return {
+      slug,
+      name,
+      category: { slug: category, name: CATEGORIES[category] },
+      photoUrl: null,
+      status: {
+        state,
+        closesAt: state === 'open' ? '2026-11-17T23:00:00.000Z' : null,
+        nextOpeningAt: null,
+      },
+      lat,
+      lng,
+      distanceMeters: null,
+      distanceFormatted: null,
+    };
+  },
 );
 
 // Como unaccent de PostgreSQL (D-55): sin mayúsculas ni tildes, y la ñ pasa a n.

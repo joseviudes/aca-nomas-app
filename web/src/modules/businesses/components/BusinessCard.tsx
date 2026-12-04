@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { cx } from '@/shared/ui/class-names';
 import { businessDetailPath } from '../domain/business-display';
 import { formatBusinessCategoryMeta } from '../domain/distance';
 import type { BusinessListItem } from '../schemas/business-list.schema';
@@ -10,15 +11,24 @@ import { BusinessStatusBadge } from './BusinessStatusBadge';
 export function BusinessCard({
   business,
   distanceLabel,
+  isSelected = false,
+  onSelect,
 }: {
   business: BusinessListItem;
   distanceLabel?: string | null;
+  isSelected?: boolean;
+  onSelect?: () => void;
 }) {
   return (
-    <article>
+    <article
+      className={cx(isSelected && 'rounded-card border-2 border-brand bg-mint p-2.5 sm:p-3')}
+    >
       <Link
         href={businessDetailPath(business.slug)}
-        className="flex items-center gap-3.5 border-b border-mint py-3.5 sm:flex-col sm:items-stretch sm:gap-0 sm:border-b-0 sm:py-0"
+        className={cx(
+          'flex items-center gap-3.5 border-b border-mint py-3.5 sm:flex-col sm:items-stretch sm:gap-0 sm:border-b-0 sm:py-0',
+          isSelected && 'border-b-0 py-0',
+        )}
       >
         <BusinessPhoto photoUrl={business.photoUrl} businessName={business.name} variant="card">
           <div className="absolute top-3.5 left-3.5 hidden sm:block">
@@ -39,6 +49,17 @@ export function BusinessCard({
           </span>
         </div>
       </Link>
+      {onSelect && (
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-pressed={isSelected}
+          aria-label={`Ver ${business.name} en el mapa`}
+          className="mt-2 inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line bg-surface px-4 text-xs font-bold text-brand"
+        >
+          Ver en el mapa
+        </button>
+      )}
     </article>
   );
 }
