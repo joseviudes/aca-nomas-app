@@ -1283,7 +1283,7 @@
             }
           },
           "400": {
-            "description": "No vino el archivo en el campo `photo`, o la petición no es multipart/form-data (PHOTO_REQUIRED)",
+            "description": "No vino el archivo en el campo `photo`, o la petición no es multipart/form-data (PHOTO_REQUIRED); o el multipart está mal armado (INVALID_MULTIPART)",
             "content": {
               "application/json": {
                 "example": {

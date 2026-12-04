@@ -44,7 +44,7 @@ export const ownerPhotoPaths: ZodOpenApiPathsObject = {
           content: { 'application/json': { schema: uploadPhotoResponseSchema } },
         },
         '400': errorResponse(
-          'No vino el archivo en el campo `photo`, o la petición no es multipart/form-data (PHOTO_REQUIRED)',
+          'No vino el archivo en el campo `photo`, o la petición no es multipart/form-data (PHOTO_REQUIRED); o el multipart está mal armado (INVALID_MULTIPART)',
           {
             error: {
               code: 'PHOTO_REQUIRED',

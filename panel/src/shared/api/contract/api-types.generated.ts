@@ -1312,7 +1312,7 @@ export interface paths {
                         "application/json": components["schemas"]["UploadPhotoResponse"];
                     };
                 };
-                /** @description No vino el archivo en el campo `photo`, o la petición no es multipart/form-data (PHOTO_REQUIRED) */
+                /** @description No vino el archivo en el campo `photo`, o la petición no es multipart/form-data (PHOTO_REQUIRED); o el multipart está mal armado (INVALID_MULTIPART) */
                 400: {
                     headers: {
                         [name: string]: unknown;

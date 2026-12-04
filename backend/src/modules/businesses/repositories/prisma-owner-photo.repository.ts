@@ -1,0 +1,22 @@
+import type { PrismaClient } from '../../../generated/prisma/client.js';
+import type { OwnerPhotoRepository } from '../../../shared/ports/owner-photo.repository.js';
+
+export class PrismaOwnerPhotoRepository implements OwnerPhotoRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async findPhotoKey(slug: string): Promise<string | null> {
+    const row = await this.prisma.business.findUnique({
+      where: { slug },
+      select: { photoKey: true },
+    });
+    return row?.photoKey ?? null;
+  }
+
+  async setPhotoKey(slug: string, photoKey: string | null): Promise<void> {
+    await this.prisma.business.update({
+      where: { slug },
+      data: { photoKey },
+      select: { id: true },
+    });
+  }
+}

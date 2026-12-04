@@ -12,6 +12,9 @@ import { SessionCookie } from '../../../src/shared/http/session-cookie.js';
 import { createRequireAuth } from '../../../src/shared/middlewares/require-auth.js';
 import { createRequireBusinessOwner } from '../../../src/shared/middlewares/require-business-owner.js';
 import { InMemoryBusinessStore } from '../../support/in-memory-business.store.js';
+import { InMemoryStorageService } from '../../support/in-memory-storage.service.js';
+
+const storage = new InMemoryStorageService();
 
 // Levanta la API real con una base en memoria compartida entre el panel y la ficha pública, y un
 // reloj que la prueba mueve para cambiar de día.
@@ -43,7 +46,7 @@ async function startApi() {
   const openingHours = new OpeningHoursService(() => clock.now);
   const tokens = new JwtTokenService(SECRET, 60);
   const sessionCookie = new SessionCookie({ secure: false, sameSite: 'lax', maxAgeMs: 60_000 });
-  const businessService = new BusinessService(store, openingHours);
+  const businessService = new BusinessService(store, openingHours, storage);
   const server: Server = createApp({
     businessController: new BusinessController(businessService),
     ownerHoursController: new OwnerHoursController(new OwnerHoursService(store, openingHours)),
