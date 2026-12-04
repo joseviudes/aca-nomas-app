@@ -81,14 +81,15 @@ test.describe('listado', () => {
     await expect(resultsHeading.or(emptyMessage)).toBeVisible();
 
     if (await resultsHeading.isVisible()) {
+      const cards = page.getByRole('article');
       await expect(
-        page.getByText('Cerrado', { exact: true }).filter({ visible: true }),
+        cards.getByText('Cerrado', { exact: true }).filter({ visible: true }),
       ).toHaveCount(0);
       await expect(
-        page.getByText('Hoy no abre', { exact: true }).filter({ visible: true }),
+        cards.getByText('Hoy no abre', { exact: true }).filter({ visible: true }),
       ).toHaveCount(0);
       await expect(
-        page.getByText('Pausado', { exact: true }).filter({ visible: true }),
+        cards.getByText('Pausado', { exact: true }).filter({ visible: true }),
       ).toHaveCount(0);
     } else {
       await expect(emptyMessage).toBeVisible();

@@ -49,7 +49,9 @@ describe('contrato de tipos con el backend (D-57)', () => {
     expectTypeOf<NonNullable<BusinessesQuery>['lng']>().toEqualTypeOf<number | undefined>();
   });
 
-  it('BusinessListItem incluye distanceMeters y distanceFormatted', () => {
+  it('BusinessListItem incluye lat, lng, distanceMeters y distanceFormatted (D-69)', () => {
+    expectTypeOf<BusinessListItem['lat']>().toEqualTypeOf<number | null>();
+    expectTypeOf<BusinessListItem['lng']>().toEqualTypeOf<number | null>();
     expectTypeOf<BusinessListItem['distanceMeters']>().toEqualTypeOf<number | null>();
     expectTypeOf<BusinessListItem['distanceFormatted']>().toEqualTypeOf<string | null>();
   });
