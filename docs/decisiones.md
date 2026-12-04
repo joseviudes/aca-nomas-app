@@ -54,6 +54,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.46    | 03/12/2026 | José            | Agrega y acepta D-66: horario semanal, "hoy no abro", pausa y estado con motivo del dueño (rutas, forma del estado y reglas de los turnos), de US-21·23·24·25 BE                                               |
 | 0.47    | 03/12/2026 | José            | Agrega y acepta D-67: enlaces de contacto de la ficha pública (`url` en cada canal y `directionsUrl` para "Cómo llegar"), de US-10 BE |
 | 0.48    | 03/12/2026 | José            | Agrega y acepta D-68: subida de la foto del negocio (`PUT /api/businesses/:slug/photo`), puerto `StorageService` con adaptador local y de Supabase Storage, y validación por el contenido del archivo, de US-19 BE. Completa D-14 |
+| 0.49    | 03/12/2026 | José            | Agrega y acepta D-69: ubicación del negocio (`lat` y `lng` en el listado, en la ficha del dueño y al editar), de US-07·18 BE. Completa D-13 y D-67 |
 
 ## Índice
 
@@ -127,6 +128,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-66 | Horario semanal, "hoy no abro", pausa y estado con motivo del dueño                   | Aceptada                                                  |
 | D-67 | Enlaces de contacto de la ficha pública: `url` en cada canal y `directionsUrl`          | Aceptada                                                  |
 | D-68 | Subida de la foto del negocio: `StorageService`, validación por contenido y Supabase Storage | Aceptada                                                  |
+| D-69 | Ubicación del negocio: `lat` y `lng` en el listado, en la ficha del dueño y al editar | Aceptada                                                  |
 
 ---
 
@@ -1024,3 +1026,30 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Surgió en US-19 (`[BE] Subida de foto`). No hay `DELETE` de la foto: la tarjeta no lo pide. Si el panel lo necesita, se agrega con el mismo puerto.
   - **A confirmar con el equipo antes del despliegue:** el nombre del bucket de staging y que sea público. Hay que crearlo en Supabase a mano.
   - Con la API en Docker (`--profile api`), las fotos quedan dentro del contenedor y se pierden al recrearlo. Para conservarlas, correr la API con `npm run dev`.
+
+## D-69 Ubicación del negocio: `lat` y `lng` en el listado, en la ficha del dueño y al editar
+
+- **Decisión:** completa lo que D-13 (el dueño marca el pin) y D-67 (la ubicación llega con US-18) dejaron pendiente. El pin de US-07 y el selector de US-18 usan las mismas coordenadas.
+  - **Forma: `lat` y `lng` planas, `number | null`, siempre presentes.** Rangos: `lat` de -90 a 90 y `lng` de -180 a 180, en número JSON (no se acepta un texto como `"-28.75"`). `0` es un valor válido, no "sin ubicación". Las dos con valor o las dos en `null`: es la misma regla que la base (`businesses_coordinates_check`, D-22). En la base y en el código interno se llaman `latitude` y `longitude`.
+  - **Dónde salen:**
+    - `GET /api/businesses`: cada negocio suma `lat` y `lng`, para el pin del mapa (US-07). Salen con o sin la ubicación del visitante. Un negocio sin ubicación trae las dos en `null` y la web no le dibuja el pin.
+    - `GET /api/me/businesses`, `POST` y `PATCH` (`OwnerBusiness`): suman `lat` y `lng`, para que el selector del panel arranque en el pin actual (US-18).
+    - **La ficha pública no cambia.** Ya trae `directionsUrl` (D-67), y el mapa se arma con el listado. Sumarlas después no rompe a nadie.
+  - **Edición: `PATCH /api/businesses/:slug` acepta `lat` y `lng`.**
+    - Van **juntas**: mandar una sola da `400 VALIDATION_ERROR`, con la que falta en `details`. Sin esa validación la base rechazaría el cambio con un `500`.
+    - **Sin las claves, la ubicación no se toca.** Con las dos en `null`, se borra, igual que un canal en D-65. Una con valor y otra en `null` da `400`.
+    - Cuenta como "un dato para editar": se puede mandar solo la ubicación.
+    - Guardar una ubicación nueva reemplaza la anterior.
+  - **`POST /api/businesses` no recibe la ubicación.** El dueño crea la ficha y después marca el pin, como pide la tarjeta ("al editar la ficha"). Si el panel quiere pedirla en el alta, se suma sin romper el contrato.
+  - **Capas.** `OwnerBusinessEntry` suma `latitude` y `longitude`, y `BusinessChanges` suma `location` (`{ latitude, longitude }` para guardar, `null` para borrar, `undefined` para no tocar). Así el puerto no puede expresar una sola coordenada. El servicio traduce `lat` y `lng` a `location`. No hay migración: las columnas y el check ya existen.
+- **Motivo:** la web y el panel necesitan las coordenadas ya validadas y con una sola forma (D-57). Los nombres `lat` y `lng` son los de la tarjeta y los que ya usa la consulta del listado; no confunden porque la descripción aclara que en la consulta son del visitante y en la respuesta, del negocio. Que vayan juntas evita un estado que la base no admite. Borrar con `null` sigue lo que ya hace el panel con los canales y la descripción (D-65).
+- **Descartado:**
+  - **Un objeto `location: { lat, lng } | null`.** Expresa "las dos o ninguna" en el tipo, pero la tarjeta ya promete `lat` y `lng` en cada ítem del listado, y la validación de pares es una sola función.
+  - **Omitir `lat` y `lng` si no hay ubicación.** El contrato generado los marcaría como opcionales y la web tendría que distinguir "no vino" de "no hay" (mismo motivo que `directionsUrl` en D-67).
+  - **Devolverlas también en la ficha pública.** No las necesita nadie todavía: la web usa `directionsUrl` y el listado para el mapa.
+  - **Aceptar números como texto (`z.coerce`).** Convertiría un texto vacío en `0`, un punto válido del mapa. El cuerpo es JSON: los números van como números.
+  - **Redondear las coordenadas al guardar.** El selector marca un punto en el mapa y el redondeo cambiaría dónde queda el pin sin que el dueño lo note.
+  - **Convertir direcciones en coordenadas (geocodificación).** D-13 ya lo descartó: el dueño marca el pin con un clic.
+- **Nota:**
+  - Surgió en US-07·18 (`[BE] Coordenadas para mapas`). Las consumen `US-07 [WEB] Mapa público` y `US-18 [PANEL] Selector de ubicación`.
+  - La ubicación de un negocio es pública (el pin está en el mapa y `directionsUrl` la contiene): el dueño elige el punto sabiendo eso. Es el dato de su local, no el de una persona.
