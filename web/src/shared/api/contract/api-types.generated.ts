@@ -328,7 +328,7 @@ export interface paths {
         };
         /**
          * Lista los negocios de la localidad, paginados
-         * @description Público, sin sesión (US-01). Trae 20 negocios por página por defecto y 100 como máximo. Una página fuera de rango devuelve data vacía, no un error. status es el estado en el momento de la consulta, en la zona horaria de la localidad: en pausa, "hoy no abro" y después el horario semanal, en ese orden (RN-01). category (US-03) es el slug de un rubro (los de GET /api/categories): devuelve solo los negocios de ese rubro, y un rubro que no existe da una lista vacía, no un error. q (US-02) es el texto a buscar, hasta 100 caracteres: busca en el nombre y en la descripción, sin distinguir mayúsculas ni tildes ("cafe" encuentra "Café"). Un q vacío cuenta como ausente, y se combina con category: devuelve los negocios que cumplen los dos. openNow (US-04) es true o false: con true devuelve solo los negocios con status.state open en el momento de la consulta; un negocio pausado o con "hoy no abro" nunca figura abierto (RN-01). Con false, o sin openNow, no filtra: no devuelve "solo los cerrados". Se combina con q y category. total y la paginación cuentan solo los negocios encontrados, y si no hay ninguno, data viene vacía. Orden (US-05): los negocios abiertos van primero y, dentro de cada grupo, los más cercanos al visitante. Sin lat y lng, los abiertos siguen primero y dentro de cada grupo el orden es por nombre. lat (-90 a 90) y lng (-180 a 180) (US-06) son la ubicación del visitante: van juntas, y mandar una sola da 400. Con ellas, cada negocio trae distanceMeters (metros en línea recta) y distanceFormatted, listo para mostrar ("350 m" por debajo de 1 km y "1,2 km" desde 1 km). Sin ellas, o si el negocio no tiene coordenadas, los dos vienen en null; un negocio sin coordenadas va después de los que tienen distancia de su grupo.
+         * @description Público, sin sesión (US-01). Trae 20 negocios por página por defecto y 100 como máximo. Una página fuera de rango devuelve data vacía, no un error. status es el estado en el momento de la consulta, en la zona horaria de la localidad: en pausa, "hoy no abro" y después el horario semanal, en ese orden (RN-01). category (US-03) es el slug de un rubro (los de GET /api/categories): devuelve solo los negocios de ese rubro, y un rubro que no existe da una lista vacía, no un error. q (US-02) es el texto a buscar, hasta 100 caracteres: busca en el nombre y en la descripción, sin distinguir mayúsculas ni tildes ("cafe" encuentra "Café"). Un q vacío cuenta como ausente, y se combina con category: devuelve los negocios que cumplen los dos. openNow (US-04) es true o false: con true devuelve solo los negocios con status.state open en el momento de la consulta; un negocio pausado o con "hoy no abro" nunca figura abierto (RN-01). Con false, o sin openNow, no filtra: no devuelve "solo los cerrados". Se combina con q y category. total y la paginación cuentan solo los negocios encontrados, y si no hay ninguno, data viene vacía. Orden (US-05): los negocios abiertos van primero y, dentro de cada grupo, los más cercanos al visitante. Sin lat y lng, los abiertos siguen primero y dentro de cada grupo el orden es por nombre. lat (-90 a 90) y lng (-180 a 180) (US-06) son la ubicación del visitante: van juntas, y mandar una sola da 400. Con ellas, cada negocio trae distanceMeters (metros en línea recta) y distanceFormatted, listo para mostrar ("350 m" por debajo de 1 km y "1,2 km" desde 1 km). Sin ellas, o si el negocio no tiene coordenadas, los dos vienen en null; un negocio sin coordenadas va después de los que tienen distancia de su grupo. Cada negocio trae su ubicación en lat y lng (US-07), para dibujar el pin en el mapa: las dos con valor o las dos en null si el dueño todavía no la marcó (US-18). No son la ubicación del visitante, que es lo que mandan lat y lng de la consulta.
          */
         get: {
             parameters: {
@@ -484,7 +484,7 @@ export interface paths {
         };
         /**
          * Lista los negocios del dueño con sesión
-         * @description Panel (US-15). Con todos sus datos, incluidos los canales ocultos y su interruptor. Con la regla de un negocio por dueño (D-65) trae 0 o 1 elemento; una cuenta nueva, sin ficha, recibe data vacía y el panel le muestra el formulario de alta. Es paginada como el resto de las listas (D-25).
+         * @description Panel (US-15). Con todos sus datos, incluidos los canales ocultos y su interruptor. Con la regla de un negocio por dueño (D-65) trae 0 o 1 elemento; una cuenta nueva, sin ficha, recibe data vacía y el panel le muestra el formulario de alta. Es paginada como el resto de las listas (D-25). lat y lng (US-18) son la ubicación guardada, o null si todavía no la marcó: el selector del panel arranca desde ahí.
          */
         get: {
             parameters: {
@@ -553,7 +553,7 @@ export interface paths {
         };
         /**
          * Devuelve la ficha pública de un negocio
-         * @description Público, sin sesión (US-08 y US-09). La web la muestra en /negocios/[slug] (D-29). Si el negocio no existe, responde 404 y la web muestra su página 404 (RF-08). Un slug mal escrito (con mayúsculas o tildes) también da 404: ningún negocio lo tiene. status es el estado en el momento de la consulta (RN-01), con la hora de cierre si está abierto y la próxima apertura si no, en UTC. schedule es el horario semanal en hora local de la localidad: siempre 7 días de lunes a domingo, con today para marcar el día de hoy. La web no calcula nada: muestra lo que devuelve la API. channels (US-16) trae solo los canales que el dueño dejó visibles: uno oculto no figura, y sin ninguno visible viene vacía (RN-06). Cada canal trae su url (US-10, D-67), lista para el botón: https://wa.me/<número sin +> con un mensaje inicial para WhatsApp y https://www.instagram.com/<usuario> para Instagram; value es el texto para mostrar. directionsUrl es el enlace de "Cómo llegar": Google Maps con las coordenadas del negocio como destino, o null si el negocio no tiene ubicación (hasta US-18, solo los del seed la tienen): en ese caso la web no muestra el botón. paymentMethods y offersDelivery (US-17) son los medios de pago y la entrega a domicilio que cargó el dueño.
+         * @description Público, sin sesión (US-08 y US-09). La web la muestra en /negocios/[slug] (D-29). Si el negocio no existe, responde 404 y la web muestra su página 404 (RF-08). Un slug mal escrito (con mayúsculas o tildes) también da 404: ningún negocio lo tiene. status es el estado en el momento de la consulta (RN-01), con la hora de cierre si está abierto y la próxima apertura si no, en UTC. schedule es el horario semanal en hora local de la localidad: siempre 7 días de lunes a domingo, con today para marcar el día de hoy. La web no calcula nada: muestra lo que devuelve la API. channels (US-16) trae solo los canales que el dueño dejó visibles: uno oculto no figura, y sin ninguno visible viene vacía (RN-06). Cada canal trae su url (US-10, D-67), lista para el botón: https://wa.me/<número sin +> con un mensaje inicial para WhatsApp y https://www.instagram.com/<usuario> para Instagram; value es el texto para mostrar. directionsUrl es el enlace de "Cómo llegar": Google Maps con las coordenadas del negocio como destino, o null si el negocio no tiene ubicación (US-18): en ese caso la web no muestra el botón. paymentMethods y offersDelivery (US-17) son los medios de pago y la entrega a domicilio que cargó el dueño.
          */
         get: {
             parameters: {
@@ -602,7 +602,7 @@ export interface paths {
         head?: never;
         /**
          * Edita la ficha de un negocio del dueño
-         * @description Panel (US-15, US-16 y US-17). Con sesión del dueño de ese negocio: sin sesión, 401; sobre el negocio de otro dueño, 403 (US-14). Se manda solo lo que cambia; el cuerpo tiene que traer al menos un dato. El slug no cambia aunque se edite el nombre (RN-05). description en null o vacía borra la descripción. En channels, un canal sin la clave queda como está y con null se borra; si se manda, value e isPublic van los dos. paymentMethods reemplaza la lista entera.
+         * @description Panel (US-15, US-16 y US-17). Con sesión del dueño de ese negocio: sin sesión, 401; sobre el negocio de otro dueño, 403 (US-14). Se manda solo lo que cambia; el cuerpo tiene que traer al menos un dato. El slug no cambia aunque se edite el nombre (RN-05). description en null o vacía borra la descripción. En channels, un canal sin la clave queda como está y con null se borra; si se manda, value e isPublic van los dos. paymentMethods reemplaza la lista entera. lat (-90 a 90) y lng (-180 a 180) (US-18) son la ubicación del negocio, el pin del mapa público: van juntas, y mandar una sola da 400. Sin las claves la ubicación queda como está, y con las dos en null se borra.
          */
         patch: {
             parameters: {
@@ -1583,6 +1583,16 @@ export interface components {
             };
             paymentMethods?: ("cash" | "transfer" | "card" | "mercado_pago")[];
             offersDelivery?: boolean;
+            /**
+             * @description Latitud del negocio, de -90 a 90. Va junto con lng. Sin la clave no se toca; con null (y lng en null) se borra la ubicación
+             * @example -28.7506
+             */
+            lat?: number | null;
+            /**
+             * @description Longitud del negocio, de -180 a 180. Va junto con lat
+             * @example -58.6537
+             */
+            lng?: number | null;
         };
         /**
          * @example {
@@ -1720,6 +1730,8 @@ export interface components {
          *             "closesAt": null,
          *             "nextOpeningAt": null
          *           },
+         *           "lat": -28.7597,
+         *           "lng": -58.6555,
          *           "distanceMeters": null,
          *           "distanceFormatted": null
          *         },
@@ -1736,6 +1748,8 @@ export interface components {
          *             "closesAt": "2026-11-18T02:30:00.000Z",
          *             "nextOpeningAt": null
          *           },
+         *           "lat": -28.7523,
+         *           "lng": -58.662,
          *           "distanceMeters": null,
          *           "distanceFormatted": null
          *         }
@@ -1761,6 +1775,10 @@ export interface components {
             };
             photoUrl: string | null;
             status: components["schemas"]["BusinessStatus"];
+            /** @description Latitud del negocio, de -90 a 90. null si el dueño no marcó su ubicación */
+            lat: number | null;
+            /** @description Longitud del negocio, de -180 a 180. null si el dueño no marcó su ubicación */
+            lng: number | null;
             /** @description Distancia en línea recta, en metros, desde la ubicación del visitante. null si no mandó lat y lng, o si el negocio no tiene coordenadas */
             distanceMeters: number | null;
             /** @description La misma distancia lista para mostrar: "350 m" por debajo de 1 km y "1,2 km" desde 1 km. null cuando distanceMeters es null */
@@ -1802,7 +1820,9 @@ export interface components {
          *         "transfer"
          *       ],
          *       "offersDelivery": true,
-         *       "isPaused": false
+         *       "isPaused": false,
+         *       "lat": -28.7506,
+         *       "lng": -58.6537
          *     }
          */
         OwnerBusiness: {
@@ -1822,6 +1842,8 @@ export interface components {
             paymentMethods: ("cash" | "transfer" | "card" | "mercado_pago")[];
             offersDelivery: boolean;
             isPaused: boolean;
+            lat: number | null;
+            lng: number | null;
         };
         OwnerContactChannel: {
             value: string;
@@ -1946,7 +1968,7 @@ export interface components {
             schedule: components["schemas"]["WeeklySchedule"];
             /** @description Solo los canales que el dueño dejó visibles (US-16). Vacía si no hay ninguno */
             channels: components["schemas"]["ContactChannel"][];
-            /** @description Enlace de "Cómo llegar" (US-10): Google Maps con las coordenadas del negocio como destino. null si el negocio no tiene ubicación cargada (hasta US-18, solo la tienen los del seed) */
+            /** @description Enlace de "Cómo llegar" (US-10): Google Maps con las coordenadas del negocio como destino. null si el negocio no tiene ubicación cargada (US-18) */
             directionsUrl: string | null;
             /** @description Medios de pago que acepta (US-17). Vacía si no cargó ninguno */
             paymentMethods: ("cash" | "transfer" | "card" | "mercado_pago")[];
