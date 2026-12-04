@@ -10,6 +10,9 @@ import {
 } from '../../../src/modules/businesses/schemas/owner-business.schema.js';
 import { ConflictError, ValidationError } from '../../../src/shared/errors/http-errors.js';
 import { InMemoryBusinessStore } from '../../support/in-memory-business.store.js';
+import { InMemoryStorageService } from '../../support/in-memory-storage.service.js';
+
+const storage = new InMemoryStorageService();
 
 // Los cuerpos pasan por el esquema, como en la ruta: el servicio recibe lo ya validado y limpio.
 const create = (body: unknown): CreateBusinessBody => createBusinessBodySchema.parse(body);
@@ -24,7 +27,7 @@ describe('OwnerBusinessService.create', () => {
 
   beforeEach(() => {
     store = new InMemoryBusinessStore();
-    service = new OwnerBusinessService(store);
+    service = new OwnerBusinessService(store, storage);
   });
 
   it('guarda el negocio del dueño y lo devuelve como lo ve el panel', async () => {
@@ -167,7 +170,7 @@ describe('OwnerBusinessService.update', () => {
 
   beforeEach(() => {
     store = new InMemoryBusinessStore();
-    service = new OwnerBusinessService(store);
+    service = new OwnerBusinessService(store, storage);
     store.seed({
       ownerId: OWNER,
       slug: 'panaderia-la-espiga',
@@ -313,7 +316,7 @@ describe('OwnerBusinessService.listOwn', () => {
       slug: 'panaderia-la-espiga',
       channels: [{ type: 'instagram', value: 'laespiga', isPublic: false }],
     });
-    const service = new OwnerBusinessService(store);
+    const service = new OwnerBusinessService(store, storage);
 
     const result = await service.listOwn(OWNER, query);
 
@@ -326,7 +329,7 @@ describe('OwnerBusinessService.listOwn', () => {
     const store = new InMemoryBusinessStore();
     store.seed({ ownerId: 'user-2', slug: 'ajeno' });
 
-    const result = await new OwnerBusinessService(store).listOwn(OWNER, query);
+    const result = await new OwnerBusinessService(store, storage).listOwn(OWNER, query);
 
     expect(result).toEqual({ data: [], page: 1, limit: 20, total: 0 });
   });
@@ -335,7 +338,10 @@ describe('OwnerBusinessService.listOwn', () => {
     const store = new InMemoryBusinessStore();
     store.seed({ ownerId: OWNER, slug: 'mio' });
 
-    const result = await new OwnerBusinessService(store).listOwn(OWNER, { page: 2, limit: 20 });
+    const result = await new OwnerBusinessService(store, storage).listOwn(OWNER, {
+      page: 2,
+      limit: 20,
+    });
 
     expect(result).toEqual({ data: [], page: 2, limit: 20, total: 1 });
   });

@@ -8,6 +8,7 @@ import type { AuthController } from './modules/auth/controllers/auth.controller.
 import type { BusinessController } from './modules/businesses/controllers/business.controller.js';
 import type { OwnerBusinessController } from './modules/businesses/controllers/owner-business.controller.js';
 import type { OwnerHoursController } from './modules/businesses/controllers/owner-hours.controller.js';
+import type { OwnerPhotoController } from './modules/businesses/controllers/owner-photo.controller.js';
 import { createApiRouter } from './routes.js';
 import { createCors } from './shared/middlewares/cors.js';
 import { errorHandler } from './shared/middlewares/error-handler.js';
@@ -22,6 +23,9 @@ export interface AppOptions {
   businessController?: BusinessController;
   ownerBusinessController?: OwnerBusinessController;
   ownerHoursController?: OwnerHoursController;
+  ownerPhotoController?: OwnerPhotoController;
+  // Carpeta de fotos del driver local (D-14): se sirve en /uploads. Con Supabase no se pasa.
+  localUploads?: { directory: string } | undefined;
   requireAuth?: RequestHandler;
   requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
@@ -33,6 +37,8 @@ export function createApp({
   businessController,
   ownerBusinessController,
   ownerHoursController,
+  ownerPhotoController,
+  localUploads,
   requireAuth,
   requireBusinessOwner,
   loginRateLimit,
@@ -45,6 +51,17 @@ export function createApp({
   app.use(helmet({ contentSecurityPolicy: apiDocs ? false : undefined }));
   // Antes de las rutas: responde las preflight (OPTIONS) sin que lleguen al 404.
   app.use(createCors(env.CORS_ORIGINS));
+  // Las fotos del driver local. helmet manda Cross-Origin-Resource-Policy: same-origin, y entonces
+  // la web (3001) y el panel (3002) no podrían mostrar una imagen que viene de la API (3000).
+  if (localUploads) {
+    app.use(
+      '/uploads',
+      express.static(localUploads.directory, {
+        index: false,
+        setHeaders: (res) => res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'),
+      }),
+    );
+  }
   app.use(express.json());
   // Lee la cookie de sesión (D-10) y la deja en req.cookies.
   app.use(cookieParser());
@@ -65,6 +82,7 @@ export function createApp({
       businessController,
       ownerBusinessController,
       ownerHoursController,
+      ownerPhotoController,
       requireAuth,
       requireBusinessOwner,
       loginRateLimit,

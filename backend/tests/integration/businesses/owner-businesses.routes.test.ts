@@ -12,6 +12,9 @@ import { SessionCookie } from '../../../src/shared/http/session-cookie.js';
 import { createRequireAuth } from '../../../src/shared/middlewares/require-auth.js';
 import { createRequireBusinessOwner } from '../../../src/shared/middlewares/require-business-owner.js';
 import { InMemoryBusinessStore } from '../../support/in-memory-business.store.js';
+import { InMemoryStorageService } from '../../support/in-memory-storage.service.js';
+
+const storage = new InMemoryStorageService();
 
 // Levanta la API real (rutas, validación, sesión, control de acceso y errores) con una base en
 // memoria compartida entre el panel y la ficha pública, así las pruebas no necesitan PostgreSQL.
@@ -25,10 +28,10 @@ async function startApi() {
   const store = new InMemoryBusinessStore();
   const tokens = new JwtTokenService(SECRET, 60);
   const sessionCookie = new SessionCookie({ secure: false, sameSite: 'lax', maxAgeMs: 60_000 });
-  const businessService = new BusinessService(store, new OpeningHoursService());
+  const businessService = new BusinessService(store, new OpeningHoursService(), storage);
   const server: Server = createApp({
     businessController: new BusinessController(businessService),
-    ownerBusinessController: new OwnerBusinessController(new OwnerBusinessService(store)),
+    ownerBusinessController: new OwnerBusinessController(new OwnerBusinessService(store, storage)),
     requireAuth: createRequireAuth(sessionCookie, tokens),
     requireBusinessOwner: createRequireBusinessOwner(businessService),
   }).listen(0);

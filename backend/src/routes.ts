@@ -6,6 +6,7 @@ import { createAuthRouter } from './modules/auth/routes/auth.routes.js';
 import type { BusinessController } from './modules/businesses/controllers/business.controller.js';
 import type { OwnerBusinessController } from './modules/businesses/controllers/owner-business.controller.js';
 import type { OwnerHoursController } from './modules/businesses/controllers/owner-hours.controller.js';
+import type { OwnerPhotoController } from './modules/businesses/controllers/owner-photo.controller.js';
 import { createBusinessesRouter } from './modules/businesses/routes/businesses.routes.js';
 import { createCategoriesRouter } from './modules/businesses/routes/categories.routes.js';
 import {
@@ -13,6 +14,7 @@ import {
   createOwnerBusinessesRouter,
 } from './modules/businesses/routes/owner-businesses.routes.js';
 import { createOwnerHoursRouter } from './modules/businesses/routes/owner-hours.routes.js';
+import { createOwnerPhotoRouter } from './modules/businesses/routes/owner-photo.routes.js';
 import { createOpenApiDocument } from './openapi.js';
 
 export interface ApiRouterOptions {
@@ -23,6 +25,7 @@ export interface ApiRouterOptions {
   businessController?: BusinessController;
   ownerBusinessController?: OwnerBusinessController;
   ownerHoursController?: OwnerHoursController;
+  ownerPhotoController?: OwnerPhotoController;
   requireAuth?: RequestHandler;
   requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
@@ -35,6 +38,7 @@ export function createApiRouter({
   businessController = container.businessController,
   ownerBusinessController = container.ownerBusinessController,
   ownerHoursController = container.ownerHoursController,
+  ownerPhotoController = container.ownerPhotoController,
   requireAuth = container.requireAuth,
   requireBusinessOwner = container.requireBusinessOwner,
   loginRateLimit = container.loginRateLimit,
@@ -54,6 +58,10 @@ export function createApiRouter({
   router.use(
     '/businesses',
     createOwnerHoursRouter(ownerHoursController, { requireAuth, requireBusinessOwner }),
+  );
+  router.use(
+    '/businesses',
+    createOwnerPhotoRouter(ownerPhotoController, { requireAuth, requireBusinessOwner }),
   );
   router.use('/me', createMeRouter(ownerBusinessController, { requireAuth }));
   router.use('/categories', createCategoriesRouter(container.categoryController));

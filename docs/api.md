@@ -16,6 +16,7 @@ Las reglas comunes a todos los endpoints y la lista de endpoints del MVP. El det
 | 0.8 | 01/12/2026 | José | Implementa `GET /api/me/businesses`, `POST /api/businesses` y `PATCH /api/businesses/:slug` (D-65). La ficha pública suma canales visibles, medios de pago y entregas |
 | 0.9 | 03/12/2026 | José | Define el contrato del horario semanal, "hoy no abro", la pausa y el estado con motivo del dueño (D-66). Suma `GET /api/businesses/:slug/status` |
 | 0.10 | 03/12/2026 | José | La ficha pública suma `url` en cada canal y `directionsUrl` para "Cómo llegar" (D-67) |
+| 0.11 | 03/12/2026 | José | Define `PUT /api/businesses/:slug/photo` (D-68) y suma los errores `PHOTO_REQUIRED`, `FILE_TOO_LARGE` y `UNSUPPORTED_MEDIA_TYPE`. `photoUrl` ya trae la URL de la foto |
 
 ## Índice
 
@@ -121,11 +122,14 @@ Los usa cualquier endpoint. Ya existen en `backend/src/shared/errors/`.
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | El cuerpo, los parámetros o la consulta no pasan el esquema Zod. `details` dice qué campo falló |
 | 400 | `INVALID_JSON` | El cuerpo no es un JSON válido |
+| 400 | `PHOTO_REQUIRED` / `INVALID_MULTIPART` | En una subida de archivo: no vino el archivo en el campo esperado, o el multipart está mal armado (D-68) |
 | 401 | `UNAUTHORIZED` | Falta la sesión o venció |
 | 403 | `FORBIDDEN` | Hay sesión, pero el recurso es de otro dueño |
 | 404 | `NOT_FOUND` | El recurso no existe. Cada módulo usa uno más específico, por ejemplo `BUSINESS_NOT_FOUND` |
 | 404 | `ROUTE_NOT_FOUND` | La ruta no existe |
 | 409 | `CONFLICT` | Choca con algo existente. Cada módulo usa uno más específico, por ejemplo `EMAIL_TAKEN` |
+| 413 | `FILE_TOO_LARGE` | El archivo subido pesa más que el tope (5 MB para la foto, D-68) |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | El archivo subido no es de un formato admitido (D-68) |
 | 429 | `TOO_MANY_REQUESTS` | Demasiados intentos de login (D-10, D-64) |
 | 500 | `INTERNAL_ERROR` | Error inesperado. El detalle va al log, nunca a la respuesta |
 
@@ -174,7 +178,7 @@ Todos responden `401` sin sesión. Los que llevan el `slug` de un negocio respon
 | `GET /api/me/businesses` | Los negocios del dueño con todos sus datos, incluidos los canales ocultos y su interruptor. Paginada; con un negocio por dueño (D-65) trae 0 o 1. Solo pide sesión. El estado actual con su motivo se pide con `GET /api/businesses/:slug/status` (D-66) | US-15, US-25 |
 | `POST /api/businesses` | Crea la ficha del dueño. Genera el slug a partir del nombre y asigna la localidad del MVP. `409 BUSINESS_ALREADY_EXISTS` si el dueño ya tiene un negocio (D-65). Solo pide sesión | US-15 a US-17 |
 | `PATCH /api/businesses/:slug` | Edita la ficha: nombre, rubro, descripción, canales y su visibilidad, medios de pago y entregas. El slug no cambia (RN-05). La ubicación llega con US-18 | US-15 a US-17 |
-| `PUT /api/businesses/:slug/photo` | Sube o reemplaza la foto (`multipart/form-data`, JPG, PNG o WebP de hasta 5 MB). **Propuesta** | US-19 |
+| `PUT /api/businesses/:slug/photo` | Sube o reemplaza la foto (`multipart/form-data`, campo `photo`, JPG, PNG o WebP de hasta 5 MB). El tipo se decide por el contenido del archivo, no por su nombre. Devuelve `{ photoUrl }`. `400 PHOTO_REQUIRED`, `413 FILE_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE` (D-68) | US-19 |
 | `PUT /api/businesses/:slug/opening-hours` | Reemplaza el horario semanal completo: siempre los 7 días. Valida hasta dos turnos por día y sin superposición (los nocturnos cuentan hasta el día siguiente). Devuelve el horario, igual que `schedule` de la ficha pública (D-66) | US-21, US-22 |
 | `GET /api/businesses/:slug/status` | Cómo figura el negocio ahora, visto por el dueño: `state`, hora de cierre o próxima apertura, `reason` (el motivo), `isPaused` y `closedToday` (D-66) | US-25 |
 | `PUT /api/businesses/:slug/closed-today` | Marca "hoy no abro" con la fecha local de hoy en la localidad. Devuelve el estado nuevo (D-66) | US-23 |

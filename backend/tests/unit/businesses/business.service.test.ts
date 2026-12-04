@@ -14,6 +14,9 @@ import type {
   BusinessListFilters,
   BusinessRepository,
 } from '../../../src/shared/ports/business.repository.js';
+import { InMemoryStorageService } from '../../support/in-memory-storage.service.js';
+
+const storage = new InMemoryStorageService();
 
 // Repositorio falso en memoria: filtra por texto y por rubro, devuelve los negocios en el orden en
 // que los recibió (como la base, sin un orden en particular) y guarda con qué filtros lo llamaron.
@@ -59,7 +62,7 @@ const TUESDAY_10_AM = new Date('2026-11-17T13:00:00Z');
 // El reloj queda fijo: el estado de cada negocio depende de la hora de la consulta.
 function serviceWith(entries: BusinessListEntry[], now = TUESDAY_10_AM) {
   const repository = new InMemoryBusinessRepository(entries);
-  const service = new BusinessService(repository, new OpeningHoursService(() => now));
+  const service = new BusinessService(repository, new OpeningHoursService(() => now), storage);
   return { repository, service };
 }
 
@@ -177,12 +180,15 @@ describe('BusinessService.list', () => {
     ]);
   });
 
-  it('no expone la clave de la foto mientras no haya almacenamiento', async () => {
-    const { service } = serviceWith([hardware]);
+  it('convierte la clave de la foto en su URL y no expone la clave', async () => {
+    const { service } = serviceWith([hardware, bakery]);
 
-    const [business] = (await service.list({ page: 1, limit: 20 })).data;
+    const { data } = await service.list({ page: 1, limit: 20 });
+    const business = data.find((item) => item.slug === hardware.slug);
 
-    expect(business?.photoUrl).toBeNull();
+    expect(business?.photoUrl).toBe('http://storage.test/businesses/el-tornillo.webp');
+    // Sin foto cargada no hay URL.
+    expect(data.find((item) => item.slug === bakery.slug)?.photoUrl).toBeNull();
     expect(business).not.toHaveProperty('photoKey');
   });
 
@@ -434,7 +440,11 @@ describe('BusinessService.list', () => {
     it('deja pasar el error del repositorio en vez de devolver una lista vacía', async () => {
       const repository = new InMemoryBusinessRepository([]);
       repository.findAll = () => Promise.reject(new Error('base caída'));
-      const service = new BusinessService(repository, new OpeningHoursService(() => TUESDAY_10_AM));
+      const service = new BusinessService(
+        repository,
+        new OpeningHoursService(() => TUESDAY_10_AM),
+        storage,
+      );
 
       await expect(service.list({ page: 1, limit: 20, openNow: true })).rejects.toThrow(
         'base caída',
@@ -629,7 +639,7 @@ describe('BusinessService.list', () => {
       findBySlug: () => Promise.reject(failure),
       findOwnerIdBySlug: () => Promise.reject(failure),
     };
-    const service = new BusinessService(failingRepository, new OpeningHoursService());
+    const service = new BusinessService(failingRepository, new OpeningHoursService(), storage);
 
     await expect(service.list({ page: 1, limit: 20 })).rejects.toBe(failure);
   });
@@ -655,6 +665,7 @@ describe('BusinessService.getBySlug', () => {
     return new BusinessService(
       new InMemoryBusinessRepository([], details),
       new OpeningHoursService(() => TUESDAY_10_AM),
+      storage,
     );
   }
 
@@ -668,7 +679,7 @@ describe('BusinessService.getBySlug', () => {
       name: 'Panadería La Espiga',
       description: 'Pan casero, facturas y tortas por encargo.',
       category: { slug: 'panaderia', name: 'Panadería' },
-      photoUrl: null,
+      photoUrl: 'http://storage.test/businesses/la-espiga.webp',
       status: { state: 'open', closesAt: '2026-11-17T16:00:00.000Z', nextOpeningAt: null },
       schedule: expect.objectContaining({ timezone: TIMEZONE, today: 2 }) as unknown,
       channels: [],
@@ -790,6 +801,7 @@ describe('BusinessService.getBySlug', () => {
       const service = new BusinessService(
         new InMemoryBusinessRepository([], [bakeryDetail]),
         new OpeningHoursService(() => afternoon),
+        storage,
       );
 
       const detail = await service.getBySlug('panaderia-la-espiga');
@@ -846,6 +858,7 @@ describe('BusinessService.getBySlug', () => {
       const service = new BusinessService(
         new InMemoryBusinessRepository([], [bakeryDetail]),
         new OpeningHoursService(() => new Date('2026-11-18T01:00:00Z')),
+        storage,
       );
 
       const detail = await service.getBySlug('panaderia-la-espiga');
@@ -870,12 +883,16 @@ describe('BusinessService.getBySlug', () => {
     expect(detail.description).toBeNull();
   });
 
-  it('no expone la clave de la foto mientras no haya almacenamiento', async () => {
-    const service = serviceWithDetails([bakeryDetail]);
+  it('convierte la clave de la foto en su URL y no expone la clave', async () => {
+    const service = serviceWithDetails([
+      bakeryDetail,
+      { ...bakeryDetail, slug: 'sin-foto', photoKey: null },
+    ]);
 
     const detail = await service.getBySlug('panaderia-la-espiga');
 
-    expect(detail.photoUrl).toBeNull();
+    expect(detail.photoUrl).toBe('http://storage.test/businesses/la-espiga.webp');
+    expect((await service.getBySlug('sin-foto')).photoUrl).toBeNull();
     expect(detail).not.toHaveProperty('photoKey');
   });
 
@@ -898,7 +915,7 @@ describe('BusinessService.getBySlug', () => {
       findBySlug: () => Promise.reject(failure),
       findOwnerIdBySlug: () => Promise.reject(failure),
     };
-    const service = new BusinessService(failingRepository, new OpeningHoursService());
+    const service = new BusinessService(failingRepository, new OpeningHoursService(), storage);
 
     await expect(service.getBySlug('panaderia-la-espiga')).rejects.toBe(failure);
   });
@@ -909,6 +926,7 @@ describe('BusinessService.assertOwner', () => {
   const service = new BusinessService(
     new InMemoryBusinessRepository([], [], owners),
     new OpeningHoursService(),
+    storage,
   );
 
   it('deja pasar si el negocio es del usuario', async () => {

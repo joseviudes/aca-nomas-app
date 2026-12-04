@@ -18,6 +18,7 @@ Qué hacer con la base de datos, el backend y el frontend después de levantar e
 | 0.10 | 07/11/2026 | Tobias | `http://localhost:3000` redirige a Swagger en desarrollo. Agrega el problema de `localhost:3001` que muestra otra app |
 | 0.11 | 30/11/2026 | Tobias | Agrega cómo correr las pruebas de punta a punta de la web (D-56) |
 | 0.12 | 30/11/2026 | Tobias | Agrega cuándo correr `npm run contract:export` (D-57) |
+| 0.13 | 03/12/2026 | José | Agrega dónde se guardan las fotos en desarrollo y cómo usar Supabase Storage (D-68) |
 
 ## Índice
 
@@ -28,6 +29,7 @@ Qué hacer con la base de datos, el backend y el frontend después de levantar e
 - [Ver los datos](#ver-los-datos)
 - [Pruebas de punta a punta de la web](#pruebas-de-punta-a-punta-de-la-web)
 - [Contrato de la API](#contrato-de-la-api)
+- [Fotos de los negocios](#fotos-de-los-negocios)
 - [Problemas comunes](#problemas-comunes)
 
 ## Cómo está armado el entorno
@@ -197,6 +199,23 @@ npm run contract:export
 ```
 
 No necesita la base de datos ni el servidor prendidos. Actualiza `backend/openapi.json` y los archivos generados de tipos y constantes en `web/src/shared/api/contract/` y `panel/src/shared/api/contract/`. La CI corre el mismo comando en el job `contract` y falla si alguno quedó desactualizado.
+
+## Fotos de los negocios
+
+En desarrollo las fotos se guardan en el disco, en `backend/uploads/` (Git la ignora), y la API las sirve en `http://localhost:3000/uploads/...`. No hace falta configurar nada: `STORAGE_DRIVER` es `local` por defecto. Para probar la subida, usar `PUT /api/businesses/:slug/photo` desde Swagger (`/api/docs`) con la sesión iniciada.
+
+Para guardar en Supabase Storage (staging y producción), crear un bucket **público** y definir en `backend/.env`:
+
+```
+STORAGE_DRIVER=supabase
+SUPABASE_URL=https://<proyecto>.supabase.co
+SUPABASE_STORAGE_BUCKET=<nombre del bucket>
+SUPABASE_SERVICE_ROLE_KEY=<clave service_role>
+```
+
+La clave `service_role` es secreta: va solo en el `.env` o en las variables del hosting, nunca en el repositorio (D-68).
+
+Con la API en Docker (`--profile api`), las fotos quedan dentro del contenedor y se pierden al recrearlo.
 
 ## Problemas comunes
 

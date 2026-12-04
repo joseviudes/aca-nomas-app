@@ -4,6 +4,7 @@ import { authPaths } from './modules/auth/routes/auth.openapi.js';
 import { businessesPaths } from './modules/businesses/routes/businesses.openapi.js';
 import { categoriesPaths } from './modules/businesses/routes/categories.openapi.js';
 import { ownerHoursPaths } from './modules/businesses/routes/owner-hours.openapi.js';
+import { ownerPhotoPaths } from './modules/businesses/routes/owner-photo.openapi.js';
 import { SESSION_COOKIE_NAME } from './shared/http/session-cookie.js';
 import { errorResponseSchema } from './shared/openapi/common.schemas.js';
 
@@ -43,6 +44,7 @@ export function createOpenApiDocument() {
       ...authPaths,
       ...businessesPaths,
       ...ownerHoursPaths,
+      ...ownerPhotoPaths,
       ...categoriesPaths,
     },
     // Se registra una vez y cada respuesta de error lo referencia.
