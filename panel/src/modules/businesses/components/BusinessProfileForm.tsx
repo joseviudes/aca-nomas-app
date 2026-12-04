@@ -11,8 +11,9 @@ import {
   type Category,
   type PaymentMethod,
 } from '../schemas/business-profile.schema';
+import { BusinessLocationField } from './BusinessLocationField';
 
-type FormField = 'name' | 'categorySlug' | 'description' | 'whatsapp' | 'instagram';
+type FormField = 'name' | 'categorySlug' | 'description' | 'whatsapp' | 'instagram' | 'lat';
 type FieldErrors = Partial<Record<FormField, string>>;
 
 export type BusinessProfileFormProps = {
@@ -34,6 +35,7 @@ const VALIDATED_FIELDS = new Set<string>([
   'description',
   'whatsapp',
   'instagram',
+  'lat',
 ]);
 
 export function BusinessProfileForm({
@@ -60,6 +62,11 @@ export function BusinessProfileForm({
     nextValue: BusinessProfileFormValues[K],
   ) {
     setValues((current) => ({ ...current, [field]: nextValue }));
+    onInteraction?.();
+  }
+
+  function updateLocation(coords: { lat: number | null; lng: number | null }) {
+    setValues((current) => ({ ...current, lat: coords.lat, lng: coords.lng }));
     onInteraction?.();
   }
 
@@ -317,6 +324,16 @@ export function BusinessProfileForm({
           <span>Hago entregas a domicilio</span>
         </label>
       </Card>
+
+      <BusinessLocationField
+        lat={values.lat}
+        lng={values.lng}
+        businessName={values.name.trim() || 'Tu negocio'}
+        canEdit={!isCreating}
+        disabled={isSaving}
+        error={fieldErrors.lat}
+        onChange={updateLocation}
+      />
 
       {/* En celular queda fijo sobre la barra de pestañas (docs/diseno.md, sección 9). */}
       <div className="sticky bottom-20 z-10 -mx-5 flex flex-col gap-3 border-t border-mint bg-paper px-5 py-3 sm:flex-row sm:justify-end md:static md:mx-0 md:border-t-0 md:bg-transparent md:p-0">

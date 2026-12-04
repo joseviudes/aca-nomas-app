@@ -6,6 +6,7 @@ import type {
   PaymentMethod,
   UpdateBusinessBody,
 } from '../schemas/business-profile.schema';
+import { areLocationsEqual } from './business-location';
 
 export type PaymentMethodOption = {
   value: PaymentMethod;
@@ -30,6 +31,8 @@ export const EMPTY_BUSINESS_FORM: BusinessProfileFormValues = {
   instagramPublic: true,
   paymentMethods: [],
   offersDelivery: false,
+  lat: null,
+  lng: null,
 };
 
 function normalizeWhatsapp(value: string): string {
@@ -70,6 +73,8 @@ export function profileToFormValues(profile: OwnerBusiness | null): BusinessProf
     instagramPublic: profile.channels.instagram?.isPublic ?? true,
     paymentMethods: [...profile.paymentMethods],
     offersDelivery: profile.offersDelivery,
+    lat: profile.lat,
+    lng: profile.lng,
   };
 }
 
@@ -146,6 +151,11 @@ export function formValuesToUpdateBody(
 
   if (values.offersDelivery !== current.offersDelivery) {
     patch.offersDelivery = values.offersDelivery;
+  }
+
+  if (!areLocationsEqual(values, current)) {
+    patch.lat = values.lat;
+    patch.lng = values.lng;
   }
 
   return patch;

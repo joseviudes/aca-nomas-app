@@ -28,6 +28,8 @@ const OWNER_BUSINESS_FIXTURE: OwnerBusiness = {
   paymentMethods: ['cash', 'transfer', 'mercado_pago'],
   offersDelivery: true,
   isPaused: false,
+  lat: -28.7506,
+  lng: -58.6537,
 };
 
 function createMockAdapter(
@@ -52,6 +54,8 @@ const formValues: BusinessProfileFormValues = {
   instagramPublic: false,
   paymentMethods: ['cash', 'transfer'],
   offersDelivery: true,
+  lat: -28.7506,
+  lng: -58.6537,
 };
 
 describe('useBusinessProfile', () => {
@@ -152,6 +156,8 @@ describe('useBusinessProfile', () => {
         instagramPublic: OWNER_BUSINESS_FIXTURE.channels.instagram?.isPublic ?? true,
         paymentMethods: [...OWNER_BUSINESS_FIXTURE.paymentMethods],
         offersDelivery: OWNER_BUSINESS_FIXTURE.offersDelivery,
+        lat: OWNER_BUSINESS_FIXTURE.lat,
+        lng: OWNER_BUSINESS_FIXTURE.lng,
       });
     });
 

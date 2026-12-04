@@ -30,6 +30,8 @@ const OWNER_BUSINESS_FIXTURE: OwnerBusiness = {
   paymentMethods: ['cash', 'transfer'],
   offersDelivery: true,
   isPaused: false,
+  lat: -28.7506,
+  lng: -58.6537,
 };
 
 afterEach(() => {
@@ -196,6 +198,8 @@ describe('businesses.api', () => {
         whatsapp: OWNER_BUSINESS_FIXTURE.channels.whatsapp,
         instagram: null,
       },
+      lat: null,
+      lng: null,
     };
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify(updatedFixture), {
@@ -208,6 +212,8 @@ describe('businesses.api', () => {
     const patch = {
       description: null,
       channels: { instagram: null },
+      lat: null,
+      lng: null,
     };
 
     const updated = await updateBusiness('panaderia-la-espiga', patch);
