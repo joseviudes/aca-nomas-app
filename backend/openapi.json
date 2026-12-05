@@ -2489,6 +2489,26 @@
             ],
             "additionalProperties": false
           },
+          "locality": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "province": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name",
+              "province"
+            ],
+            "additionalProperties": false
+          },
           "photoUrl": {
             "anyOf": [
               {
@@ -2548,6 +2568,7 @@
           "name",
           "description",
           "category",
+          "locality",
           "photoUrl",
           "status",
           "schedule",
@@ -2564,6 +2585,11 @@
           "category": {
             "slug": "panaderia",
             "name": "Panadería"
+          },
+          "locality": {
+            "slug": "mantilla",
+            "name": "Mantilla",
+            "province": "Corrientes"
           },
           "photoUrl": null,
           "status": {

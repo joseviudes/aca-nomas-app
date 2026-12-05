@@ -12,12 +12,14 @@ import { BusinessStatusBadge } from './BusinessStatusBadge';
 export function BusinessCard({
   business,
   distanceLabel,
+  showLocality = false,
   isSelected = false,
   selectOnCardClick = false,
   onSelect,
 }: {
   business: BusinessListItem;
   distanceLabel?: string | null;
+  showLocality?: boolean;
   isSelected?: boolean;
   selectOnCardClick?: boolean;
   onSelect?: () => void;
@@ -28,18 +30,13 @@ export function BusinessCard({
   return (
     <article
       className={cx(
-        'flex h-full flex-col sm:overflow-hidden sm:rounded-card sm:border motion-safe:sm:transition-[transform,box-shadow,border-color] motion-safe:sm:duration-200',
+        'flex h-full flex-col overflow-hidden rounded-card border motion-safe:transition-[transform,box-shadow,border-color] motion-safe:duration-200',
         isSelected
-          ? 'rounded-card border-2 border-brand bg-mint p-2.5 sm:border-2 sm:border-brand sm:bg-mint sm:p-0'
-          : 'sm:border-line/20 sm:bg-surface sm:shadow-card sm:hover:-translate-y-0.5 sm:hover:border-brand/35 sm:hover:shadow-card-hover',
+          ? 'border-2 border-brand bg-mint shadow-card'
+          : 'border-line/20 bg-surface shadow-card sm:hover:-translate-y-0.5 sm:hover:border-brand/35 sm:hover:shadow-card-hover',
       )}
     >
-      <div
-        className={cx(
-          'group relative flex flex-1 cursor-pointer items-center gap-3 border-b border-mint py-3 sm:flex-col sm:items-stretch sm:gap-0 sm:border-b-0 sm:py-0',
-          isSelected && 'border-b-0 py-0',
-        )}
-      >
+      <div className="group relative flex flex-1 cursor-pointer flex-col items-stretch">
         {/* Capa interactiva superpuesta: enfoca el mapa en modo mapa o abre la ficha en modo lista,
             sin anidar el <h3> dentro de un <a> ni de un <button>. */}
         {canSelectFromBody ? (
@@ -56,24 +53,30 @@ export function BusinessCard({
             className="absolute inset-0 z-10 rounded-t-card focus-visible:-outline-offset-2"
           />
         )}
-        <BusinessPhoto photoUrl={business.photoUrl} businessName={business.name} variant="card">
-          <div className="absolute top-2.5 left-2.5 hidden sm:block">
+        <BusinessPhoto
+          photoUrl={business.photoUrl}
+          businessName={business.name}
+          categorySlug={business.category.slug}
+          categoryName={business.category.name}
+          variant="card"
+        >
+          <div className="absolute top-3 left-3">
             <BusinessStatusBadge state={business.status.state} />
           </div>
         </BusinessPhoto>
-        <div className="flex min-w-0 flex-1 flex-col gap-1 break-words sm:p-3.5 sm:pb-2.5">
-          <p className="text-sm font-medium text-muted tabular-nums">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 p-4 pb-3 break-words sm:p-3.5 sm:pb-2.5">
+          <p className="text-xs font-semibold text-muted tabular-nums sm:text-sm">
             {formatBusinessCategoryMeta(business.category.name, distanceLabel)}
           </p>
-          <h3 className="text-base leading-snug font-bold text-ink sm:text-lg">{business.name}</h3>
-          <div className="mt-0.5 sm:hidden">
-            <BusinessStatusBadge state={business.status.state} />
-          </div>
+          <h3 className="font-display text-lg leading-snug font-bold text-ink">{business.name}</h3>
+          {showLocality && (
+            <p className="text-xs font-medium text-muted">{business.locality.name}</p>
+          )}
         </div>
       </div>
 
       {/* Pie integrado de la tarjeta: "Ver ficha →" en todos los anchos y acción rápida de mapa. */}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-2 sm:border-t sm:border-line/15 sm:px-3.5 sm:py-2.5">
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-line/15 px-3.5 py-2.5">
         <Link
           href={detailHref}
           aria-label={`Ver ficha de ${business.name}`}

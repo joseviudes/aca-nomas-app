@@ -5,40 +5,55 @@ import {
   MOBILE,
   businessCard,
   expectNoHorizontalScroll,
+  filtersButton,
+  filtersDialog,
+  nearbySwitch,
   openNowToggle,
   search,
   searchBox,
+  whereBox,
 } from './helpers';
 
 // Listado de la web (US-01), búsqueda por texto (US-02), filtro por rubro (US-03), abierto ahora
 // (US-04), orden y distancia (US-05, US-06) y foto (US-11).
 test.describe('listado', () => {
-  test('el inicio muestra el listado de negocios', async ({ page }) => {
+  test('el inicio muestra el header limpio, el hero con barra doble y el listado de comercios', async ({
+    page,
+  }) => {
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { level: 2, name: /^\d+ negocios?$/ })).toBeVisible();
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('link', { name: 'AcáNomás' })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'Sumá tu negocio' })).toHaveAttribute(
+      'href',
+      /\/registro$/,
+    );
+
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Encontrá comercios abiertos cerca tuyo' }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^\d+ comercios?$/ })).toBeVisible();
     await expect(businessCard(page, CAFE.name)).toBeVisible();
     await expect(businessCard(page, BAKERY.name)).toBeVisible();
-    // Los negocios del seed no tienen foto: en escritorio muestran el marcador "Sin foto".
-    await expect(page.getByText('Sin foto').first()).toBeVisible();
+    // Los negocios del seed no tienen foto: muestran el ícono editorial del rubro.
+    await expect(page.getByTestId('business-photo-placeholder').first()).toBeVisible();
     // Acceso discreto para dueños en el pie hacia el panel.
     const footer = page.getByRole('contentinfo');
-    await expect(footer.getByRole('link', { name: 'Ingresá al panel' })).toHaveAttribute(
+    await expect(footer.getByRole('link', { name: 'Acceso al panel' })).toHaveAttribute(
       'href',
       /\/ingresar$/,
     );
-    await expect(footer.getByRole('link', { name: 'Registrate' })).toHaveAttribute(
+    await expect(footer.getByRole('link', { name: 'Sumá tu negocio' })).toHaveAttribute(
       'href',
       /\/registro$/,
     );
     await expectNoHorizontalScroll(page);
   });
 
-  test('escribir en el buscador filtra el listado y pasa la búsqueda a la URL', async ({
+  test('escribir en "Qué buscás" filtra el listado y pasa la búsqueda a la URL', async ({
     page,
   }) => {
     await page.goto('/');
-    // La búsqueda sale sola, cuando se deja de escribir: no hace falta tocar "Buscar".
     await search(page, 'cafe', '/?q=cafe');
     await expect(businessCard(page, CAFE.name)).toBeVisible();
     await expect(businessCard(page, BAKERY.name)).toBeHidden();
@@ -50,12 +65,12 @@ test.describe('listado', () => {
     await page.goto(`/?rubro=${CAFE.category}`);
     await search(page, 'puerto', `/?q=puerto&rubro=${CAFE.category}`);
     await expect(businessCard(page, CAFE.name)).toBeVisible();
-    const categoryTrigger = page.getByRole('button', { name: 'Rubro: Cafetería' });
-    await expect(categoryTrigger).toBeVisible();
-    await categoryTrigger.click();
-    await expect(
-      page.getByRole('navigation', { name: 'Rubros' }).getByRole('link', { name: 'Cafetería' }),
-    ).toHaveAttribute('aria-current', 'page');
+
+    await filtersButton(page).click();
+    await expect(filtersDialog(page).getByRole('button', { name: 'Cafetería' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   test('una búsqueda sin resultados muestra el estado vacío y se puede borrar', async ({
@@ -73,21 +88,22 @@ test.describe('listado', () => {
     await expect(searchBox(page)).toHaveValue('');
   });
 
-  test('activar "Abierto ahora" actualiza la URL y muestra solo abiertos o el estado vacío', async ({
+  test('activar "Solo abiertos ahora" desde Filtros actualiza la URL y muestra solo abiertos o el estado vacío', async ({
     page,
   }) => {
     await page.goto('/');
     await expect(businessCard(page, CAFE.name)).toBeVisible();
 
+    await filtersButton(page).click();
     const toggle = openNowToggle(page);
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await toggle.click();
+    await filtersDialog(page).getByRole('button', { name: 'Ver resultados' }).click();
 
     await expect(page).toHaveURL('/?abierto=si');
-    await expect(toggle).toHaveAttribute('aria-checked', 'true');
 
     const resultsHeading = page
-      .getByRole('heading', { level: 2, name: /^\d+ negocios?$/ })
+      .getByRole('heading', { level: 2, name: /^\d+ comercios?(?: en .+)?$/ })
       .filter({ visible: true });
     const emptyMessage = page.getByText('Nada abierto por ahora.');
 
@@ -116,7 +132,6 @@ test.describe('listado', () => {
   }) => {
     await page.goto('/?q=zzzz&abierto=si');
 
-    await expect(openNowToggle(page)).toHaveAttribute('aria-checked', 'true');
     await expect(
       page.getByText('No encontramos negocios abiertos ahora para «zzzz».'),
     ).toBeVisible();
@@ -124,25 +139,19 @@ test.describe('listado', () => {
     await page.getByRole('link', { name: 'Ver todos, aunque estén cerrados' }).click();
 
     await expect(page).toHaveURL('/?q=zzzz');
-    await expect(openNowToggle(page)).toHaveAttribute('aria-checked', 'false');
   });
 
-  test('activar "Abierto ahora" dentro de un rubro conserva los dos parámetros', async ({
+  test('activar "Solo abiertos ahora" dentro de un rubro conserva los dos parámetros', async ({
     page,
   }) => {
     await page.goto(`/?rubro=${CAFE.category}`);
     await expect(businessCard(page, CAFE.name)).toBeVisible();
 
+    await filtersButton(page).click();
     await openNowToggle(page).click();
+    await filtersDialog(page).getByRole('button', { name: 'Ver resultados' }).click();
 
     await expect(page).toHaveURL(`/?rubro=${CAFE.category}&abierto=si`);
-    await expect(openNowToggle(page)).toHaveAttribute('aria-checked', 'true');
-    const categoryTrigger = page.getByRole('button', { name: 'Rubro: Cafetería' });
-    await expect(categoryTrigger).toBeVisible();
-    await categoryTrigger.click();
-    await expect(
-      page.getByRole('navigation', { name: 'Rubros' }).getByRole('link', { name: 'Cafetería' }),
-    ).toHaveAttribute('aria-current', 'page');
   });
 
   test('sin permiso de ubicación muestra el aviso, el orden por nombre y el listado sin distancias', async ({
@@ -155,12 +164,13 @@ test.describe('listado', () => {
     const banner = page.getByRole('complementary', { name: 'Ubicación' }).filter({ visible: true });
     await expect(banner).toBeVisible();
     await expect(banner.getByRole('button', { name: 'Usar mi ubicación' })).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Cerca mío' }).filter({ visible: true }),
-    ).toHaveAttribute('aria-pressed', 'false');
     await expect(businessCard(page, CAFE.name)).toBeVisible();
     await expect(businessCard(page, BAKERY.name)).toBeVisible();
     await expect(page.getByText(/· (?:\d+ m|\d+,\d km)$/).filter({ visible: true })).toHaveCount(0);
+
+    await filtersButton(page).click();
+    await expect(nearbySwitch(page)).toHaveAttribute('aria-checked', 'false');
+    await filtersDialog(page).getByRole('button', { name: 'Ver resultados' }).click();
     await expectNoHorizontalScroll(page);
   });
 
@@ -172,9 +182,6 @@ test.describe('listado', () => {
     await context.setGeolocation({ latitude: -28.761, longitude: -58.859 });
     await page.goto('/');
 
-    await expect(
-      page.getByRole('button', { name: 'Cerca mío' }).filter({ visible: true }),
-    ).toHaveAttribute('aria-pressed', 'true');
     await expect(
       page.getByRole('complementary', { name: 'Ubicación' }).filter({ visible: true }),
     ).toHaveCount(0);
@@ -188,7 +195,7 @@ test.describe('listado', () => {
     await expectNoHorizontalScroll(page);
   });
 
-  test('apagar y reactivar "Cerca mío" oculta y restaura las distancias', async ({
+  test('apagar y reactivar "Cerca mío" desde Filtros oculta y restaura las distancias', async ({
     context,
     page,
   }) => {
@@ -196,25 +203,27 @@ test.describe('listado', () => {
     await context.setGeolocation({ latitude: -28.761, longitude: -58.859 });
     await page.goto('/');
 
-    const nearbyButton = page.getByRole('button', { name: 'Cerca mío' }).filter({ visible: true });
     const distanceItems = page.getByText(/· (?:\d+ m|\d+,\d km)$/).filter({ visible: true });
-
-    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'true');
     await expect(distanceItems.first()).toBeVisible();
 
-    await nearbyButton.click();
+    await filtersButton(page).click();
+    const toggle = nearbySwitch(page);
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await toggle.click();
+    await filtersDialog(page).getByRole('button', { name: 'Ver resultados' }).click();
 
-    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'false');
     await expect(distanceItems).toHaveCount(0);
 
-    await nearbyButton.click();
+    await filtersButton(page).click();
+    await expect(nearbySwitch(page)).toHaveAttribute('aria-checked', 'false');
+    await nearbySwitch(page).click();
+    await filtersDialog(page).getByRole('button', { name: 'Ver resultados' }).click();
 
-    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'true');
     await expect(distanceItems.first()).toBeVisible();
     await expectNoHorizontalScroll(page);
   });
 
-  test('con ubicación lejana muestra el aviso de cobertura y "Explorar Mantilla" apaga "Cerca mío"', async ({
+  test('con ubicación lejana muestra el aviso de cobertura y "Explorar sin ubicación" apaga "Cerca mío"', async ({
     context,
     page,
   }) => {
@@ -222,25 +231,68 @@ test.describe('listado', () => {
     await context.setGeolocation({ latitude: -34.6037, longitude: -58.3816 });
     await page.goto('/');
 
-    const nearbyButton = page.getByRole('button', { name: 'Cerca mío' }).filter({ visible: true });
     const coverageBanner = page
       .getByRole('complementary', { name: 'Cobertura' })
       .filter({ visible: true });
 
-    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'true');
     await expect(coverageBanner).toBeVisible();
     await expect(
       coverageBanner.getByText(
-        'Todavía no hay comercios registrados en tu zona. Estás viendo los negocios de Mantilla.',
+        'Todavía no hay comercios registrados en tu zona. Estás viendo los negocios disponibles.',
       ),
     ).toBeVisible();
 
-    await coverageBanner.getByRole('button', { name: 'Explorar Mantilla' }).click();
+    await coverageBanner.getByRole('button', { name: 'Explorar sin ubicación' }).click();
 
     await expect(coverageBanner).toHaveCount(0);
-    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByText(/· (?:\d+ m|\d+,\d km)$/).filter({ visible: true })).toHaveCount(0);
     await expectNoHorizontalScroll(page);
+  });
+
+  test('filtrar localidad desde "Dónde" escribiendo "go" + Enter preserva filtros y permite volver a "Todas las localidades"', async ({
+    page,
+  }) => {
+    await page.goto(`/?rubro=${CAFE.category}`);
+
+    const where = whereBox(page);
+    await expect(where).toHaveValue('Todas las localidades');
+    await where.click();
+    await where.fill('go');
+    await expect(page.getByText('Enter ↵')).toBeVisible();
+    await where.press('Enter');
+
+    await expect(page).toHaveURL(`/?locality=goya&rubro=${CAFE.category}`);
+    await expect(where).toHaveValue('Goya, Corrientes');
+
+    await where.click();
+    await page.getByRole('option', { name: /Todas las localidades/ }).click();
+
+    await expect(page).toHaveURL(`/?rubro=${CAFE.category}`);
+    await expect(where).toHaveValue('Todas las localidades');
+  });
+
+  test('elegir una localidad manualmente desde "Dónde" apaga "Cerca mío"', async ({
+    context,
+    page,
+  }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: -28.761, longitude: -58.859 });
+    await page.goto('/');
+
+    await expect(
+      page
+        .getByText(/· (?:\d+ m|\d+,\d km)$/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+
+    const where = whereBox(page);
+    await where.click();
+    await where.fill('go');
+    await where.press('Enter');
+
+    await expect(page).toHaveURL('/?locality=goya');
+    await expect(page.getByText(/· (?:\d+ m|\d+,\d km)$/).filter({ visible: true })).toHaveCount(0);
   });
 
   test.describe('a 390 px', () => {
@@ -249,14 +301,28 @@ test.describe('listado', () => {
     test('la página no se desplaza de costado', async ({ page }) => {
       await page.goto('/');
       await expect(businessCard(page, CAFE.name)).toBeVisible();
-      await expect(openNowToggle(page)).toBeVisible();
+      await expect(filtersButton(page)).toBeVisible();
 
       await expectNoHorizontalScroll(page);
     });
 
-    test('con "Abierto ahora" activo la página no se desplaza de costado', async ({ page }) => {
-      await page.goto('/?abierto=si');
-      await expect(openNowToggle(page)).toHaveAttribute('aria-checked', 'true');
+    test('abrir el modal Filtros no produce scroll horizontal', async ({ page }) => {
+      await page.goto('/');
+      await filtersButton(page).click();
+      await expect(filtersDialog(page)).toBeVisible();
+
+      await expectNoHorizontalScroll(page);
+    });
+
+    test('abrir el combobox "Dónde" no produce scroll horizontal', async ({ page }) => {
+      await page.goto('/');
+      // Reintenta por si el primer clic ocurre antes de que React hidrate el combobox.
+      await expect(async () => {
+        await whereBox(page).click();
+        await expect(page.getByRole('listbox', { name: 'Localidades' })).toBeVisible({
+          timeout: 2_000,
+        });
+      }).toPass({ timeout: 15_000 });
 
       await expectNoHorizontalScroll(page);
     });

@@ -18,8 +18,20 @@ describe('BusinessDetail', () => {
     );
 
     expect(container.querySelector('img')).toBeNull();
-    expect(screen.getByText('Sin foto')).toBeTruthy();
+    const placeholder = screen.getByRole('img', {
+      name: `Imagen ilustrativa de ${baseBusiness.category.name}`,
+    });
+    expect(placeholder.getAttribute('data-testid')).toBe('business-photo-placeholder');
+    expect(placeholder.querySelector('svg')).not.toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: baseBusiness.name })).toBeTruthy();
+  });
+
+  it('shows the locality next to the category above the business name', () => {
+    render(<BusinessDetail business={baseBusiness} now={NOW} />);
+
+    expect(
+      screen.getByText(`${baseBusiness.category.name} · ${baseBusiness.locality.name}`),
+    ).toBeTruthy();
   });
 
   it('shows the business photo when photoUrl is set', () => {
@@ -30,7 +42,7 @@ describe('BusinessDetail', () => {
       name: `Foto de ${baseBusiness.name}`,
     });
     expect(img.getAttribute('src')).toBe(photoUrl);
-    expect(screen.queryByText('Sin foto')).toBeNull();
+    expect(screen.queryByTestId('business-photo-placeholder')).toBeNull();
   });
 
   it('integrates payment tags and weekly schedule inside the unified article surface', () => {

@@ -1,124 +1,126 @@
-import Link from 'next/link';
 import { Suspense } from 'react';
 import {
   BusinessListPage,
   BusinessListSkeleton,
   BusinessListUiProvider,
-  BusinessSearch,
-  CategoryFilterPage,
-  CategoryFilterSkeleton,
-  OpenNowToggle,
+  HeroSearchBar,
+  HeroSearchBarPage,
   listCategoryParamSchema,
+  listLocalityParamSchema,
   listOpenNowParamSchema,
   listPageParamSchema,
   listSearchParamSchema,
 } from '@/modules/businesses';
 
-type HomeFilters = { category?: string; search?: string; openNow: boolean };
+type HomeFilters = { locality?: string; category?: string; search?: string; openNow: boolean };
 
-// Inicio: el listado de negocios (US-01) con la búsqueda por texto (US-02), el filtro por rubro
-// (US-03) y el filtro "abierto ahora" (US-04). El texto va en ?q=, el rubro en ?rubro=, abierto
-// ahora en ?abierto=si y la página en ?pagina= (D-44); la web los traduce a q, category, openNow
-// y page al pedir los datos.
+// Inicio: el listado de negocios (US-01) con la barra doble "Qué buscás | Dónde" (US-02), el
+// filtro por rubro (US-03) y el filtro "abierto ahora" (US-04) dentro del modal Filtros. La
+// localidad va en ?locality=, el texto en ?q=, el rubro en ?rubro=, abierto ahora en ?abierto=si y
+// la página en ?pagina= (D-44).
 export default function Home({ searchParams }: PageProps<'/'>) {
-  // Sin await: la promesa baja a los filtros, que la leen recién dentro de sus propios <Suspense>.
-  // Así los rubros, que no dependen de la URL, entran en la parte estática de la página.
-  const filters: Promise<HomeFilters> = searchParams.then(({ rubro, q, abierto }) => ({
+  // Sin await: la promesa baja a la barra de búsqueda, que la lee recién dentro de su <Suspense>.
+  // Así las localidades, que no dependen de la URL, entran en la parte estática.
+  const filters: Promise<HomeFilters> = searchParams.then(({ locality, rubro, q, abierto }) => ({
+    locality: listLocalityParamSchema.parse(locality),
     category: listCategoryParamSchema.parse(rubro),
     search: listSearchParamSchema.parse(q),
     openNow: listOpenNowParamSchema.parse(abierto),
   }));
 
   return (
-    <main className="mx-auto flex w-full max-w-page flex-col gap-4 px-4 py-4 sm:gap-5 sm:px-6 sm:py-6 md:px-8">
-      {/* Portada editorial compacta con el buscador integrado. */}
-      <section className="rounded-card bg-brand p-5 text-paper sm:p-6">
-        <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
-          Mantilla · Corrientes
-        </p>
-        <h1 className="mt-1.5 font-display text-3xl leading-tight font-bold text-balance sm:text-4xl">
-          Negocios de Mantilla
-        </h1>
-        <p className="mt-1.5 max-w-xl text-sm text-paper/85 sm:text-base">
-          Horarios al día, contacto directo por WhatsApp y ubicación en el mapa.
-        </p>
-        {/* Con cacheComponents, leer searchParams fuera de un <Suspense> bloquea el prerender.
-            El buscador y los filtros tienen el suyo, fuera del listado: al buscar, cambiar de rubro,
-            activar "Abierto ahora" o cambiar de página siguen a la vista mientras carga la lista. */}
-        <div className="mt-3.5">
-          <Suspense fallback={<BusinessSearch />}>
-            <BusinessSearchForPage filters={filters} />
+    <main className="flex w-full flex-col">
+      {/* Portada editorial compacta con trama de mapa de barrio y barra doble "Qué buscás | Dónde". */}
+      <section className="relative bg-brand px-4 py-7 text-paper sm:px-6 sm:py-10 md:px-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+        >
+          <svg
+            viewBox="0 0 1440 320"
+            fill="none"
+            preserveAspectRatio="xMidYMid slice"
+            className="size-full"
+          >
+            {/* Cuadrícula sutil de manzanas */}
+            <g stroke="currentColor" strokeWidth="1" className="text-paper/10">
+              <path d="M0 64H1440M0 144H1440M0 224H1440M0 296H1440" />
+              <path d="M120 0V320M260 0V320M400 0V320M1040 0V320M1180 0V320M1320 0V320" />
+              {/* Avenidas diagonales de barrio en los costados */}
+              <path d="M-40 280L380 20" strokeWidth="1.5" />
+              <path d="M1080 310L1480 40" strokeWidth="1.5" />
+            </g>
+            {/* Pines minimalistas de comercios abiertos en los costados (visibles en pantallas anchas) */}
+            <g className="text-accent">
+              <circle cx="170" cy="144" r="14" fill="currentColor" opacity="0.14" />
+              <circle cx="170" cy="144" r="5" fill="currentColor" />
+              <circle cx="315" cy="64" r="11" fill="currentColor" opacity="0.12" />
+              <circle cx="315" cy="64" r="4" fill="currentColor" />
+              <circle cx="260" cy="224" r="10" fill="currentColor" opacity="0.1" />
+              <circle cx="260" cy="224" r="3.5" fill="currentColor" />
+
+              <circle cx="1265" cy="144" r="14" fill="currentColor" opacity="0.14" />
+              <circle cx="1265" cy="144" r="5" fill="currentColor" />
+              <circle cx="1135" cy="224" r="11" fill="currentColor" opacity="0.12" />
+              <circle cx="1135" cy="224" r="4" fill="currentColor" />
+              <circle cx="1320" cy="64" r="10" fill="currentColor" opacity="0.1" />
+              <circle cx="1320" cy="64" r="3.5" fill="currentColor" />
+            </g>
+          </svg>
+        </div>
+
+        <div className="relative z-10 mx-auto flex w-full max-w-page flex-col gap-5">
+          <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 text-center">
+            <p className="inline-flex items-center gap-2 rounded-full border border-paper/15 bg-paper/10 px-3.5 py-1 text-xs font-semibold text-paper/90">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+              <span>Horarios en vivo · Contacto directo por WhatsApp</span>
+            </p>
+            <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl md:text-4xl">
+              Encontrá comercios abiertos cerca tuyo
+            </h1>
+          </div>
+          <Suspense fallback={<HeroSearchBar localities={[]} />}>
+            <HeroSearchBarPage filters={filters} />
           </Suspense>
         </div>
       </section>
 
-      {/* Franja compacta de filtros en una sola fila: rubro desplegable, "Abierto ahora" y limpiar. */}
-      <section
-        aria-label="Filtros del listado"
-        className="flex flex-col gap-2.5 border-b border-line/20 py-2.5 sm:flex-row sm:flex-wrap sm:items-center"
-      >
-        <Suspense fallback={<CategoryFilterSkeleton />}>
-          <CategoryFilterPage filters={filters} />
-        </Suspense>
-        <Suspense fallback={<OpenNowToggle openNow={false} />}>
-          <OpenNowToggleForPage filters={filters} />
-        </Suspense>
-        <Suspense fallback={null}>
-          <ClearFiltersLink filters={filters} />
-        </Suspense>
-      </section>
-
       {/* Por fuera del <Suspense key=...>: conserva Lista/Mapa y ubicación al cambiar filtros. */}
-      <BusinessListUiProvider>
-        <Suspense fallback={<BusinessListSkeleton />}>
-          <BusinessListForPage searchParams={searchParams} />
-        </Suspense>
-      </BusinessListUiProvider>
+      <div className="mx-auto flex w-full max-w-page flex-col gap-5 px-4 py-6 sm:px-6 md:px-8">
+        <BusinessListUiProvider>
+          <Suspense fallback={<BusinessListSkeleton />}>
+            <BusinessListForPage searchParams={searchParams} />
+          </Suspense>
+        </BusinessListUiProvider>
+      </div>
     </main>
-  );
-}
-
-async function BusinessSearchForPage({ filters }: { filters: Promise<HomeFilters> }) {
-  const { search, category, openNow } = await filters;
-  return <BusinessSearch search={search} category={category} openNow={openNow} />;
-}
-
-async function OpenNowToggleForPage({ filters }: { filters: Promise<HomeFilters> }) {
-  const { search, category, openNow } = await filters;
-  return <OpenNowToggle openNow={openNow} category={category} search={search} />;
-}
-
-async function ClearFiltersLink({ filters }: { filters: Promise<HomeFilters> }) {
-  const { category, search, openNow } = await filters;
-  if (!category && !search && !openNow) return null;
-
-  return (
-    <Link
-      href="/"
-      className="self-start text-sm font-semibold text-brand underline underline-offset-2 transition-opacity duration-150 hover:opacity-80 sm:ml-auto sm:self-center"
-    >
-      Limpiar filtros
-    </Link>
   );
 }
 
 async function BusinessListForPage({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
   const params = await searchParams;
   const page = listPageParamSchema.parse(params.pagina);
+  const locality = listLocalityParamSchema.parse(params.locality);
   const category = listCategoryParamSchema.parse(params.rubro);
   const search = listSearchParamSchema.parse(params.q);
   const openNow = listOpenNowParamSchema.parse(params.abierto);
 
-  // La key hace que al cambiar de rubro, de "abierto ahora" o de página se vea la carga, en lugar
-  // de la lista anterior. No incluye la búsqueda: el campo navega dentro de una transición, así
-  // que la lista anterior queda a la vista mientras llega la nueva, en lugar de parpadear el
-  // esqueleto en cada pausa al escribir. El campo avisa que está buscando.
+  // La key hace que al cambiar de localidad, de rubro, de "abierto ahora" o de página se vea la
+  // carga, en lugar de la lista anterior. No incluye la búsqueda: el campo navega dentro de una
+  // transición, así que la lista anterior queda a la vista mientras llega la nueva, en lugar de
+  // parpadear el esqueleto en cada pausa al escribir. El campo avisa que está buscando.
   return (
     <Suspense
-      key={`${category ?? ''}:${openNow ? '1' : '0'}:${page}`}
+      key={`${locality ?? ''}:${category ?? ''}:${openNow ? '1' : '0'}:${page}`}
       fallback={<BusinessListSkeleton />}
     >
-      <BusinessListPage page={page} category={category} search={search} openNow={openNow} />
+      <BusinessListPage
+        page={page}
+        locality={locality}
+        category={category}
+        search={search}
+        openNow={openNow}
+      />
     </Suspense>
   );
 }

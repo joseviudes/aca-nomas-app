@@ -57,6 +57,7 @@ export class BusinessService implements BusinessOwnership {
       name: entry.name,
       description: entry.description,
       category: entry.category,
+      locality: entry.locality,
       photoUrl: this.photoUrlOf(entry.photoKey),
       status: toStatusResponse(
         this.openingHoursService.currentStatus(entry.openingHours, entry.timezone),

@@ -79,6 +79,7 @@ describe('useLocatedBusinessList', () => {
       useLocatedBusinessList({
         initialResult,
         page: 2,
+        locality: 'goya',
         category: 'panaderia',
         search: 'pan',
         openNow: true,
@@ -91,6 +92,7 @@ describe('useLocatedBusinessList', () => {
     expect(result.current.hasLocatedResult).toBe(false);
     expect(fetcher).toHaveBeenCalledWith({
       page: 2,
+      locality: 'goya',
       category: 'panaderia',
       search: 'pan',
       openNow: true,

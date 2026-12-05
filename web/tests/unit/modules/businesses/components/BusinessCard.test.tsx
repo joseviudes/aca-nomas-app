@@ -15,7 +15,8 @@ describe('BusinessCard', () => {
     const { container } = render(<BusinessCard business={{ ...baseBusiness, photoUrl: null }} />);
 
     expect(container.querySelector('img')).toBeNull();
-    expect(screen.getByText('Sin foto')).toBeTruthy();
+    const placeholder = screen.getByTestId('business-photo-placeholder');
+    expect(placeholder.querySelector('svg')).not.toBeNull();
     expect(screen.getByRole('heading', { level: 3, name: baseBusiness.name })).toBeTruthy();
   });
 
@@ -27,7 +28,7 @@ describe('BusinessCard', () => {
     expect(img).not.toBeNull();
     expect(img?.getAttribute('src')).toBe(photoUrl);
     expect(img?.getAttribute('alt')).toBe('');
-    expect(screen.queryByText('Sin foto')).toBeNull();
+    expect(screen.queryByTestId('business-photo-placeholder')).toBeNull();
   });
 
   it('shows only the category name when distanceLabel is omitted', () => {
@@ -40,6 +41,15 @@ describe('BusinessCard', () => {
     render(<BusinessCard business={baseBusiness} distanceLabel="350 m" />);
 
     expect(screen.getByText(`${baseBusiness.category.name} · 350 m`)).toBeTruthy();
+  });
+
+  it('shows the locality name in a separate line only when showLocality is true', () => {
+    const { rerender } = render(<BusinessCard business={baseBusiness} distanceLabel="350 m" />);
+    expect(screen.queryByText(baseBusiness.locality.name)).toBeNull();
+
+    rerender(<BusinessCard business={baseBusiness} distanceLabel="350 m" showLocality />);
+    expect(screen.getByText(`${baseBusiness.category.name} · 350 m`)).toBeTruthy();
+    expect(screen.getByText(baseBusiness.locality.name)).toBeTruthy();
   });
 
   it('opens the detail page from both the card body and "Ver ficha" in list mode', () => {

@@ -3,9 +3,11 @@ import {
   businessDetailFixture,
   businessListFixture,
   categoryListFixture,
+  localityListFixture,
 } from '@/modules/businesses/api/businesses.fixtures';
 import { getBusiness, listBusinesses } from '@/modules/businesses/api/businesses.api';
 import { listCategories } from '@/modules/businesses/api/categories.api';
+import { listLocalities } from '@/modules/businesses/api/localities.api';
 import { ApiError } from '@/shared/api/api-error';
 import { cacheLife } from 'next/cache';
 
@@ -196,12 +198,26 @@ describe('listBusinesses', () => {
     expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/businesses?page=1`, expect.anything());
   });
 
-  it('combines lat and lng with page, category, search, and openNow', async () => {
+  it('sends locality when provided and omits it when undefined', async () => {
+    const fetchMock = mockFetch(
+      json(businessListFixture({ page: 1, limit: 20, locality: 'goya' })),
+    );
+
+    await listBusinesses({ locality: 'goya' });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/businesses?page=1&locality=goya`,
+      expect.objectContaining({ method: 'GET', cache: 'no-store' }),
+    );
+  });
+
+  it('combines lat and lng with page, category, locality, search, and openNow', async () => {
     const fetchMock = mockFetch(json(businessListFixture({ page: 2, limit: 20 })));
 
     await listBusinesses({
       page: 2,
       category: 'cafeteria',
+      locality: 'mantilla',
       search: 'café',
       openNow: true,
       lat: -28.761,
@@ -209,7 +225,7 @@ describe('listBusinesses', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      `${API_URL}/businesses?page=2&category=cafeteria&q=caf%C3%A9&openNow=true&lat=-28.761&lng=-58.859`,
+      `${API_URL}/businesses?page=2&category=cafeteria&locality=mantilla&q=caf%C3%A9&openNow=true&lat=-28.761&lng=-58.859`,
       expect.anything(),
     );
   });
@@ -314,6 +330,35 @@ describe('listCategories', () => {
     mockFetch(new TypeError('fetch failed'));
 
     await expectApiError(listCategories(), 0, 'NETWORK_ERROR');
+  });
+});
+
+describe('listLocalities', () => {
+  it('asks for every locality in one page and caches for hours', async () => {
+    const body = localityListFixture();
+    const fetchMock = mockFetch(json(body));
+
+    await expect(listLocalities()).resolves.toEqual(body);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/localities?limit=100`,
+      expect.objectContaining({ method: 'GET' }),
+    );
+    expect(cacheLife).toHaveBeenCalledWith('hours');
+  });
+
+  it('keeps a failure for seconds only and throws ApiError', async () => {
+    mockFetch(new TypeError('fetch failed'));
+
+    await expectApiError(listLocalities(), 0, 'NETWORK_ERROR');
+    expect(cacheLife).toHaveBeenCalledWith('seconds');
+    expect(cacheLife).not.toHaveBeenCalledWith('hours');
+  });
+
+  it('throws INVALID_RESPONSE when the response does not match the contract', async () => {
+    mockFetch(json({ data: [{ slug: 'goya' }], page: 1, limit: 100, total: 1 }));
+
+    await expectApiError(listLocalities(), 200, 'INVALID_RESPONSE');
   });
 });
 

@@ -24,6 +24,7 @@ export const businessListItemSchema = z.object({
   slug: z.string(),
   name: z.string(),
   category: z.object({ slug: z.string(), name: z.string() }),
+  locality: z.object({ slug: z.string(), name: z.string(), province: z.string() }),
   // Hasta US-19 no hay fotos: viene siempre en null.
   photoUrl: z.url().nullable(),
   status: businessStatusSchema,

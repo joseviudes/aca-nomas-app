@@ -8,6 +8,7 @@ const swaggerExample = {
   name: 'Panadería La Espiga',
   description: 'Pan casero, facturas y tortas por encargo.',
   category: { slug: 'panaderia', name: 'Panadería' },
+  locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
   photoUrl: null,
   status: { state: 'open', closesAt: '2026-11-17T23:00:00.000Z', nextOpeningAt: null },
   schedule: {

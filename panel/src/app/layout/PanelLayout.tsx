@@ -55,7 +55,7 @@ function PanelShell() {
       <header className="flex items-center justify-between gap-3 bg-brand px-4 py-3 text-paper md:hidden">
         <div className="min-w-0">
           <span className="block font-display text-xl leading-none font-bold tracking-tight">
-            acánomás
+            AcáNomás
           </span>
           {snapshot && (
             <p className="mt-0.5 max-w-[200px] truncate text-xs text-paper/80">
@@ -78,7 +78,7 @@ function PanelShell() {
         <div className="flex flex-col gap-6">
           <div>
             <span className="block font-display text-2xl leading-none font-bold tracking-tight">
-              acánomás
+              AcáNomás
             </span>
             <p className="caps-label mt-1.5 text-paper/70">Panel del dueño</p>
           </div>

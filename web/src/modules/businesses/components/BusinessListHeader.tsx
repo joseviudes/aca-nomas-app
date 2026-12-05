@@ -1,11 +1,52 @@
-import { businessCountLabel } from '../domain/business-display';
+export type BusinessListHeaderProps = {
+  total: number;
+  localityName?: string;
+  activeCategoryName?: string;
+  openNow?: boolean;
+  isNearbyActive?: boolean;
+  onClearFilters?: () => void;
+};
 
-// Cantidad de negocios arriba del listado (US-01). En el celular la línea de abajo lo separa de
-// las filas; desde sm, alcanza con el espacio.
-export function BusinessListHeader({ total }: { total: number }) {
+// Contexto único arriba del listado: cantidad de comercios + localidad activa y resumen compacto de
+// filtros activos con acción directa para limpiarlos.
+export function BusinessListHeader({
+  total,
+  localityName,
+  activeCategoryName,
+  openNow,
+  isNearbyActive,
+  onClearFilters,
+}: BusinessListHeaderProps) {
+  const countLabel = `${total} ${total === 1 ? 'comercio' : 'comercios'}`;
+  const headingText = localityName ? `${countLabel} en ${localityName}` : countLabel;
+  const activeFilters = [
+    activeCategoryName ?? null,
+    openNow ? 'Abiertos ahora' : null,
+    isNearbyActive ? 'Cerca mío' : null,
+  ].filter((item): item is string => item !== null);
+
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line/25 pb-2.5 sm:border-b-0 sm:pb-0">
-      <h2 className="text-base font-bold tabular-nums sm:text-lg">{businessCountLabel(total)}</h2>
+    <div className="flex flex-col gap-0.5">
+      <h2 className="font-display text-xl font-bold text-ink tabular-nums sm:text-2xl">
+        {headingText}
+      </h2>
+      {activeFilters.length > 0 && (
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted">
+          <span>Filtros activos: {activeFilters.join(' · ')}</span>
+          {onClearFilters && (
+            <>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={onClearFilters}
+                className="-my-2.5 inline-flex min-h-11 cursor-pointer items-center px-1 font-semibold text-brand underline underline-offset-2 transition-opacity duration-150 hover:opacity-80"
+              >
+                Limpiar
+              </button>
+            </>
+          )}
+        </p>
+      )}
     </div>
   );
 }

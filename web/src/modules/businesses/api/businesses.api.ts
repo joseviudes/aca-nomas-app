@@ -10,6 +10,7 @@ import { businessListResponseSchema } from '../schemas/business-list.schema';
 export function listBusinesses({
   page = 1,
   category,
+  locality,
   search,
   openNow,
   lat,
@@ -17,6 +18,7 @@ export function listBusinesses({
 }: {
   page?: number;
   category?: string;
+  locality?: string;
   search?: string;
   openNow?: boolean;
   lat?: number;
@@ -24,6 +26,7 @@ export function listBusinesses({
 } = {}) {
   const params = new URLSearchParams({ page: String(page) });
   if (category) params.set('category', category);
+  if (locality) params.set('locality', locality);
   if (search) params.set('q', search);
   if (openNow) params.set('openNow', 'true');
   if (

@@ -18,6 +18,11 @@ import {
   type Category,
   type CategoryListResponse,
 } from '@/modules/businesses/schemas/category-list.schema';
+import {
+  localityListResponseSchema,
+  type Locality,
+  type LocalityListResponse,
+} from '@/modules/businesses/schemas/locality-list.schema';
 import type { components, paths } from '@/shared/api/contract/api-types.generated';
 
 type ApiSchemas = components['schemas'];
@@ -34,22 +39,35 @@ describe('contrato de tipos con el backend (D-57)', () => {
     expectTypeOf<ApiSchemas['ContactChannel']>().toExtend<ContactChannel>();
     expectTypeOf<ApiSchemas['Category']>().toExtend<Category>();
     expectTypeOf<ApiSchemas['CategoryListResponse']>().toExtend<CategoryListResponse>();
+    expectTypeOf<ApiSchemas['Locality']>().toExtend<Locality>();
+    expectTypeOf<ApiSchemas['LocalityListResponse']>().toExtend<LocalityListResponse>();
   });
 
-  it('BusinessDetail incluye channels, directionsUrl, paymentMethods y offersDelivery (D-65, D-67)', () => {
+  it('BusinessDetail incluye locality, channels, directionsUrl, paymentMethods y offersDelivery (D-65, D-67)', () => {
+    expectTypeOf<BusinessDetail['locality']>().toEqualTypeOf<{
+      slug: string;
+      name: string;
+      province: string;
+    }>();
     expectTypeOf<BusinessDetail['channels']>().toEqualTypeOf<ContactChannel[]>();
     expectTypeOf<BusinessDetail['directionsUrl']>().toEqualTypeOf<string | null>();
     expectTypeOf<BusinessDetail['paymentMethods']>().toEqualTypeOf<PaymentMethod[]>();
     expectTypeOf<BusinessDetail['offersDelivery']>().toEqualTypeOf<boolean>();
   });
 
-  it('los parámetros openNow, lat y lng de GET /businesses existen en el contrato generado', () => {
+  it('los parámetros locality, openNow, lat y lng de GET /businesses existen en el contrato generado', () => {
+    expectTypeOf<NonNullable<BusinessesQuery>['locality']>().toEqualTypeOf<string | undefined>();
     expectTypeOf<NonNullable<BusinessesQuery>['openNow']>().toEqualTypeOf<string | undefined>();
     expectTypeOf<NonNullable<BusinessesQuery>['lat']>().toEqualTypeOf<number | undefined>();
     expectTypeOf<NonNullable<BusinessesQuery>['lng']>().toEqualTypeOf<number | undefined>();
   });
 
-  it('BusinessListItem incluye lat, lng, distanceMeters y distanceFormatted (D-69)', () => {
+  it('BusinessListItem incluye locality, lat, lng, distanceMeters y distanceFormatted (D-69)', () => {
+    expectTypeOf<BusinessListItem['locality']>().toEqualTypeOf<{
+      slug: string;
+      name: string;
+      province: string;
+    }>();
     expectTypeOf<BusinessListItem['lat']>().toEqualTypeOf<number | null>();
     expectTypeOf<BusinessListItem['lng']>().toEqualTypeOf<number | null>();
     expectTypeOf<BusinessListItem['distanceMeters']>().toEqualTypeOf<number | null>();
@@ -92,5 +110,11 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
     const example = document.components?.schemas?.CategoryListResponse?.example;
     expect(example).toBeDefined();
     expect(example).toMatchObject(categoryListResponseSchema.parse(example));
+  });
+
+  it('LocalityListResponse pasa localityListResponseSchema', () => {
+    const example = document.components?.schemas?.LocalityListResponse?.example;
+    expect(example).toBeDefined();
+    expect(example).toMatchObject(localityListResponseSchema.parse(example));
   });
 });
