@@ -29,7 +29,7 @@ export function LocationBanner({
       tone="sand"
       as="aside"
       aria-label="Ubicación"
-      className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+      className="flex flex-col gap-3 border border-line/20 motion-safe:animate-fade-up sm:flex-row sm:items-center sm:justify-between sm:gap-6"
     >
       <div className="flex items-start gap-3">
         <svg

@@ -6,9 +6,9 @@ import { cx } from './class-names';
 type ButtonVariant = 'primary' | 'brand' | 'secondary';
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-ink',
-  brand: 'bg-brand text-paper',
-  secondary: 'border-2 border-brand bg-transparent text-brand',
+  primary: 'bg-accent text-ink hover:opacity-90',
+  brand: 'bg-brand text-paper hover:opacity-90',
+  secondary: 'border-2 border-brand bg-transparent text-brand hover:bg-mint',
 };
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -23,6 +23,7 @@ export function Button({ variant = 'primary', type = 'button', className, ...pro
       className={cx(
         // Al menos 44 px de alto (docs/diseno.md, sección 6).
         'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-base font-bold',
+        'transition-[transform,background-color,border-color,color,opacity] duration-150 motion-safe:active:scale-[0.98]',
         'disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant],
         className,

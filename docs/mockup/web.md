@@ -21,6 +21,7 @@ Qué muestra cada pantalla de la web pública en el mockup, con el detalle del l
 | 0.13 | 01/12/2026 | Tobias | Sección 1: qué arma US-04 para el filtro "Abierto ahora" y el estado vacío contextual |
 | 0.14 | 01/12/2026 | Tobias | Secciones 1 y 2: qué arman US-05 y US-06 para el orden, la distancia y la versión celular del aviso de ubicación (D-61 y D-62) |
 | 0.15 | 03/12/2026 | Tobias | Sección 5: qué arman US-10 y US-17 para el bloque de contacto, pagos y entregas en la ficha |
+| 0.16 | 05/12/2026 | Equipo | Rediseño visual de inicio y ficha: portada compacta `brand`, barra cohesiva de filtros, tarjetas con elevación/animación sutil, ficha unificada en dos columnas con panel lateral sticky y mini-mapa, y acceso discreto al panel en el pie |
 
 ## Índice
 
@@ -187,6 +188,11 @@ El orden y las distancias se calculan siempre en la API (`GET /api/businesses` c
 
 Si el visitante niega el permiso, ocurre un error al ubicar o el navegador no soporta geolocalización, se muestra `LocationBanner` sobre el listado y todos los negocios siguen visibles sin distancia. Cuando el permiso fue denegado y el visitante vuelve a presionar `"Usar mi ubicación"`, se muestra una ayuda para habilitarlo desde el ícono junto a la barra de direcciones si el navegador no vuelve a preguntar. Si un negocio no tiene coordenadas cargadas (`distanceMeters` y `distanceFormatted` en `null`), muestra solo su rubro. Si la re-consulta con coordenadas falla, se conserva el listado inicial del servidor sin interrumpir la vista.
 
+### Rediseño visual y acceso de dueños (05/12/2026)
+
+- **Encabezado y pie:** `SiteHeader` queda fijo arriba (`sticky top-0`) con la marca `acánomás` y la píldora discreta `"Mantilla"`. `SiteFooter` suma a la derecha un acceso compacto y discreto para dueños (`"¿Tenés un negocio?"` con los enlaces `"Ingresá al panel"` hacia `${NEXT_PUBLIC_PANEL_URL}/ingresar` y `"Registrate"` hacia `${NEXT_PUBLIC_PANEL_URL}/registro`).
+- **Inicio (`/`):** portada compacta `bg-brand text-paper` con el título `"Negocios de Mantilla"`, bajada breve y `BusinessSearch` integrado; debajo, barra de filtros en una sola fila con el desplegable `"Rubro: Todo ▾"` en escritorio (`CategoryTabs`, desplegable nativo en celular), el interruptor `"Abierto ahora"` y `"Limpiar filtros"` cuando hay algún filtro activo. Las tarjetas de escritorio (`BusinessCard`) muestran superficie limpia (`bg-surface`), elevación cálida sutil al pasar el puntero, zoom suave en la foto, flecha animada en `"Ver ficha →"` y entrada escalonada (`motion-safe:animate-fade-up`).
+
 ### Qué no entra en el MVP
 
 Los enlaces del encabezado a Oficios y Eventos ya no están en esta pantalla. El resto de la pantalla entra.
@@ -303,6 +309,7 @@ Diferencias con el mockup:
 | Mockup | Ficha | Por qué |
 |---|---|---|
 | Celular: tres botones secundarios en una grilla horizontal (Instagram, Cómo llegar y Copiar enlace) | Acciones secundarias apiladas a todo el ancho (`flex-col gap-2.5`) en todos los anchos | Garantiza etiquetas completas legibles y alto táctil mínimo de 44 px a 390 px y 320 px sin truncar texto ni desplazar de costado |
+| Cuatro bloques separados (datos `sand`, contacto `brand`, horario `mint` y pagos `mint`) | Layout de dos columnas desde `lg:` (`minmax(0,1fr)_340px`): a la izquierda una sola superficie cohesiva (`bg-surface`) con foto protagonista, estado en vivo, datos, **Pagos y entregas** y **Horario** separados por divisores internos; a la derecha un panel lateral sticky con `BusinessContactCard` (`tone="sand"`, con íconos) y un mini-mapa de solo lectura (`BusinessLocationMap`) cuando el negocio tiene ubicación cargada | Reduce el ruido visual de cajas sueltas apiladas, mantiene siempre visibles los canales de contacto en escritorio y muestra la ubicación exacta sin agregar campos nuevos a la API |
 
 ## 6. Explorar — Oficios y Eventos (fase 2)
 

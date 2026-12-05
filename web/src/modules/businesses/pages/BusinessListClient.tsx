@@ -4,9 +4,13 @@ import { useState } from 'react';
 import { cx } from '@/shared/ui/class-names';
 import { BusinessList } from '../components/BusinessList';
 import { BusinessListHeader } from '../components/BusinessListHeader';
+import {
+  type BusinessListUiState,
+  useOptionalBusinessListUi,
+} from '../components/BusinessListUiProvider';
 import { ListPagination } from '../components/ListPagination';
 import { LocationBanner } from '../components/LocationBanner';
-import { MapViewToggle, type MobileListView } from '../components/MapViewToggle';
+import { MapViewToggle, type ListViewMode } from '../components/MapViewToggle';
 import { PublicBusinessMap } from '../components/PublicBusinessMap';
 import { formatDistance } from '../domain/distance';
 import { useLocatedBusinessList } from '../hooks/use-located-business-list';
@@ -21,21 +25,38 @@ export type BusinessListClientProps = {
   openNow?: boolean;
 };
 
-const SPLIT_LIST_GRID_CLASSES = 'grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10';
+const WIDE_LIST_GRID_CLASSES = 'grid grid-cols-1 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3';
+const SPLIT_LIST_GRID_CLASSES = 'grid grid-cols-1 sm:grid-cols-2 sm:gap-4';
 
 // Capa cliente del listado (D-31, D-61, US-07): coordina ubicación del visitante, listado y mapa.
-export function BusinessListClient({
+// Usa BusinessListUiProvider cuando está montado en la página (evitando perder Lista/Mapa y
+// ubicación al cambiar filtros) y cae a estado local si se renderiza aislado en pruebas.
+export function BusinessListClient(props: BusinessListClientProps) {
+  const sharedUi = useOptionalBusinessListUi();
+  if (sharedUi) {
+    return <BusinessListClientView {...props} ui={sharedUi} />;
+  }
+  return <BusinessListClientWithLocalUi {...props} />;
+}
+
+function BusinessListClientWithLocalUi(props: BusinessListClientProps) {
+  const [viewMode, setViewMode] = useState<ListViewMode>('list');
+  const location = useVisitorLocation();
+  return <BusinessListClientView {...props} ui={{ viewMode, setViewMode, location }} />;
+}
+
+function BusinessListClientView({
   initialResult,
   page,
   category,
   search,
   openNow,
-}: BusinessListClientProps) {
-  const [mobileView, setMobileView] = useState<MobileListView>('list');
+  ui,
+}: BusinessListClientProps & { ui: BusinessListUiState }) {
+  const { viewMode, setViewMode, location } = ui;
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
-  const { status, coords, isRetrying, wasRetriedAfterDenial, requestLocation } =
-    useVisitorLocation();
+  const { status, coords, isRetrying, wasRetriedAfterDenial, requestLocation } = location;
   const { result, isUpdating, hasLocatedResult } = useLocatedBusinessList({
     initialResult,
     page,
@@ -56,11 +77,11 @@ export function BusinessListClient({
 
   const handleSelectFromList = (slug: string) => {
     setSelectedSlug(slug);
-    setMobileView('map');
+    setViewMode('map');
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <LocationBanner
         status={status}
         isRetrying={isRetrying}
@@ -68,29 +89,65 @@ export function BusinessListClient({
         onRequestLocation={requestLocation}
       />
       {/* Títulos en orden: h1 de la ruta, h2 con la cantidad y h3 por negocio. */}
-      <section aria-busy={isUpdating} className="flex flex-col gap-5 sm:gap-7">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <section aria-busy={isUpdating} className="flex flex-col gap-4 sm:gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <BusinessListHeader total={result.total} hasLocation={hasLocatedResult} />
+            <BusinessListHeader total={result.total} />
           </div>
-          <MapViewToggle view={mobileView} onChange={setMobileView} />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={requestLocation}
+              aria-pressed={hasLocatedResult}
+              disabled={isRetrying || status === 'unavailable'}
+              className={cx(
+                'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50',
+                hasLocatedResult
+                  ? 'border-brand bg-mint text-brand'
+                  : 'border-line/35 bg-surface text-ink hover:border-brand/40 hover:bg-mint hover:text-brand',
+              )}
+            >
+              <svg
+                aria-hidden="true"
+                focusable="false"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-4 shrink-0"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+              </svg>
+              {isRetrying ? 'Ubicando…' : 'Cerca mío'}
+            </button>
+            <MapViewToggle view={viewMode} onChange={setViewMode} />
+          </div>
         </div>
         {isUpdating && (
           <p role="status" className="sr-only">
             Actualizando negocios cercanos…
           </p>
         )}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] lg:items-start">
-          <div className={cx(mobileView === 'map' && 'hidden lg:block')}>
+        <div
+          className={cx(
+            'grid grid-cols-1 gap-6',
+            viewMode === 'map' && 'lg:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] lg:items-start',
+          )}
+        >
+          <div className={cx(viewMode === 'map' && 'hidden lg:block')}>
             <BusinessList
               businesses={result.data}
               selectedSlug={activeSelectedSlug}
+              selectOnCardClick={viewMode === 'map'}
               onSelectBusiness={handleSelectFromList}
-              gridClassName={SPLIT_LIST_GRID_CLASSES}
+              gridClassName={viewMode === 'map' ? SPLIT_LIST_GRID_CLASSES : WIDE_LIST_GRID_CLASSES}
               getDistanceLabel={getDistanceLabel}
             />
           </div>
-          <div className={cx(mobileView === 'list' && 'hidden lg:block', 'lg:sticky lg:top-6')}>
+          <div className={cx(viewMode === 'list' ? 'hidden' : 'lg:sticky lg:top-20')}>
             <PublicBusinessMap
               businesses={result.data}
               selectedSlug={activeSelectedSlug}

@@ -8,19 +8,13 @@ afterEach(() => {
 });
 
 describe('BusinessContactCard', () => {
-  it('renders only the copy link action when there are no channels and directionsUrl is null', () => {
-    render(<BusinessContactCard slug="panaderia-la-espiga" channels={[]} directionsUrl={null} />);
+  it('renders nothing when there are no channels and directionsUrl is null', () => {
+    const { container } = render(<BusinessContactCard channels={[]} directionsUrl={null} />);
 
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Hablá directo con el local' }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Escribir por WhatsApp' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Ver Instagram' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Cómo llegar' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Copiar el enlace' })).toBeTruthy();
+    expect(container.firstChild).toBeNull();
   });
 
-  it('renders WhatsApp, Instagram, and directions links directly from the contract with safe target attributes', () => {
+  it('renders WhatsApp, Instagram, and directions in order without a copy link button', () => {
     const whatsappUrl =
       'https://wa.me/5493794123456?text=Hola%2C%20vi%20tu%20negocio%20en%20Ac%C3%A1N%C3%B3mas%20y%20quiero%20hacerte%20una%20consulta.';
     const instagramUrl = 'https://www.instagram.com/laespiga.ctes';
@@ -28,7 +22,6 @@ describe('BusinessContactCard', () => {
 
     render(
       <BusinessContactCard
-        slug="panaderia-la-espiga"
         channels={[
           { type: 'whatsapp', value: '+5493794123456', url: whatsappUrl },
           { type: 'instagram', value: 'laespiga.ctes', url: instagramUrl },
@@ -37,10 +30,18 @@ describe('BusinessContactCard', () => {
       />,
     );
 
-    const whatsapp = screen.getByRole<HTMLAnchorElement>('link', { name: 'Escribir por WhatsApp' });
-    const instagram = screen.getByRole<HTMLAnchorElement>('link', { name: 'Ver Instagram' });
-    const maps = screen.getByRole<HTMLAnchorElement>('link', { name: 'Cómo llegar' });
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Hablá directo con el local' }),
+    ).toBeTruthy();
 
+    const links = screen.getAllByRole<HTMLAnchorElement>('link');
+    expect(links.map((link) => link.textContent?.trim())).toEqual([
+      'Escribir por WhatsApp',
+      'Ver Instagram',
+      'Cómo llegar',
+    ]);
+
+    const [whatsapp, instagram, maps] = links;
     expect(whatsapp.getAttribute('href')).toBe(whatsappUrl);
     expect(whatsapp.getAttribute('target')).toBe('_blank');
     expect(whatsapp.getAttribute('rel')).toBe('noopener noreferrer');
@@ -52,12 +53,13 @@ describe('BusinessContactCard', () => {
     expect(maps.getAttribute('href')).toBe(directionsUrl);
     expect(maps.getAttribute('target')).toBe('_blank');
     expect(maps.getAttribute('rel')).toBe('noopener noreferrer');
+
+    expect(screen.queryByRole('button', { name: 'Copiar el enlace' })).toBeNull();
   });
 
   it('hides directions when directionsUrl is null even if channels are visible', () => {
     render(
       <BusinessContactCard
-        slug="kiosco-el-recreo"
         channels={[
           {
             type: 'whatsapp',
@@ -77,7 +79,6 @@ describe('BusinessContactCard', () => {
   it('omits channels whose URLs are unsafe or invalid', () => {
     render(
       <BusinessContactCard
-        slug="panaderia-la-espiga"
         channels={[
           { type: 'whatsapp', value: '+5493794123456', url: 'javascript:alert(1)' },
           { type: 'instagram', value: 'inseguro', url: 'http://www.instagram.com/inseguro' },

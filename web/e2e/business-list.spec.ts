@@ -21,6 +21,16 @@ test.describe('listado', () => {
     await expect(businessCard(page, BAKERY.name)).toBeVisible();
     // Los negocios del seed no tienen foto: en escritorio muestran el marcador "Sin foto".
     await expect(page.getByText('Sin foto').first()).toBeVisible();
+    // Acceso discreto para dueños en el pie hacia el panel.
+    const footer = page.getByRole('contentinfo');
+    await expect(footer.getByRole('link', { name: 'Ingresá al panel' })).toHaveAttribute(
+      'href',
+      /\/ingresar$/,
+    );
+    await expect(footer.getByRole('link', { name: 'Registrate' })).toHaveAttribute(
+      'href',
+      /\/registro$/,
+    );
     await expectNoHorizontalScroll(page);
   });
 
@@ -40,6 +50,9 @@ test.describe('listado', () => {
     await page.goto(`/?rubro=${CAFE.category}`);
     await search(page, 'puerto', `/?q=puerto&rubro=${CAFE.category}`);
     await expect(businessCard(page, CAFE.name)).toBeVisible();
+    const categoryTrigger = page.getByRole('button', { name: 'Rubro: Cafetería' });
+    await expect(categoryTrigger).toBeVisible();
+    await categoryTrigger.click();
     await expect(
       page.getByRole('navigation', { name: 'Rubros' }).getByRole('link', { name: 'Cafetería' }),
     ).toHaveAttribute('aria-current', 'page');
@@ -124,6 +137,9 @@ test.describe('listado', () => {
 
     await expect(page).toHaveURL(`/?rubro=${CAFE.category}&abierto=si`);
     await expect(openNowToggle(page)).toHaveAttribute('aria-checked', 'true');
+    const categoryTrigger = page.getByRole('button', { name: 'Rubro: Cafetería' });
+    await expect(categoryTrigger).toBeVisible();
+    await categoryTrigger.click();
     await expect(
       page.getByRole('navigation', { name: 'Rubros' }).getByRole('link', { name: 'Cafetería' }),
     ).toHaveAttribute('aria-current', 'page');
@@ -140,8 +156,8 @@ test.describe('listado', () => {
     await expect(banner).toBeVisible();
     await expect(banner.getByRole('button', { name: 'Usar mi ubicación' })).toBeVisible();
     await expect(
-      page.getByText('Abiertos primero, después por nombre').filter({ visible: true }),
-    ).toBeVisible();
+      page.getByRole('button', { name: 'Cerca mío' }).filter({ visible: true }),
+    ).toHaveAttribute('aria-pressed', 'false');
     await expect(businessCard(page, CAFE.name)).toBeVisible();
     await expect(businessCard(page, BAKERY.name)).toBeVisible();
     await expect(page.getByText(/· (?:\d+ m|\d+,\d km)$/).filter({ visible: true })).toHaveCount(0);
@@ -157,8 +173,8 @@ test.describe('listado', () => {
     await page.goto('/');
 
     await expect(
-      page.getByText('Abiertos primero, después los más cercanos').filter({ visible: true }),
-    ).toBeVisible();
+      page.getByRole('button', { name: 'Cerca mío' }).filter({ visible: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
     await expect(
       page.getByRole('complementary', { name: 'Ubicación' }).filter({ visible: true }),
     ).toHaveCount(0);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { businessListFixture } from '@/modules/businesses/api/businesses.fixtures';
 import { BusinessCard } from '@/modules/businesses/components/BusinessCard';
 
@@ -40,5 +40,39 @@ describe('BusinessCard', () => {
     render(<BusinessCard business={baseBusiness} distanceLabel="350 m" />);
 
     expect(screen.getByText(`${baseBusiness.category.name} · 350 m`)).toBeTruthy();
+  });
+
+  it('opens the detail page from both the card body and "Ver ficha" in list mode', () => {
+    render(<BusinessCard business={baseBusiness} />);
+
+    const heading = screen.getByRole('heading', { level: 3, name: baseBusiness.name });
+    expect(heading.closest('a')).toBeNull();
+
+    const bodyLink = screen.getByRole<HTMLAnchorElement>('link', {
+      name: `Abrir ficha de ${baseBusiness.name}`,
+    });
+    const footerLink = screen.getByRole<HTMLAnchorElement>('link', {
+      name: `Ver ficha de ${baseBusiness.name}`,
+    });
+    expect(bodyLink.getAttribute('href')).toBe(`/negocios/${baseBusiness.slug}`);
+    expect(footerLink.getAttribute('href')).toBe(`/negocios/${baseBusiness.slug}`);
+  });
+
+  it('switches the card body action to focus the map when selectOnCardClick is enabled', () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(<BusinessCard business={baseBusiness} onSelect={onSelect} />);
+
+    expect(screen.getByRole('link', { name: `Abrir ficha de ${baseBusiness.name}` })).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: `Enfocar ${baseBusiness.name} en el mapa` }),
+    ).toBeNull();
+
+    rerender(<BusinessCard business={baseBusiness} onSelect={onSelect} selectOnCardClick />);
+
+    expect(screen.queryByRole('link', { name: `Abrir ficha de ${baseBusiness.name}` })).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: `Enfocar ${baseBusiness.name} en el mapa` }),
+    );
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 });

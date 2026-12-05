@@ -53,7 +53,7 @@ export function CategorySelect({
           name="rubro"
           value={selected}
           onChange={handleChange}
-          className="h-12 w-full min-w-0 rounded-field border border-line bg-surface px-4 text-base text-ink"
+          className="h-12 w-full min-w-0 rounded-field border border-line bg-surface px-4 text-base text-ink transition-colors duration-150 focus:border-brand"
         >
           <option value="">Todo</option>
           {categories.map(({ slug, name }) => (

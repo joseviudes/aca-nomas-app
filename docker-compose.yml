@@ -84,6 +84,8 @@ services:
     environment:
       # El navegador está en tu máquina: llega a la API por localhost:3000.
       NEXT_PUBLIC_API_URL: http://localhost:3000/api
+      # El navegador abre el panel del dueño en localhost:3002.
+      NEXT_PUBLIC_PANEL_URL: http://localhost:3002
       # El servidor de Next está dentro de Docker: ahí `localhost` es este contenedor y la API se
       # llama "api". Si la API corre con `npm run dev` en tu máquina, usar host.docker.internal.
       API_INTERNAL_URL: http://api:3000/api

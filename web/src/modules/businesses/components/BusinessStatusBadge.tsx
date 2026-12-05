@@ -14,7 +14,7 @@ export function BusinessStatusBadge({ state }: { state: BusinessState }) {
   return (
     <span
       className={cx(
-        'caps-label inline-flex items-center rounded-full px-3 py-1 text-ink',
+        'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-ink uppercase',
         styles[state],
       )}
     >
