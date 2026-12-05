@@ -11,6 +11,10 @@ La referencia visual de la web y el panel: dónde está el mockup, qué hay que 
 | 0.3 | 06/11/2026 | Tobias | Mockup nuevo: cambian los colores, las fuentes y las formas. Agrega lo que el mockup muestra pero no entra en el MVP |
 | 0.4 | 06/11/2026 | Tobias | El mockup se ajusta al MVP y suma las pantallas de celular y el listado sin ubicación. Agrega "Celular primero" |
 | 0.5 | 07/11/2026 | Tobias | Los tokens ya están en `theme.css` (HT-02): agrega las clases de cada uno, los tokens de esquinas y ancho, y los componentes base |
+| 0.6 | 17/11/2026 | Tobias | Agrega `docs/mockup/` como referencia de respaldo, con capturas de cada pantalla |
+| 0.7 | 17/11/2026 | Tobias | "Celular primero": fija los anchos (390, `sm:`, `lg:`, `xl:`), los anchos de revisión y que nada se desplace de costado |
+| 0.8 | 17/11/2026 | Tobias | "Celular primero": suma `md:` como paso opcional para espacios y letra, y une las reglas repetidas |
+| 0.9 | 05/12/2026 | Equipo | Rediseño visual web: tokens de elevación cálida sutil y animación (`--ease-snappy`, `--shadow-card`, `--shadow-card-hover`, `animate-fade-up`, `prefers-reduced-motion`) y mini-mapa en la ficha |
 
 ## Índice
 
@@ -30,6 +34,8 @@ La referencia visual de la web y el panel: dónde está el mockup, qué hay que 
 ## 1. El mockup
 
 Está en Claude, como un lienzo de diseño: [AcáNomás — Mockup](https://claude.ai/artifact/XbXNuhzCf3bs7SycUqCXim). Reemplaza al mockup anterior ("Emprendimientos Local").
+
+Si el lienzo no se puede abrir, la referencia de respaldo es [`docs/mockup/`](mockup/README.md): capturas y descripción de cada pantalla, tomadas el 17/11/2026. Ante una diferencia, vale el lienzo.
 
 | Pantalla | Escritorio | Celular | Historias |
 |---|---|---|---|
@@ -132,7 +138,7 @@ Cada token es una clase de Tailwind: `bg-brand`, `text-ink`, `border-line`. La p
 
 - **Botones y etiquetas:** de forma de píldora (`rounded-full`).
 - **Tarjetas y bloques:** esquinas de 20 a 28 px (`rounded-card`, 24 px). **Campos e ítems del menú:** 8 a 12 px (`rounded-field`, 10 px).
-- **Sin sombras.** Los bloques se separan por color de fondo, no por sombra.
+- **Elevación y transiciones sutiles:** los bloques siguen diferenciándose principalmente por color de fondo y borde suave (`border-line/20`). Las tarjetas interactivas usan la sombra cálida sutil del token `--shadow-card` (`shadow-card`) y `--shadow-card-hover` (`shadow-card-hover`) al pasar el puntero en escritorio. Todas las animaciones (`animate-fade-up`, transiciones en botones, tarjetas y fotos) corren solo sobre `transform` y `opacity` con `--ease-snappy` y respetan `@media (prefers-reduced-motion: reduce)`.
 - **Bordes:** 1 px `line` en los campos; 2 px `brand` en los botones secundarios.
 - **Ancho máximo del contenido:** 1120 px (`max-w-page`).
 - **Botones y enlaces:** al menos 44 px de alto.
@@ -170,13 +176,21 @@ Todas las combinaciones del mockup cumplen el contraste mínimo (4,5 a 1 para te
 
 ## 9. Celular primero
 
-La mayoría de los vecinos y los dueños van a usar AcáNomás desde el celular. Por eso cada pantalla **se arma primero para 390 px** y después se agranda para escritorio, con las clases de Tailwind por tamaño (`md:`, `lg:`).
+La mayoría de los vecinos y los dueños van a usar AcáNomás desde el celular. Por eso cada pantalla **se arma primero para 390 px** y después se agranda. Nunca al revés: no se arma para escritorio y después se achica.
 
+| Paso | Ancho | Clases |
+|---|---|---|
+| 1. Celular | Se diseña a 390 px | Sin prefijo (`flex`, `gap-3`). Es la base y vale para todos los anchos |
+| 2. Tablet | Desde 640 px | `sm:` |
+| 3. Escritorio | Desde 1024 px | `lg:` |
+| 4. Escritorio ancho | Desde 1280 px, hasta `max-w-page` | `xl:` |
+
+- **Paso intermedio opcional:** `md:` (desde 768 px) sirve solo para ajustar espacios y tamaños de letra (por ejemplo, `md:px-8` o `md:text-4xl`). Los cambios de distribución (columnas, filas, menú) van en `sm:`, `lg:` y `xl:`.
 - **Panel:** en el celular, el menú lateral del escritorio pasa a una **barra de pestañas abajo** (Inicio, Mi ficha, Horarios). "Cerrar sesión" va en la barra de arriba.
 - **Botón principal a mano:** en Mi ficha y Horarios, "Guardar" queda fijo abajo, sobre la barra de pestañas. En la ficha pública, "Escribir por WhatsApp" va arriba, justo después del estado.
-- **Nada de desplazarse de costado:** las tablas se convierten en tarjetas (por ejemplo, un día del horario por tarjeta) y las listas largas de botones pasan a una grilla.
+- **Ningún ancho, tampoco 320 px, obliga a desplazarse de costado:** las tablas se convierten en tarjetas (por ejemplo, un día del horario por tarjeta) y las listas largas de botones pasan a una grilla.
 - **Campos cómodos:** al menos 48 px de alto y texto de 16 px, para que el celular no haga zoom al escribir. Cada campo usa su tipo (`email`, `tel`, `time`) para que aparezca el teclado correcto.
-- **Revisión:** el PR de una pantalla lleva una captura a 390 px y otra en escritorio (sección 3).
+- **Revisión:** cada pantalla se revisa a 390, 768 y 1440 px, y el PR lleva una captura a 390 px y otra en escritorio (sección 3).
 
 ## 10. Componentes base
 

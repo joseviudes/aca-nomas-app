@@ -1,0 +1,39 @@
+import { Link } from 'react-router';
+import { AuthSplitLayout } from '../components/AuthSplitLayout';
+import { RegisterForm } from '../components/RegisterForm';
+import { useRegister } from '../hooks/use-register';
+
+export function RegisterPage() {
+  const { isSubmitting, apiError, registeredUser, submitRegister } = useRegister();
+
+  return (
+    <AuthSplitLayout
+      activeTab="register"
+      title={registeredUser ? undefined : 'Sumá tu negocio'}
+      subtitle={
+        registeredUser ? undefined : 'Creá tu cuenta de dueño y cargá tu comercio en minutos.'
+      }
+    >
+      {registeredUser ? (
+        <div className="flex flex-col gap-4 rounded-field border border-brand/20 bg-mint/60 p-5">
+          <span className="caps-label text-brand">Cuenta creada</span>
+          <h2 className="font-display text-2xl leading-tight font-bold text-ink">
+            Tu cuenta ya está lista
+          </h2>
+          <p className="text-sm text-muted-strong">
+            Registramos el correo <strong className="text-ink">{registeredUser.email}</strong>. Ya
+            podés ingresar a tu cuenta para administrar tu negocio.
+          </p>
+          <Link
+            to="/ingresar"
+            className="inline-flex min-h-11 items-center justify-center rounded-field bg-brand px-5 text-base font-bold text-paper transition-opacity hover:opacity-90"
+          >
+            Ingresar a mi cuenta
+          </Link>
+        </div>
+      ) : (
+        <RegisterForm onSubmit={submitRegister} isSubmitting={isSubmitting} apiError={apiError} />
+      )}
+    </AuthSplitLayout>
+  );
+}

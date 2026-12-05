@@ -17,6 +17,7 @@
 | 0.11 | 06/11/2026 | Tobias | Aclara que el estado de las tareas vive en Trello (D-36). Las tareas de Postman pasan a Swagger y a escenarios (D-35) |
 | 0.12 | 06/11/2026 | Tobias | Agrega HT-02, la base visual del frontend (D-38). US-08: la ficha pública está en `/negocios/[slug]` (D-29) |
 | 0.13 | 07/11/2026 | Tobias | "Etiquetas de área" pasa a "Tipos de tarea". Suma el área del código y el orden contrato → conexión (D-40) |
+| 0.14 | 01/12/2026 | Tobias | Actualiza el flujo de trabajo a tarjetas agrupadas por grupo × área y contrato en `openapi.json` (D-60) |
 
 ## Cómo leer este documento
 
@@ -27,7 +28,7 @@
 
 **Tipos de tarea:** `BE` backend · `WEB` web pública · `PANEL` panel del dueño · `DB` base de datos · `INFRA` infraestructura · `QA` pruebas · `DOC` documentación
 
-**Área del código y orden (D-40):** cada historia la toman los dueños de las áreas que toca (un módulo del backend y una app). Si tiene pantalla, su primera tarea es `[BE] Contrato` y la última, `[WEB]` o `[PANEL] Conectar con la API`. Esas dos tareas se agregan en la tarjeta de Trello, no en este documento (D-36).
+**Área del código y orden (D-40 y D-60):** cada área tiene un dueño (un módulo del backend o una app). Desde D-60, las historias pendientes que tocan el mismo módulo o pantalla se agrupan en Trello por **grupo × área** (por ejemplo, `US-15·16·17 [BE]` y `US-15·16·17 [PANEL]`), con un dueño, una rama y un PR propio (~400 líneas de código de producción como tope). El contrato se publica primero en `backend/openapi.json` (D-57) mediante un PR mínimo a `develop`, el frontend trabaja en paralelo con fixtures tipados y su última tarea es conectar con la API. Esas tareas de coordinación viven en Trello, no en este documento (D-36).
 
 **Tamaño:** `S` hasta medio día · `M` un día · `L` dos días. Una tarea más grande se divide.
 

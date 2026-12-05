@@ -1,15 +1,38 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, type RouteObject } from 'react-router';
+import { LoginPage, ProtectedRoute, RegisterPage } from '../modules/auth';
+import { BusinessStatusPage } from '../modules/business-status';
+import { BusinessProfilePage } from '../modules/businesses';
+import { OpeningHoursPage } from '../modules/opening-hours';
 import { PanelLayout } from './layout/PanelLayout';
-import { HomePage } from './pages/HomePage';
+import { SessionRoot } from './layout/SessionRoot';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 // Todas las rutas del panel en un solo lugar (D-32). Cada módulo exporta sus páginas desde su
 // index.ts y se registran acá. Las URLs van en español porque las ve el usuario (D-29).
-// Las rutas dentro de PanelLayout llevan el menú; el ingreso (/ingresar, US-13) va afuera.
-export const router = createBrowserRouter([
+// Las rutas dentro de ProtectedRoute y PanelLayout requieren sesión y llevan el menú;
+// /ingresar (US-13) y /registro (US-12) son públicas.
+export const panelRoutes: RouteObject[] = [
   {
-    Component: PanelLayout,
-    children: [{ index: true, Component: HomePage }],
+    Component: SessionRoot,
+    children: [
+      { path: '/ingresar', Component: LoginPage },
+      { path: '/registro', Component: RegisterPage },
+      {
+        Component: ProtectedRoute,
+        children: [
+          {
+            Component: PanelLayout,
+            children: [
+              { index: true, Component: BusinessStatusPage },
+              { path: '/mi-ficha', Component: BusinessProfilePage },
+              { path: '/horarios', Component: OpeningHoursPage },
+            ],
+          },
+        ],
+      },
+      { path: '*', Component: NotFoundPage },
+    ],
   },
-  { path: '*', Component: NotFoundPage },
-]);
+];
+
+export const router = createBrowserRouter(panelRoutes);

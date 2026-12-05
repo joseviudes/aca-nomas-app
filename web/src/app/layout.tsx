@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Figtree, Urbanist } from 'next/font/google';
+import { env } from '@/config/env';
 import { SiteFooter } from '@/shared/ui/SiteFooter';
 import { SiteHeader } from '@/shared/ui/SiteHeader';
 import './globals.css';
@@ -29,7 +30,23 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="es" className={`${urbanist.variable} ${figtree.variable}`}>
       <body className="flex min-h-dvh flex-col">
-        <SiteHeader />
+        {/* La web necesita JavaScript: el contenido de cada <Suspense> llega por streaming y lo
+            ubica un script de React (D-54). Sin él, el vecino sabe por qué no ve los negocios. */}
+        <noscript>
+          <p className="bg-alert px-5 py-3 text-center text-sm font-bold text-ink">
+            Para ver los negocios, activá JavaScript en tu navegador.
+          </p>
+        </noscript>
+        <SiteHeader
+          rightSlot={
+            <a
+              href={`${env.NEXT_PUBLIC_PANEL_URL}/registro`}
+              className="inline-flex min-h-11 items-center rounded-full border border-brand/25 bg-surface px-4 text-xs font-bold text-brand transition-colors duration-150 hover:bg-mint sm:text-sm"
+            >
+              Sumá tu negocio
+            </a>
+          }
+        />
         <div className="flex-1">{children}</div>
         <SiteFooter />
       </body>

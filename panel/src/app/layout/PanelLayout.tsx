@@ -1,75 +1,189 @@
+import type { ComponentType } from 'react';
 import { NavLink, Outlet } from 'react-router';
+import { env } from '../../config/env';
+import { useLogout } from '../../modules/auth';
+import {
+  OwnerBusinessProvider,
+  STATUS_LABELS,
+  useOwnerBusinessContext,
+} from '../../modules/business-status';
 import { cx } from '../../shared/ui/class-names';
+import {
+  ClockIcon,
+  ExternalLinkIcon,
+  HomeIcon,
+  LogoutIcon,
+  StoreIcon,
+} from '../../shared/ui/PanelIcons';
 
 type PanelNavItem = {
   to: string;
   label: string;
+  Icon: ComponentType<{ className?: string }>;
 };
 
-// Las secciones del menú. Cada historia que agrega una sección suma acá su ruta (en español, D-29):
-// "Mi ficha" con US-15 y "Horarios" con US-21.
-const navItems: PanelNavItem[] = [{ to: '/', label: 'Inicio' }];
+const navItems: PanelNavItem[] = [
+  { to: '/', label: 'Inicio', Icon: HomeIcon },
+  { to: '/mi-ficha', label: 'Mi ficha', Icon: StoreIcon },
+  { to: '/horarios', label: 'Horarios', Icon: ClockIcon },
+];
 
-function navLinkClass(isActive: boolean) {
+const STATUS_DOT_STYLES = {
+  open: 'bg-accent',
+  closed: 'bg-paper/60',
+  closed_today: 'bg-alert',
+  paused: 'bg-alert',
+} as const;
+
+function desktopNavLinkClass(isActive: boolean) {
   return cx(
-    'flex min-h-11 items-center rounded-field px-3 font-bold',
-    isActive ? 'bg-accent text-ink' : 'hover:underline',
+    'flex min-h-11 items-center gap-3 rounded-field px-3.5 text-sm font-semibold transition-colors',
+    isActive ? 'bg-accent text-ink' : 'text-paper/90 hover:bg-paper/10',
   );
 }
 
-// Estructura del panel (docs/diseno.md, sección 9): en escritorio, menú lateral; en el celular,
-// barra de arriba con la marca y barra de pestañas abajo.
-export function PanelLayout() {
+function PanelShell() {
+  const { isLoggingOut, logoutError, submitLogout } = useLogout();
+  const { snapshot } = useOwnerBusinessContext();
+  const logoutLabel = isLoggingOut ? 'Cerrando sesión…' : 'Cerrar sesión';
+  const publicBusinessUrl = snapshot
+    ? `${env.VITE_WEB_URL}/negocios/${encodeURIComponent(snapshot.business.slug)}`
+    : null;
+
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <header className="flex items-center justify-between bg-ink px-5 py-3.5 text-paper md:hidden">
-        <span className="text-xl font-bold">acánomás</span>
+      <header className="flex items-center justify-between gap-3 bg-brand px-4 py-3 text-paper md:hidden">
+        <div className="min-w-0">
+          <span className="block font-display text-xl leading-none font-bold tracking-tight">
+            AcáNomás
+          </span>
+          {snapshot && (
+            <p className="mt-0.5 max-w-[200px] truncate text-xs text-paper/80">
+              {snapshot.business.name}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => void submitLogout()}
+          disabled={isLoggingOut}
+          className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-field px-3 text-sm font-semibold text-paper/90 transition-colors hover:bg-paper/10 hover:text-paper disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <LogoutIcon />
+          <span>{logoutLabel}</span>
+        </button>
       </header>
 
-      <aside className="hidden w-60 shrink-0 flex-col gap-7 bg-brand px-4 py-7 text-paper md:flex">
-        <div className="flex flex-col gap-1 px-3">
-          <span className="text-2xl font-bold">acánomás</span>
-          <span className="caps-label text-accent">Panel del dueño</span>
+      <aside className="hidden w-64 shrink-0 flex-col justify-between bg-brand px-5 py-6 text-paper md:flex">
+        <div className="flex flex-col gap-6">
+          <div>
+            <span className="block font-display text-2xl leading-none font-bold tracking-tight">
+              AcáNomás
+            </span>
+            <p className="caps-label mt-1.5 text-paper/70">Panel del dueño</p>
+          </div>
+
+          {snapshot && (
+            <div className="rounded-field border border-paper/15 bg-paper/10 px-3.5 py-3">
+              <p className="truncate text-sm font-semibold text-paper">{snapshot.business.name}</p>
+              <div className="mt-1.5 flex items-center gap-2 text-xs text-paper/80">
+                <span
+                  aria-hidden="true"
+                  className={cx('size-2 rounded-full', STATUS_DOT_STYLES[snapshot.status.state])}
+                />
+                <span>{STATUS_LABELS[snapshot.status.state]}</span>
+              </div>
+            </div>
+          )}
+
+          <nav aria-label="Panel" className="flex flex-col gap-1">
+            {navItems.map(({ to, label, Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end
+                className={({ isActive }) => desktopNavLinkClass(isActive)}
+              >
+                <Icon />
+                <span>{label}</span>
+              </NavLink>
+            ))}
+          </nav>
+
+          {publicBusinessUrl && (
+            <div className="border-t border-paper/15 pt-2">
+              <a
+                href={publicBusinessUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-field px-3.5 text-xs font-semibold text-paper/85 transition-colors hover:bg-paper/10 hover:text-paper"
+              >
+                <span>Ver mi ficha pública</span>
+                <ExternalLinkIcon />
+              </a>
+            </div>
+          )}
         </div>
-        <nav aria-label="Panel" className="flex flex-col gap-1">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end
-              className={({ isActive }) => navLinkClass(isActive)}
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+
+        <div className="border-t border-paper/15 pt-4">
+          <button
+            type="button"
+            onClick={() => void submitLogout()}
+            disabled={isLoggingOut}
+            className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-field px-3.5 text-left text-sm font-medium text-paper/80 transition-colors hover:bg-paper/10 hover:text-paper disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <LogoutIcon />
+            <span>{logoutLabel}</span>
+          </button>
+        </div>
       </aside>
 
-      {/* pb-24: deja lugar a la barra de pestañas del celular. */}
+      {/* pb-24: deja lugar a la barra de pestañas fija del celular. */}
       <main className="min-w-0 flex-1 px-5 pt-5 pb-24 md:px-10 md:py-8">
-        <Outlet />
+        <div className="mx-auto max-w-5xl">
+          {logoutError && (
+            <div
+              role="alert"
+              className="mb-4 rounded-field bg-alert px-4 py-3 text-sm font-bold text-ink"
+            >
+              {logoutError}
+            </div>
+          )}
+          <Outlet />
+        </div>
       </main>
 
       <nav
-        aria-label="Panel"
-        className="fixed inset-x-0 bottom-0 flex gap-2 border-t border-mint bg-surface px-2 pt-2 pb-3.5 md:hidden"
+        aria-label="Panel móvil"
+        className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t border-line/25 bg-surface px-2 py-1.5 md:hidden"
       >
-        {navItems.map((item) => (
+        {navItems.map(({ to, label, Icon }) => (
           <NavLink
-            key={item.to}
-            to={item.to}
+            key={to}
+            to={to}
             end
             className={({ isActive }) =>
               cx(
-                'flex min-h-14 flex-1 items-center justify-center rounded-field text-xs font-bold',
-                isActive && 'bg-accent',
+                'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-field text-xs font-semibold transition-colors',
+                isActive ? 'bg-mint text-brand' : 'text-muted',
               )
             }
           >
-            {item.label}
+            <Icon />
+            <span>{label}</span>
           </NavLink>
         ))}
       </nav>
     </div>
+  );
+}
+
+// Estructura del panel (docs/diseno.md, sección 9): en escritorio, menú lateral; en el celular,
+// barra superior con la marca y "Cerrar sesión", y barra de pestañas fija abajo.
+export function PanelLayout() {
+  return (
+    <OwnerBusinessProvider>
+      <PanelShell />
+    </OwnerBusinessProvider>
   );
 }

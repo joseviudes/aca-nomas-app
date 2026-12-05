@@ -10,6 +10,7 @@
 | 0.4 | 06/11/2026 | Tobias | RNF-09: las pruebas de la API son de integración (Supertest); Postman queda para escenarios (D-35) |
 | 0.5 | 06/11/2026 | Tobias | El equipo pasa a ser de cinco personas |
 | 0.6 | 06/11/2026 | Tobias | RF-08: la ficha pública está en `/negocios/[slug]` y la API en `/api/businesses/:slug` (D-29) |
+| 0.7 | 05/12/2026 | Equipo AcáNomás | Sección 9: aclara que el soporte de múltiples localidades ya fue incorporado en el backend (D-70) |
 
 ---
 
@@ -253,6 +254,8 @@ flowchart TD
 ## 9. Fuera del MVP
 
 Cartel con QR para compartir, métricas para el dueño, ferias y eventos, cuentas de vecinos y favoritos, enlace mágico por email, varias localidades, panel de administración, aprobación de fichas, administración de rubros, días especiales y feriados en los horarios, changas y oficios, bot de WhatsApp y búsqueda con IA.
+
+> **Nota:** el soporte de múltiples localidades (`GET /api/localities`, filtro `locality` en `GET /api/businesses` y metadatos geográficos en `localities`) ya fue incorporado en el backend (D-70).
 
 ---
 

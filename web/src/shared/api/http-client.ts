@@ -6,7 +6,9 @@ import { ApiError } from './api-error';
 // Hay una copia en panel/src/shared/api/: un cambio acá se repite allá (D-31). La única
 // diferencia es `apiBaseUrl`, porque el panel no corre en un servidor.
 // Se usa `fetch` y no Axios porque Next lo extiende con caché: se pueden pasar
-// `next: { revalidate, tags }` en las opciones y llegan tal cual.
+// `next: { revalidate, tags }` en las opciones y llegan tal cual. Con cacheComponents, los datos
+// que son iguales para todos los visitantes (por ejemplo, los rubros) se guardan con 'use cache' y
+// cacheLife en la carpeta api/ del módulo, no con estas opciones (D-50).
 
 // En el navegador, la URL pública. En el servidor de Next, la interna si existe (D-33).
 function apiBaseUrl(): string {
@@ -21,8 +23,16 @@ type RequestOptions<T> = Omit<RequestInit, 'body' | 'headers'> & {
   schema?: z.ZodType<T>;
 };
 
+let unauthorizedListener: (() => void) | null = null;
+
+// Permite que la capa de sesión reaccione a un 401 inesperado sin acoplar el http-client al router.
+export function setUnauthorizedListener(listener: (() => void) | null): void {
+  unauthorizedListener = listener;
+}
+
 async function request<T>(path: string, options: RequestOptions<T> = {}): Promise<T> {
   const { body, headers, schema, ...init } = options;
+  const isFormData = body instanceof FormData;
 
   let response: Response;
   try {
@@ -32,10 +42,11 @@ async function request<T>(path: string, options: RequestOptions<T> = {}): Promis
       credentials: 'include',
       headers: {
         Accept: 'application/json',
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        // Con FormData el navegador genera el Content-Type con su boundary.
+        ...(body !== undefined && !isFormData && { 'Content-Type': 'application/json' }),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     });
   } catch {
     throw ApiError.network();
@@ -54,7 +65,11 @@ async function request<T>(path: string, options: RequestOptions<T> = {}): Promis
   }
 
   if (!response.ok) {
-    throw ApiError.fromResponse(response.status, data);
+    const error = ApiError.fromResponse(response.status, data);
+    if (error.status === 401 && error.code !== 'INVALID_CREDENTIALS') {
+      unauthorizedListener?.();
+    }
+    throw error;
   }
   if (!schema) return data as T;
 

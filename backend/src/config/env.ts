@@ -3,6 +3,13 @@ import { z } from 'zod';
 // La web pública (3001) y el panel (3002). Solo fuera de producción (D-28).
 const DEV_CORS_ORIGINS = 'http://localhost:3001,http://localhost:3002';
 
+// Firma de los JWT de sesión (D-10). Solo fuera de producción; es un valor público, sirve nada más
+// para desarrollar y probar. En producción no hay valor por defecto.
+const DEV_JWT_SECRET = 'clave-solo-para-desarrollo-no-usar-en-produccion';
+
+// HS256 pide una clave de al menos 256 bits (32 caracteres).
+const MIN_JWT_SECRET_LENGTH = 32;
+
 // Lista separada por comas. Se guarda solo el origen (sin "/" final) porque así lo manda el navegador.
 const corsOriginsSchema = z
   .string()
@@ -15,15 +22,92 @@ const corsOriginsSchema = z
   .pipe(z.array(z.url({ protocol: /^https?$/ })).min(1))
   .transform((origins) => origins.map((origin) => new URL(origin).origin));
 
+// Lo que el resto del código necesita saber del almacenamiento, ya resuelto y sin opciones sueltas.
+export type StorageConfig =
+  | { driver: 'local'; directory: string; publicUrl: string }
+  | { driver: 'supabase'; url: string; serviceRoleKey: string; bucket: string };
+
+interface StorageEnv {
+  NODE_ENV: 'development' | 'test' | 'production';
+  PORT: number;
+  STORAGE_DRIVER?: 'local' | 'supabase' | undefined;
+  STORAGE_LOCAL_DIR: string;
+  STORAGE_PUBLIC_URL?: string | undefined;
+  SUPABASE_URL?: string | undefined;
+  SUPABASE_SERVICE_ROLE_KEY?: string | undefined;
+  SUPABASE_STORAGE_BUCKET?: string | undefined;
+}
+
+// En producción hay que elegir el driver a propósito: si no, las fotos irían al disco del
+// contenedor y se perderían en el próximo despliegue sin que nada lo avise. Con `supabase` faltan
+// la URL, la clave y el bucket; con `local` en producción, la dirección pública (sin ella las URLs
+// apuntarían a localhost).
+function resolveStorage(env: StorageEnv, ctx: z.RefinementCtx): StorageConfig | undefined {
+  const isProduction = env.NODE_ENV === 'production';
+  const driver = env.STORAGE_DRIVER ?? (isProduction ? undefined : 'local');
+  if (driver === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['STORAGE_DRIVER'],
+      message: 'Es obligatoria en producción (local o supabase)',
+    });
+    return undefined;
+  }
+
+  if (driver === 'local') {
+    if (isProduction && env.STORAGE_PUBLIC_URL === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORAGE_PUBLIC_URL'],
+        message: 'Es obligatoria en producción con STORAGE_DRIVER=local',
+      });
+      return undefined;
+    }
+    const publicUrl = env.STORAGE_PUBLIC_URL ?? `http://localhost:${String(env.PORT)}/uploads`;
+    return { driver, directory: env.STORAGE_LOCAL_DIR, publicUrl };
+  }
+
+  const { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey } = env;
+  const { SUPABASE_STORAGE_BUCKET: bucket } = env;
+  if (url === undefined || serviceRoleKey === undefined || bucket === undefined) {
+    for (const name of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_STORAGE_BUCKET']) {
+      if (env[name as keyof StorageEnv] === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: 'Es obligatoria con STORAGE_DRIVER=supabase',
+        });
+      }
+    }
+    return undefined;
+  }
+  return { driver, url, serviceRoleKey, bucket };
+}
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     CORS_ORIGINS: z.string().optional(),
+    JWT_SECRET: z.string().min(MIN_JWT_SECRET_LENGTH).optional(),
+    // SameSite de la cookie de sesión (D-10). Con la web, el panel y la API en el mismo sitio alcanza
+    // `lax`; si están en dominios distintos hace falta `none` (que exige HTTPS).
+    COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+    // Dónde se guardan las fotos (D-14, D-68): `local` en el disco de la API, `supabase` en Supabase
+    // Storage. Fuera de producción es `local` por defecto.
+    STORAGE_DRIVER: z.enum(['local', 'supabase']).optional(),
+    // Driver local: la carpeta y la dirección pública con la que la API la sirve.
+    STORAGE_LOCAL_DIR: z.string().min(1).default('uploads'),
+    STORAGE_PUBLIC_URL: z.url({ protocol: /^https?$/ }).optional(),
+    // Driver supabase: el proyecto, la clave de servicio (secreta) y el bucket público.
+    SUPABASE_URL: z.url({ protocol: /^https?$/ }).optional(),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+    SUPABASE_STORAGE_BUCKET: z.string().min(1).optional(),
   })
-  // En producción no hay valor por defecto: si falta, el servidor no arranca. Con un default,
-  // la API arrancaría aceptando solo localhost y la web fallaría sin que nada lo avise.
+  // En producción CORS_ORIGINS y JWT_SECRET no tienen valor por defecto: si faltan, el servidor no
+  // arranca. Con un default, la API arrancaría aceptando solo localhost y la web fallaría sin que
+  // nada lo avise.
   .transform((env, ctx) => {
     const raw = env.CORS_ORIGINS ?? (env.NODE_ENV === 'production' ? undefined : DEV_CORS_ORIGINS);
     if (raw === undefined) {
@@ -42,7 +126,23 @@ const envSchema = z
       }
       return z.NEVER;
     }
-    return { ...env, CORS_ORIGINS: origins.data };
+
+    // Sin JWT_SECRET en producción, cualquiera que conozca el valor de desarrollo podría firmar sesiones.
+    const jwtSecret =
+      env.JWT_SECRET ?? (env.NODE_ENV === 'production' ? undefined : DEV_JWT_SECRET);
+    if (jwtSecret === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_SECRET'],
+        message: 'Es obligatoria en producción',
+      });
+      return z.NEVER;
+    }
+
+    const storage = resolveStorage(env, ctx);
+    if (storage === undefined) return z.NEVER;
+
+    return { ...env, CORS_ORIGINS: origins.data, JWT_SECRET: jwtSecret, STORAGE: storage };
   });
 
 export type Env = z.infer<typeof envSchema>;

@@ -29,7 +29,7 @@ docs/      ERS, decisiones, épicas e historias, modelo de datos, diseño de la 
 
 | Herramienta | Versión | Para qué |
 |---|---|---|
-| [Node.js](https://nodejs.org) | 24 (está en `.nvmrc`) | Correr el backend, la web y el panel. Con `nvm` o `fnm`, `nvm use` elige la versión correcta. Cada app instala sus propias dependencias con `npm install`: no hace falta nada global |
+| [Node.js](https://nodejs.org) | 24.15 o posterior (está en `.nvmrc`) | Correr el backend, la web y el panel. Con `nvm` o `fnm`, `nvm install` instala la versión de `.nvmrc` y `nvm use` la elige. La web pide la 24.15 porque sus pruebas usan jsdom. Cada app instala sus propias dependencias con `npm install`: no hace falta nada global |
 | [Docker](https://www.docker.com) | Docker Desktop, o Docker Engine con Compose v2 o superior | Levantar PostgreSQL (y las apps, si no se instala Node). El comando es `docker compose` (con espacio); el viejo `docker-compose` (con guion) no está soportado |
 | [Git](https://git-scm.com) | cualquier versión reciente | Clonar el repositorio |
 
@@ -133,7 +133,7 @@ Se corren dentro de `backend/`.
 | `npm run db:seed` | Borra los datos y vuelve a cargar los ficticios |
 | `npm run db:generate` | Regenera el cliente de Prisma |
 
-Cada PR corre en GitHub Actions `lint`, `format:check`, `typecheck`, `test` y `build` del backend, y los mismos pasos para la web y el panel.
+Cada PR corre en GitHub Actions `lint`, `format:check`, `typecheck`, `test` y `build` del backend, y los mismos pasos para la web y el panel. Además, corre las pruebas de punta a punta de la web con la base, la API y la web prendidas (D-56). Cómo correrlas en tu máquina: [Entorno local](docs/entorno-local.md#pruebas-de-punta-a-punta-de-la-web).
 
 ## Web pública
 
@@ -152,6 +152,8 @@ Las dos apps llaman a la API en `http://localhost:3000/api` sin configurar nada.
 - [Épicas e historias](docs/epicas-e-historias.md)
 - [Modelo de datos](docs/diagramas/modelo-de-datos.md)
 - [Diseño de la API](docs/api.md)
+- [Diseño visual: mockup y tokens](docs/diseno.md)
+- [Referencia del mockup: capturas de cada pantalla](docs/mockup/README.md)
 - [Entorno local: el día a día](docs/entorno-local.md)
 - [Cómo contribuir](CONTRIBUTING.md)
 

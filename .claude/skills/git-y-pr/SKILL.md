@@ -24,6 +24,7 @@ Formato: `tipo/descripcion-corta-en-ingles`, desde `develop` actualizada. Solo `
 - **Una rama por historia**, con su código: `feat/us-01-business-list`, `feat/ht-01-open-now`.
 - Si la historia tiene backend y pantalla, las dos personas usan **la misma rama** (D-40). Antes de cada `push`, `git pull --rebase`; nunca `push --force`.
 - Si hace falta lo nuevo de `develop`: `git merge develop` dentro de la rama.
+- **Dependencias al actualizar `develop`:** si el `pull` o `merge` modificó `package-lock.json` en `backend/`, `web/` o `panel/`, correr `npm ci` en esa carpeta antes de levantar el servidor o ejecutar pruebas (y si se levanta con Docker, usar `docker compose --profile full up --build`). Al instalar paquetes nuevos en Windows, revisar `git diff package-lock.json` para no borrar binarios opcionales de Linux (D-41).
 
 **Cierre del sprint:** después de la demo, PR de `develop` a `main` (`chore: entrega del sprint N`), mergeado con *merge commit*, nunca con *squash*.
 
@@ -78,6 +79,7 @@ Copiar a `.github/pull_request_template.md`.
 - [ ] Documenté el endpoint en `routes/<módulo>.openapi.ts` y se ve bien en Swagger (`/api/docs`) (si toca la API)
 - [ ] Actualicé los escenarios de Postman en `docs/postman/` (si cambia un flujo de varios pasos, D-35)
 - [ ] La pantalla usa la API real, no los datos de ejemplo (si tiene pantalla, D-40)
+- [ ] La pantalla sigue el mockup o el PR explica los desvíos, con capturas a 390 px y en escritorio (si tiene pantalla)
 - [ ] Actualicé la documentación (si cambia una decisión)
 ```
 

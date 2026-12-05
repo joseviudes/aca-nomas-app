@@ -55,10 +55,13 @@ describe('tokens de theme.css (D-38)', () => {
 
 // Dentro de Docker cada contenedor tiene solo su app: ahí no se compara. En la CI y en tu máquina, sí.
 describe.skipIf(!existsSync(otherRoot))(`shared/ui es igual en ${OTHER_APP}/`, () => {
-  it.each(['theme.css', 'class-names.ts', 'Button.tsx', 'Input.tsx', 'Card.tsx'])('%s', (file) => {
-    const normalize = (text: string) => text.replace(/\r\n/g, '\n');
-    expect(normalize(readFileSync(uiPath(otherRoot, file), 'utf8'))).toBe(
-      normalize(readFileSync(uiPath(appRoot, file), 'utf8')),
-    );
-  });
+  it.each(['theme.css', 'class-names.ts', 'Button.tsx', 'Input.tsx', 'Card.tsx', 'LeafletMap.tsx'])(
+    '%s',
+    (file) => {
+      const normalize = (text: string) => text.replace(/\r\n/g, '\n');
+      expect(normalize(readFileSync(uiPath(otherRoot, file), 'utf8'))).toBe(
+        normalize(readFileSync(uiPath(appRoot, file), 'utf8')),
+      );
+    },
+  );
 });

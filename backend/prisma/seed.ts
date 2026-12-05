@@ -10,6 +10,7 @@ import {
   paymentMethodsSchema,
   type PaymentMethod,
 } from '../src/modules/businesses/schemas/business.schema.js';
+import { assertValidTimezone } from '../src/modules/opening-hours/domain/invalid-timezone.error.js';
 
 // Contraseña de todas las cuentas del seed. Es pública a propósito: solo existe en la base local.
 const SEED_PASSWORD = 'acanomas123';
@@ -37,6 +38,44 @@ const MON_TO_FRI = [1, 2, 3, 4, 5];
 const MON_TO_SAT = [1, 2, 3, 4, 5, 6];
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 
+const LOCALITIES = [
+  // Mantilla va primera para que siga siendo la localidad más antigua (D-65).
+  {
+    slug: 'mantilla',
+    name: 'Mantilla',
+    province: 'Corrientes',
+    latitude: -28.7514,
+    longitude: -58.6531,
+    timezone: 'America/Argentina/Buenos_Aires',
+  },
+  {
+    slug: 'corrientes-capital',
+    name: 'Corrientes Capital',
+    province: 'Corrientes',
+    latitude: -27.4692,
+    longitude: -58.8306,
+    timezone: 'America/Argentina/Buenos_Aires',
+  },
+  {
+    slug: 'goya',
+    name: 'Goya',
+    province: 'Corrientes',
+    latitude: -29.1444,
+    longitude: -59.265,
+    timezone: 'America/Argentina/Buenos_Aires',
+  },
+  {
+    slug: 'bella-vista',
+    name: 'Bella Vista',
+    province: 'Corrientes',
+    latitude: -28.5082,
+    longitude: -59.0445,
+    timezone: 'America/Argentina/Buenos_Aires',
+  },
+] as const;
+
+type LocalitySlug = (typeof LOCALITIES)[number]['slug'];
+
 const CATEGORIES = [
   { name: 'Panadería', slug: 'panaderia' },
   { name: 'Almacén', slug: 'almacen' },
@@ -53,6 +92,7 @@ const CATEGORIES = [
 type CategorySlug = (typeof CATEGORIES)[number]['slug'];
 
 interface SeedBusiness {
+  locality: LocalitySlug;
   name: string;
   slug: string;
   category: CategorySlug;
@@ -65,25 +105,33 @@ interface SeedBusiness {
   contactChannels: Prisma.ContactChannelCreateWithoutBusinessInput[];
 }
 
-// Plaza de Mantilla, Corrientes (Plus Code 68XW+CQ). Cambiar acá si cambia la localidad del seed.
-const LOCALITY_CENTER = { latitude: -28.7514, longitude: -58.6531 };
+const LOCALITY_CENTERS: Record<LocalitySlug, { latitude: number; longitude: number }> = {
+  mantilla: { latitude: -28.7514, longitude: -58.6531 },
+  'corrientes-capital': { latitude: -27.4692, longitude: -58.8306 },
+  goya: { latitude: -29.1444, longitude: -59.265 },
+  'bella-vista': { latitude: -28.5082, longitude: -59.0445 },
+};
 
-// Ubica un negocio a pocas cuadras de la plaza: cada 0.001 grados son unos 110 metros.
-function near(dLatitude: number, dLongitude: number): [latitude: number, longitude: number] {
+// Ubica un negocio a pocas cuadras del centro de su localidad: cada 0.001 grados son unos 110 m.
+function near(
+  locality: LocalitySlug,
+  dLatitude: number,
+  dLongitude: number,
+): [latitude: number, longitude: number] {
+  const center = LOCALITY_CENTERS[locality];
   const round = (value: number) => Math.round(value * 10000) / 10000;
-  return [
-    round(LOCALITY_CENTER.latitude + dLatitude),
-    round(LOCALITY_CENTER.longitude + dLongitude),
-  ];
+  return [round(center.latitude + dLatitude), round(center.longitude + dLongitude)];
 }
 
 const BUSINESSES: SeedBusiness[] = [
+  // --- Mantilla (owner1..owner10) ---
   {
+    locality: 'mantilla',
     name: 'Panadería La Espiga',
     slug: 'panaderia-la-espiga',
     category: 'panaderia',
     description: 'Pan casero, facturas y tortas por encargo.',
-    coordinates: near(0.0008, -0.0006),
+    coordinates: near('mantilla', 0.0008, -0.0016),
     paymentMethods: ['cash', 'transfer'],
     // Caso: turno partido (mañana y tarde) y horario distinto el domingo.
     openingHours: [
@@ -91,68 +139,73 @@ const BUSINESSES: SeedBusiness[] = [
       ...shifts([7], ['07:00', '12:00']),
     ],
     contactChannels: [
-      { type: 'whatsapp', value: '5493794000001' },
-      { type: 'instagram', value: 'laespiga.ctes' },
+      { type: 'whatsapp', value: '+5493777000001' },
+      { type: 'instagram', value: 'laespiga.mantilla' },
     ],
   },
   {
+    locality: 'mantilla',
     name: 'Almacén Don Pedro',
     slug: 'almacen-don-pedro',
     category: 'almacen',
     description: 'Almacén de barrio con fiambrería y bebidas.',
-    coordinates: near(-0.0031, -0.0052),
+    coordinates: near('mantilla', -0.0014, -0.0032),
     paymentMethods: ['cash', 'transfer', 'card', 'mercado_pago'],
     offersDelivery: true,
     // Caso: horario corrido todos los días.
     openingHours: shifts(EVERY_DAY, ['08:00', '22:00']),
-    contactChannels: [{ type: 'whatsapp', value: '5493794000002' }],
+    contactChannels: [{ type: 'whatsapp', value: '+5493777000002' }],
   },
   {
+    locality: 'mantilla',
     name: 'Farmacia del Centro',
     slug: 'farmacia-del-centro',
     category: 'farmacia',
     description: 'Medicamentos, perfumería y obras sociales.',
-    coordinates: near(0.0032, 0.0003),
+    coordinates: near('mantilla', 0.0015, -0.0008),
     paymentMethods: ['cash', 'card', 'mercado_pago'],
     offersDelivery: true,
     // Caso: el sábado abre solo a la mañana y el domingo no abre.
     openingHours: [...shifts(MON_TO_FRI, ['08:00', '20:00']), ...shifts([6], ['09:00', '13:00'])],
     contactChannels: [
-      { type: 'whatsapp', value: '5493794000003' },
+      { type: 'whatsapp', value: '+5493777000003' },
       { type: 'instagram', value: 'farmaciadelcentro' },
     ],
   },
   {
+    locality: 'mantilla',
     name: 'Rotisería El Fogón',
     slug: 'rotiseria-el-fogon',
     category: 'rotiseria',
     description: 'Empanadas, pizzas y minutas para llevar.',
-    coordinates: near(-0.0055, 0.0029),
+    coordinates: near('mantilla', -0.0022, -0.0004),
     paymentMethods: ['cash', 'mercado_pago'],
     offersDelivery: true,
     // Caso: turno que cruza la medianoche (19:00 a 01:00) y el lunes cerrado.
     openingHours: shifts([2, 3, 4, 5, 6, 7], ['19:00', '01:00']),
     contactChannels: [
-      { type: 'whatsapp', value: '5493794000004' },
+      { type: 'whatsapp', value: '+5493777000004' },
       { type: 'instagram', value: 'elfogon.rotiseria' },
     ],
   },
   {
+    locality: 'mantilla',
     name: 'Kiosco La Esquina',
     slug: 'kiosco-la-esquina',
     category: 'kiosco',
-    coordinates: near(-0.0009, -0.0089),
+    coordinates: near('mantilla', -0.0005, -0.0041),
     paymentMethods: ['cash', 'transfer'],
     // Caso: sin descripción y cierre con minutos (23:30).
     openingHours: shifts(EVERY_DAY, ['07:00', '23:30']),
-    contactChannels: [{ type: 'whatsapp', value: '5493794000005' }],
+    contactChannels: [{ type: 'whatsapp', value: '+5493777000005' }],
   },
   {
+    locality: 'mantilla',
     name: 'Ferretería El Tornillo',
     slug: 'ferreteria-el-tornillo',
     category: 'ferreteria',
     description: 'Herramientas, pinturas y materiales eléctricos.',
-    coordinates: near(-0.0083, -0.0024),
+    coordinates: near('mantilla', -0.0028, -0.0024),
     paymentMethods: ['cash', 'card'],
     // Caso: pausado por vacaciones (RN-01). Tiene horarios, pero se muestra cerrado.
     isPaused: true,
@@ -160,40 +213,43 @@ const BUSINESSES: SeedBusiness[] = [
       ...shifts(MON_TO_FRI, ['08:00', '12:30'], ['16:00', '20:00']),
       ...shifts([6], ['08:00', '12:30']),
     ],
-    contactChannels: [{ type: 'whatsapp', value: '5493794000006' }],
+    contactChannels: [{ type: 'whatsapp', value: '+5493777000006' }],
   },
   {
+    locality: 'mantilla',
     name: 'Verdulería Los Naranjos',
     slug: 'verduleria-los-naranjos',
     category: 'verduleria',
     description: 'Frutas y verduras frescas de productores de la zona.',
-    coordinates: near(0.0053, -0.0061),
+    coordinates: near('mantilla', 0.0021, -0.0036),
     paymentMethods: ['cash', 'transfer', 'mercado_pago'],
     offersDelivery: true,
     openingHours: shifts(MON_TO_SAT, ['07:30', '13:00'], ['17:00', '20:30']),
     // Caso: el WhatsApp está cargado pero oculto (RN-06): no sale en la API pública.
     contactChannels: [
-      { type: 'whatsapp', value: '5493794000007', isPublic: false },
+      { type: 'whatsapp', value: '+5493777000007', isPublic: false },
       { type: 'instagram', value: 'losnaranjos.verdu' },
     ],
   },
   {
+    locality: 'mantilla',
     name: 'Peluquería Estilo',
     slug: 'peluqueria-estilo',
     category: 'peluqueria',
     description: 'Cortes, color y peinados. Atención con turno.',
-    coordinates: near(-0.0021, 0.0042),
+    coordinates: near('mantilla', -0.0011, 0.0009),
     paymentMethods: ['cash', 'transfer'],
     openingHours: shifts([2, 3, 4, 5, 6], ['09:00', '19:00']),
     // Caso: solo Instagram, sin WhatsApp.
     contactChannels: [{ type: 'instagram', value: 'estilo.peluqueria' }],
   },
   {
-    name: 'Café del Puerto',
-    slug: 'cafe-del-puerto',
+    locality: 'mantilla',
+    name: 'Café de la Estación',
+    slug: 'cafe-de-la-estacion',
     category: 'cafeteria',
-    description: 'Café de especialidad frente a la costanera.',
-    coordinates: near(0.0088, -0.0029),
+    description: 'Café de especialidad y meriendas frente a la plaza de la estación.',
+    coordinates: near('mantilla', 0.0024, -0.0021),
     paymentMethods: ['cash', 'card', 'mercado_pago'],
     // Casos: cierre justo a la medianoche (00:00) de lunes a jueves, y pasada la medianoche
     // los viernes y sábados.
@@ -202,11 +258,12 @@ const BUSINESSES: SeedBusiness[] = [
       ...shifts([5, 6], ['08:00', '02:00']),
     ],
     contactChannels: [
-      { type: 'whatsapp', value: '5493794000009' },
-      { type: 'instagram', value: 'cafedelpuerto' },
+      { type: 'whatsapp', value: '+5493777000009' },
+      { type: 'instagram', value: 'cafedelaestacion' },
     ],
   },
   {
+    locality: 'mantilla',
     name: 'Bicicletería Rueda Libre',
     slug: 'bicicleteria-rueda-libre',
     category: 'bicicleteria',
@@ -217,6 +274,143 @@ const BUSINESSES: SeedBusiness[] = [
     openingHours: [],
     contactChannels: [],
   },
+
+  // --- Corrientes Capital (owner11..owner14) ---
+  {
+    locality: 'corrientes-capital',
+    name: 'Café Costanera Sur',
+    slug: 'cafe-costanera-sur',
+    category: 'cafeteria',
+    description: 'Desayunos, pastelería artesanal y café de filtro.',
+    coordinates: near('corrientes-capital', -0.0083, -0.0246),
+    paymentMethods: ['cash', 'card', 'mercado_pago'],
+    openingHours: [...shifts(MON_TO_SAT, ['07:30', '21:00']), ...shifts([7], ['09:00', '20:00'])],
+    contactChannels: [
+      { type: 'whatsapp', value: '+5493794000011' },
+      { type: 'instagram', value: 'cafecostanerasur' },
+    ],
+  },
+  {
+    locality: 'corrientes-capital',
+    name: 'Farmacia San Juan',
+    slug: 'farmacia-san-juan',
+    category: 'farmacia',
+    description: 'Atención integral en medicamentos, perfumería y obras sociales.',
+    coordinates: near('corrientes-capital', -0.0025, 0.0038),
+    paymentMethods: ['cash', 'card', 'transfer', 'mercado_pago'],
+    offersDelivery: true,
+    openingHours: shifts(EVERY_DAY, ['08:00', '22:00']),
+    contactChannels: [{ type: 'whatsapp', value: '+5493794000012' }],
+  },
+  {
+    locality: 'corrientes-capital',
+    name: 'Rotisería Sabores del Litoral',
+    slug: 'rotiseria-sabores-del-litoral',
+    category: 'rotiseria',
+    description: 'Comida casera, empanadas y tartas al mediodía y noche.',
+    coordinates: near('corrientes-capital', -0.0051, -0.0022),
+    paymentMethods: ['cash', 'transfer', 'mercado_pago'],
+    offersDelivery: true,
+    openingHours: shifts(MON_TO_SAT, ['11:00', '15:00'], ['19:30', '23:30']),
+    contactChannels: [
+      { type: 'whatsapp', value: '+5493794000013' },
+      { type: 'instagram', value: 'saboresdellitoral.ctes' },
+    ],
+  },
+  {
+    locality: 'corrientes-capital',
+    name: 'Ferretería Industrial Norte',
+    slug: 'ferreteria-industrial-norte',
+    category: 'ferreteria',
+    description: 'Insumos de construcción, plomería y herramientas.',
+    coordinates: near('corrientes-capital', -0.0012, 0.0156),
+    paymentMethods: ['cash', 'card', 'transfer'],
+    openingHours: [
+      ...shifts(MON_TO_FRI, ['08:00', '12:30'], ['16:00', '20:00']),
+      ...shifts([6], ['08:30', '13:00']),
+    ],
+    contactChannels: [{ type: 'whatsapp', value: '+5493794000014' }],
+  },
+
+  // --- Goya (owner15..owner17) ---
+  {
+    locality: 'goya',
+    name: 'Panadería Trigo Dorado',
+    slug: 'panaderia-trigo-dorado',
+    category: 'panaderia',
+    description: 'Chipá recién horneado, pan francés y bizcochos.',
+    coordinates: near('goya', 0.0019, -0.0034),
+    paymentMethods: ['cash', 'transfer', 'mercado_pago'],
+    openingHours: shifts(EVERY_DAY, ['06:30', '13:00'], ['17:00', '21:00']),
+    contactChannels: [
+      { type: 'whatsapp', value: '+5493777000015' },
+      { type: 'instagram', value: 'trigodorado.goya' },
+    ],
+  },
+  {
+    locality: 'goya',
+    name: 'Almacén El Surubí',
+    slug: 'almacen-el-surubi',
+    category: 'almacen',
+    description: 'Comestibles, bebidas frías y productos regionales.',
+    coordinates: near('goya', -0.0038, 0.0027),
+    paymentMethods: ['cash', 'mercado_pago'],
+    offersDelivery: true,
+    openingHours: shifts(MON_TO_SAT, ['08:00', '21:30']),
+    contactChannels: [{ type: 'whatsapp', value: '+5493777000016' }],
+  },
+  {
+    locality: 'goya',
+    name: 'Bicicletería Pedal del Paraná',
+    slug: 'bicicleteria-pedal-del-parana',
+    category: 'bicicleteria',
+    description: 'Service integral, cubiertas y accesorios de ciclismo.',
+    coordinates: near('goya', 0.0045, 0.0018),
+    paymentMethods: ['cash', 'transfer'],
+    // Caso: pausado en otra localidad para verificar que businessCount excluye pausados.
+    isPaused: true,
+    openingHours: shifts(MON_TO_FRI, ['09:00', '13:00'], ['17:00', '20:30']),
+    contactChannels: [{ type: 'whatsapp', value: '+5493777000017' }],
+  },
+
+  // --- Bella Vista (owner18..owner20) ---
+  {
+    locality: 'bella-vista',
+    name: 'Verdulería La Naranja',
+    slug: 'verduleria-la-naranja',
+    category: 'verduleria',
+    description: 'Cítricos de quinta, frutas de estación y verduras.',
+    coordinates: near('bella-vista', 0.0024, -0.0019),
+    paymentMethods: ['cash', 'transfer'],
+    offersDelivery: true,
+    openingHours: shifts(MON_TO_SAT, ['07:30', '13:00'], ['17:00', '20:30']),
+    contactChannels: [
+      { type: 'whatsapp', value: '+5493777000018' },
+      { type: 'instagram', value: 'lanaranja.bellavista' },
+    ],
+  },
+  {
+    locality: 'bella-vista',
+    name: 'Kiosco Plaza Pedro Ferré',
+    slug: 'kiosco-plaza-pedro-ferre',
+    category: 'kiosco',
+    description: 'Golosinas, cargas virtuales y bebidas frescas.',
+    coordinates: near('bella-vista', 0.0005, -0.0006),
+    paymentMethods: ['cash', 'mercado_pago'],
+    openingHours: shifts(EVERY_DAY, ['08:00', '23:00']),
+    contactChannels: [{ type: 'whatsapp', value: '+5493777000019' }],
+  },
+  {
+    locality: 'bella-vista',
+    name: 'Peluquería Brisa del Río',
+    slug: 'peluqueria-brisa-del-rio',
+    category: 'peluqueria',
+    description: 'Cortes unisex, barbería y tratamientos capilares.',
+    coordinates: near('bella-vista', -0.0041, -0.0028),
+    paymentMethods: ['cash', 'transfer', 'mercado_pago'],
+    openingHours: shifts([2, 3, 4, 5, 6], ['09:00', '13:00'], ['16:30', '20:30']),
+    contactChannels: [{ type: 'instagram', value: 'brisadelrio.pelu' }],
+  },
 ];
 
 async function main(): Promise<void> {
@@ -226,56 +420,63 @@ async function main(): Promise<void> {
 
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, 10);
 
-  await prisma.$transaction(async (tx) => {
-    // Orden inverso a las dependencias: los turnos y canales se borran en cascada con su negocio.
-    await tx.business.deleteMany();
-    await tx.user.deleteMany();
-    await tx.category.deleteMany();
-    await tx.locality.deleteMany();
+  await prisma.$transaction(
+    async (tx) => {
+      // Orden inverso a las dependencias: los turnos y canales se borran en cascada con su negocio.
+      await tx.business.deleteMany();
+      await tx.user.deleteMany();
+      await tx.category.deleteMany();
+      await tx.locality.deleteMany();
 
-    const locality = await tx.locality.create({
-      data: { name: 'Mantilla', timezone: 'America/Argentina/Buenos_Aires' },
-    });
+      const localityIds = new Map<LocalitySlug, string>();
+      for (const locality of LOCALITIES) {
+        // Una zona inválida rompe el estado y el horario de todos los negocios de la localidad (D-51).
+        assertValidTimezone(locality.timezone);
+        const created = await tx.locality.create({ data: locality });
+        localityIds.set(locality.slug, created.id);
+      }
 
-    const categoryIds = new Map<string, string>();
-    for (const category of CATEGORIES) {
-      const created = await tx.category.create({ data: category });
-      categoryIds.set(category.slug, created.id);
-    }
+      const categoryIds = new Map<string, string>();
+      for (const category of CATEGORIES) {
+        const created = await tx.category.create({ data: category });
+        categoryIds.set(category.slug, created.id);
+      }
 
-    await tx.user.create({
-      data: { email: 'admin@example.com', passwordHash, role: 'admin' },
-    });
-
-    // Un dueño por negocio: el MVP muestra un negocio por dueño (D-20).
-    for (const [index, business] of BUSINESSES.entries()) {
-      const [latitude, longitude] = business.coordinates ?? [null, null];
-
-      await tx.business.create({
-        data: {
-          name: business.name,
-          slug: business.slug,
-          description: business.description,
-          latitude,
-          longitude,
-          // Misma validación que va a usar la API antes de guardar (D-22).
-          paymentMethods: paymentMethodsSchema.parse(business.paymentMethods),
-          offersDelivery: business.offersDelivery ?? false,
-          isPaused: business.isPaused ?? false,
-          owner: {
-            create: { email: `owner${index + 1}@example.com`, passwordHash, role: 'owner' },
-          },
-          locality: { connect: { id: locality.id } },
-          category: { connect: { id: categoryIds.get(business.category) } },
-          openingHours: { create: business.openingHours },
-          contactChannels: { create: business.contactChannels },
-        },
+      await tx.user.create({
+        data: { email: 'admin@example.com', passwordHash, role: 'admin' },
       });
-    }
-  });
+
+      // Un dueño por negocio: el MVP muestra un negocio por dueño (D-20).
+      for (const [index, business] of BUSINESSES.entries()) {
+        const [latitude, longitude] = business.coordinates ?? [null, null];
+
+        await tx.business.create({
+          data: {
+            name: business.name,
+            slug: business.slug,
+            description: business.description,
+            latitude,
+            longitude,
+            // Misma validación que va a usar la API antes de guardar (D-22).
+            paymentMethods: paymentMethodsSchema.parse(business.paymentMethods),
+            offersDelivery: business.offersDelivery ?? false,
+            isPaused: business.isPaused ?? false,
+            owner: {
+              create: { email: `owner${index + 1}@example.com`, passwordHash, role: 'owner' },
+            },
+            locality: { connect: { id: localityIds.get(business.locality) } },
+            category: { connect: { id: categoryIds.get(business.category) } },
+            openingHours: { create: business.openingHours },
+            contactChannels: { create: business.contactChannels },
+          },
+        });
+      }
+    },
+    { timeout: 30_000 },
+  );
 
   console.log(
-    `Seed listo: 1 localidad, ${CATEGORIES.length} rubros, ${BUSINESSES.length} negocios y ${BUSINESSES.length + 1} usuarios.`,
+    `Seed listo: ${LOCALITIES.length} localidades, ${CATEGORIES.length} rubros, ${BUSINESSES.length} negocios y ${BUSINESSES.length + 1} usuarios.`,
   );
   console.log(
     `Cuentas: admin@example.com y owner1@example.com a owner${BUSINESSES.length}@example.com, contraseña "${SEED_PASSWORD}".`,

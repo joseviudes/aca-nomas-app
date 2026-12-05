@@ -4,7 +4,7 @@ Web pública de AcáNomás, hecha con [Next.js](https://nextjs.org) (App Router,
 
 ## Cómo levantarla
 
-Requiere Node 24 (ver `.nvmrc` en la raíz del repo) y la API corriendo (ver el README de la raíz).
+Requiere Node 24, desde la 24.15 (ver `.nvmrc` en la raíz del repo) y la API corriendo (ver el README de la raíz).
 
 ```bash
 npm install
@@ -27,4 +27,5 @@ Corre en [http://localhost:3001](http://localhost:3001). El puerto 3000 queda li
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Chequeo de tipos con TypeScript |
 | `npm test` / `test:watch` | Pruebas con Vitest (en `tests/`) |
+| `npm run test:e2e` | Pruebas de punta a punta con Playwright (en `e2e/`). Necesitan la API y la web prendidas y, la primera vez, `npx playwright install chromium` (D-56) |
 | `npm run format` / `format:check` | Prettier |

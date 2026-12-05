@@ -1,0 +1,70 @@
+import type { StorageService, StorageUpload } from '../../shared/ports/storage.service.js';
+
+export interface SupabaseStorageOptions {
+  // https://<proyecto>.supabase.co, sin `/` final.
+  url: string;
+  // Clave de servicio (service role): solo vive en el servidor, nunca llega al navegador.
+  serviceRoleKey: string;
+  // Bucket público: las fotos de los negocios las ve cualquiera (RN-06 no las oculta).
+  bucket: string;
+  // Para poder probarlo sin red.
+  fetchFn?: typeof fetch;
+}
+
+// Supabase Storage para staging y producción (D-14). Habla con su API REST con `fetch`, así no suma
+// una dependencia (@supabase/supabase-js) para tres operaciones.
+export class SupabaseStorageService implements StorageService {
+  private readonly baseUrl: string;
+  private readonly serviceRoleKey: string;
+  private readonly bucket: string;
+  private readonly fetchFn: typeof fetch;
+
+  constructor({ url, serviceRoleKey, bucket, fetchFn = fetch }: SupabaseStorageOptions) {
+    this.baseUrl = `${url.replace(/\/+$/, '')}/storage/v1/object`;
+    this.serviceRoleKey = serviceRoleKey;
+    this.bucket = bucket;
+    this.fetchFn = fetchFn;
+  }
+
+  async upload({ key, body, contentType }: StorageUpload): Promise<void> {
+    const response = await this.fetchFn(this.objectUrl(key), {
+      method: 'POST',
+      headers: { ...this.authHeaders(), 'Content-Type': contentType, 'x-upsert': 'true' },
+      body: new Uint8Array(body),
+    });
+    await this.assertOk(response, 'subir', key);
+  }
+
+  async delete(key: string): Promise<void> {
+    const response = await this.fetchFn(this.objectUrl(key), {
+      method: 'DELETE',
+      headers: this.authHeaders(),
+    });
+    // Un archivo que ya no está no es un error (el puerto lo promete).
+    if (response.status === 404) return;
+    await this.assertOk(response, 'borrar', key);
+  }
+
+  getUrl(key: string): string {
+    return `${this.baseUrl}/public/${this.bucket}/${this.encode(key)}`;
+  }
+
+  private objectUrl(key: string): string {
+    return `${this.baseUrl}/${this.bucket}/${this.encode(key)}`;
+  }
+
+  private encode(key: string): string {
+    return key.split('/').map(encodeURIComponent).join('/');
+  }
+
+  private authHeaders(): Record<string, string> {
+    return { Authorization: `Bearer ${this.serviceRoleKey}`, apikey: this.serviceRoleKey };
+  }
+
+  // El cuerpo de Supabase puede traer detalles del bucket: va al log del servidor, no al cliente.
+  private async assertOk(response: Response, action: string, key: string): Promise<void> {
+    if (response.ok) return;
+    const detail = await response.text().catch(() => '');
+    throw new Error(`Supabase Storage no pudo ${action} ${key}: ${response.status} ${detail}`);
+  }
+}
