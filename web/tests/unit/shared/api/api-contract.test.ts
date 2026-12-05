@@ -43,7 +43,12 @@ describe('contrato de tipos con el backend (D-57)', () => {
     expectTypeOf<ApiSchemas['LocalityListResponse']>().toExtend<LocalityListResponse>();
   });
 
-  it('BusinessDetail incluye channels, directionsUrl, paymentMethods y offersDelivery (D-65, D-67)', () => {
+  it('BusinessDetail incluye locality, channels, directionsUrl, paymentMethods y offersDelivery (D-65, D-67)', () => {
+    expectTypeOf<BusinessDetail['locality']>().toEqualTypeOf<{
+      slug: string;
+      name: string;
+      province: string;
+    }>();
     expectTypeOf<BusinessDetail['channels']>().toEqualTypeOf<ContactChannel[]>();
     expectTypeOf<BusinessDetail['directionsUrl']>().toEqualTypeOf<string | null>();
     expectTypeOf<BusinessDetail['paymentMethods']>().toEqualTypeOf<PaymentMethod[]>();

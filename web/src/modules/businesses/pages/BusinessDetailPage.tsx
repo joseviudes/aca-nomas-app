@@ -54,6 +54,7 @@ export async function BusinessDetailPage({ slug }: { slug: string }) {
             state={business.status.state}
             lat={coords.lat}
             lng={coords.lng}
+            localityName={`${business.locality.name}, ${business.locality.province}`}
           />
         </div>
       )}

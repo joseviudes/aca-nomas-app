@@ -148,6 +148,7 @@ export class InMemoryBusinessStore
       description: business.description,
       photoKey: business.photoKey,
       category: this.categoryOf(business.categoryId),
+      locality: this.localityOf(business.localityId),
       openingHours: this.hoursOf(business),
       timezone: TIMEZONE,
       latitude: business.latitude,

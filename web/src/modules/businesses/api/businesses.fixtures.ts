@@ -238,6 +238,7 @@ const businessDetailsFixture: BusinessDetail[] = [
     name: 'Panadería La Espiga',
     description: 'Pan casero, facturas y tortas por encargo.',
     category: { slug: 'panaderia', name: CATEGORIES.panaderia },
+    locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
     photoUrl: null,
     status: { state: 'open', closesAt: '2026-11-17T23:00:00.000Z', nextOpeningAt: null },
     schedule: {
@@ -273,6 +274,7 @@ const businessDetailsFixture: BusinessDetail[] = [
     name: 'Kiosco El Recreo',
     description: null,
     category: { slug: 'kiosco', name: CATEGORIES.kiosco },
+    locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
     photoUrl: null,
     status: { state: 'closed', closesAt: null, nextOpeningAt: '2026-11-17T22:00:00.000Z' },
     schedule: {
@@ -304,6 +306,7 @@ const businessDetailsFixture: BusinessDetail[] = [
     name: 'Peluquería Tijeras',
     description: 'Cortes, color y peinados.',
     category: { slug: 'peluqueria', name: CATEGORIES.peluqueria },
+    locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
     photoUrl: null,
     status: { state: 'closed_today', closesAt: null, nextOpeningAt: '2026-11-18T12:00:00.000Z' },
     schedule: {
@@ -333,6 +336,7 @@ const businessDetailsFixture: BusinessDetail[] = [
     name: 'Verdulería Campo Fresco',
     description: null,
     category: { slug: 'verduleria', name: CATEGORIES.verduleria },
+    locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
     photoUrl: null,
     status: { state: 'paused', closesAt: null, nextOpeningAt: null },
     schedule: {

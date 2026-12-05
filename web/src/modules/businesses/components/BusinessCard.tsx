@@ -53,7 +53,13 @@ export function BusinessCard({
             className="absolute inset-0 z-10 rounded-t-card focus-visible:-outline-offset-2"
           />
         )}
-        <BusinessPhoto photoUrl={business.photoUrl} businessName={business.name} variant="card">
+        <BusinessPhoto
+          photoUrl={business.photoUrl}
+          businessName={business.name}
+          categorySlug={business.category.slug}
+          categoryName={business.category.name}
+          variant="card"
+        >
           <div className="absolute top-3 left-3">
             <BusinessStatusBadge state={business.status.state} />
           </div>

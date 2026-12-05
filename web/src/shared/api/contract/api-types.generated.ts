@@ -1945,6 +1945,11 @@ export interface components {
          *         "slug": "panaderia",
          *         "name": "Panadería"
          *       },
+         *       "locality": {
+         *         "slug": "mantilla",
+         *         "name": "Mantilla",
+         *         "province": "Corrientes"
+         *       },
          *       "photoUrl": null,
          *       "status": {
          *         "state": "open",
@@ -2043,6 +2048,11 @@ export interface components {
             category: {
                 slug: string;
                 name: string;
+            };
+            locality: {
+                slug: string;
+                name: string;
+                province: string;
             };
             photoUrl: string | null;
             status: components["schemas"]["BusinessStatus"];

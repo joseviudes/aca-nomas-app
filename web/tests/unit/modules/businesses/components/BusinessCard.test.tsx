@@ -15,7 +15,8 @@ describe('BusinessCard', () => {
     const { container } = render(<BusinessCard business={{ ...baseBusiness, photoUrl: null }} />);
 
     expect(container.querySelector('img')).toBeNull();
-    expect(screen.getByText('Sin foto')).toBeTruthy();
+    const placeholder = screen.getByTestId('business-photo-placeholder');
+    expect(placeholder.querySelector('svg')).not.toBeNull();
     expect(screen.getByRole('heading', { level: 3, name: baseBusiness.name })).toBeTruthy();
   });
 
@@ -27,7 +28,7 @@ describe('BusinessCard', () => {
     expect(img).not.toBeNull();
     expect(img?.getAttribute('src')).toBe(photoUrl);
     expect(img?.getAttribute('alt')).toBe('');
-    expect(screen.queryByText('Sin foto')).toBeNull();
+    expect(screen.queryByTestId('business-photo-placeholder')).toBeNull();
   });
 
   it('shows only the category name when distanceLabel is omitted', () => {

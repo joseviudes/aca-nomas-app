@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
+import { cx } from '@/shared/ui/class-names';
 
 type CategoryIconProps = {
   slug?: string;
+  className?: string;
 };
 
-// Íconos SVG limpios (24x24, trazo actual) por rubro para la grilla del modal de filtros.
+// Íconos SVG limpios (24x24, trazo actual) por rubro para filtros y marcadores de foto.
 // Sin slug representa "Todos los rubros"; cualquier slug desconocido usa el ícono de tienda.
-export function CategoryIcon({ slug }: CategoryIconProps) {
+export function CategoryIcon({ slug, className }: CategoryIconProps) {
   return (
     <svg
       aria-hidden="true"
@@ -17,7 +19,7 @@ export function CategoryIcon({ slug }: CategoryIconProps) {
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="size-4 shrink-0"
+      className={cx('shrink-0', className ?? 'size-4')}
     >
       {iconPaths(slug)}
     </svg>

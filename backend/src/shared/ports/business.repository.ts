@@ -34,6 +34,7 @@ export interface BusinessDetailEntry {
   description: string | null;
   photoKey: string | null;
   category: { slug: string; name: string };
+  locality: { slug: string; name: string; province: string };
   // Pausa, "hoy no abro" y turnos, en la forma que recibe isOpenNow.
   openingHours: OpeningHours;
   // Zona horaria IANA de la localidad del negocio (D-12).

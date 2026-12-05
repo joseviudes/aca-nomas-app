@@ -35,8 +35,8 @@ test.describe('listado', () => {
     await expect(page.getByRole('heading', { level: 2, name: /^\d+ comercios?$/ })).toBeVisible();
     await expect(businessCard(page, CAFE.name)).toBeVisible();
     await expect(businessCard(page, BAKERY.name)).toBeVisible();
-    // Los negocios del seed no tienen foto: en escritorio muestran el marcador "Sin foto".
-    await expect(page.getByText('Sin foto').first()).toBeVisible();
+    // Los negocios del seed no tienen foto: muestran el ícono editorial del rubro.
+    await expect(page.getByTestId('business-photo-placeholder').first()).toBeVisible();
     // Acceso discreto para dueños en el pie hacia el panel.
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'Acceso al panel' })).toHaveAttribute(

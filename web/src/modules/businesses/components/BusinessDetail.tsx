@@ -20,7 +20,13 @@ export function BusinessDetailHeader({ business, now }: BusinessDetailProps) {
 
   return (
     <section className="overflow-hidden rounded-card border border-line/20 bg-surface shadow-card motion-safe:animate-fade-up">
-      <BusinessPhoto photoUrl={business.photoUrl} businessName={business.name} variant="detail">
+      <BusinessPhoto
+        photoUrl={business.photoUrl}
+        businessName={business.name}
+        categorySlug={business.category.slug}
+        categoryName={business.category.name}
+        variant="detail"
+      >
         {/* La etiqueta de estado va sobre la foto protagonista en todos los anchos. */}
         <div className="absolute top-3.5 left-3.5">
           <BusinessStatusBadge state={business.status.state} />
@@ -29,7 +35,7 @@ export function BusinessDetailHeader({ business, now }: BusinessDetailProps) {
 
       <div className="flex min-w-0 flex-col gap-2 p-5 break-words sm:p-6">
         <p className="self-start rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-brand uppercase">
-          {business.category.name}
+          {business.category.name} · {business.locality.name}
         </p>
         <h1 className="font-display text-3xl leading-tight font-bold text-balance md:text-4xl">
           {business.name}
