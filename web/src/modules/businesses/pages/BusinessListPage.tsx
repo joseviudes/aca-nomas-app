@@ -1,16 +1,27 @@
 import { ApiError } from '@/shared/api/api-error';
 import { listBusinesses } from '../api/businesses.api';
+import { listCategories } from '../api/categories.api';
 import { listLocalities } from '../api/localities.api';
 import { BusinessListEmpty } from '../components/BusinessListEmpty';
 import { BusinessListError } from '../components/BusinessListError';
 import { listHref } from '../domain/list-href';
 import { findActiveLocality } from '../domain/localities';
+import type { Category } from '../schemas/category-list.schema';
 import type { Locality } from '../schemas/locality-list.schema';
 import { BusinessListClient } from './BusinessListClient';
 
 async function loadLocalitiesSafely(): Promise<Locality[]> {
   try {
     return (await listLocalities()).data;
+  } catch (error) {
+    if (error instanceof ApiError) return [];
+    throw error;
+  }
+}
+
+async function loadCategoriesSafely(): Promise<Category[]> {
+  try {
+    return (await listCategories()).data;
   } catch (error) {
     if (error instanceof ApiError) return [];
     throw error;
@@ -33,6 +44,7 @@ export async function BusinessListPage({
   openNow?: boolean;
 }) {
   const localitiesPromise = loadLocalitiesSafely();
+  const categoriesPromise = loadCategoriesSafely();
   let result;
 
   try {
@@ -52,7 +64,7 @@ export async function BusinessListPage({
     throw error;
   }
 
-  const localities = await localitiesPromise;
+  const [localities, categories] = await Promise.all([localitiesPromise, categoriesPromise]);
   const activeLocality = findActiveLocality(localities, locality);
 
   if (result.data.length === 0) {
@@ -75,6 +87,7 @@ export async function BusinessListPage({
       locality={locality}
       activeLocality={activeLocality}
       localities={localities}
+      categories={categories}
       category={category}
       search={search}
       openNow={openNow}

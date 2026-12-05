@@ -1,7 +1,15 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { cx } from '@/shared/ui/class-names';
 import { listHref } from '../domain/list-href';
 import {
@@ -9,36 +17,106 @@ import {
   formatLocalityBusinessCount,
   groupLocalitiesByProvince,
 } from '../domain/localities';
-import { listOpenNowParamSchema, listSearchParamSchema } from '../schemas/business-list.schema';
-import { listCategoryParamSchema } from '../schemas/category-list.schema';
-import { listLocalityParamSchema, type Locality } from '../schemas/locality-list.schema';
+import type { Locality } from '../schemas/locality-list.schema';
 
-// Selector global de localidad en la barra superior. Lee los parámetros activos de la URL para
-// preservar filtros en "/" y permite buscar por localidad o provincia sin tildes ni mayúsculas.
-export function LocalitySelector({ localities }: { localities: Locality[] }) {
+type ComboboxOption =
+  | { kind: 'all'; slug: undefined; name: string; count: number }
+  | { kind: 'locality'; slug: string; name: string; province: string; count: number };
+
+export type LocalitySelectorProps = {
+  localities: Locality[];
+  locality?: string;
+  search?: string;
+  category?: string;
+  openNow?: boolean;
+  trailingAction?: ReactNode;
+};
+
+// Selector combobox de localidad dentro de la barra doble del hero ("Dónde"). Muestra la localidad
+// activa cuando está cerrado, filtra por localidad o provincia sin tildes ni mayúsculas, y soporta
+// navegación por teclado completa (ArrowDown, ArrowUp, Enter, Escape).
+export function LocalitySelector({
+  localities,
+  locality,
+  search,
+  category,
+  openNow,
+  trailingAction,
+}: LocalitySelectorProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const searchInputId = useId();
+  const inputId = useId();
+  const listboxId = useId();
 
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const containerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
 
-  const activeSlug = listLocalityParamSchema.parse(searchParams.get('locality') ?? undefined);
-  const activeLocality = findActiveLocality(localities, activeSlug);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const activeLocality = findActiveLocality(localities, locality);
+  const closedDisplayValue = activeLocality
+    ? `${activeLocality.name}, ${activeLocality.province}`
+    : 'Todas las localidades';
+
+  const trimmedQuery = query.trim();
+  const hasQuery = trimmedQuery.length > 0;
 
   const groups = useMemo(() => groupLocalitiesByProvince(localities, query), [localities, query]);
+
+  const totalBusinessCount = useMemo(
+    () => localities.reduce((sum, item) => sum + item.businessCount, 0),
+    [localities],
+  );
+
+  // Lista plana de opciones en el mismo orden en que se muestran para la navegación por teclado.
+  // Al escribir texto se oculta "Todas las localidades" y queda preseleccionada la 1ª coincidencia.
+  const options = useMemo<ComboboxOption[]>(() => {
+    const localityOptions: ComboboxOption[] = groups.flatMap((group) =>
+      group.localities.map((item) => ({
+        kind: 'locality' as const,
+        slug: item.slug,
+        name: item.name,
+        province: item.province,
+        count: item.businessCount,
+      })),
+    );
+
+    if (hasQuery) return localityOptions;
+
+    return [
+      {
+        kind: 'all',
+        slug: undefined,
+        name: 'Todas las localidades',
+        count: totalBusinessCount,
+      },
+      ...localityOptions,
+    ];
+  }, [groups, hasQuery, totalBusinessCount]);
+
+  const safeHighlightedIndex =
+    options.length > 0 ? Math.min(highlightedIndex, options.length - 1) : -1;
+
+  // Mapa rápido de slug -> índice plano en options para sincronizar mouse y teclado.
+  const optionIndexBySlug = useMemo(() => {
+    const indexMap = new Map<string, number>();
+    options.forEach((option, index) => {
+      if (option.kind === 'locality') {
+        indexMap.set(option.slug, index);
+      }
+    });
+    return indexMap;
+  }, [options]);
 
   useEffect(() => {
     if (!isOpen) return;
 
-    function handleKeyDown(event: KeyboardEvent) {
+    function handleDocumentKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key === 'Escape') {
         setIsOpen(false);
         setQuery('');
-        triggerRef.current?.focus();
+        setHighlightedIndex(0);
       }
     }
 
@@ -46,166 +124,235 @@ export function LocalitySelector({ localities }: { localities: Locality[] }) {
       if (!containerRef.current?.contains(event.target as Node)) {
         setIsOpen(false);
         setQuery('');
+        setHighlightedIndex(0);
       }
     }
 
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleDocumentKeyDown);
     document.addEventListener('pointerdown', handlePointerDown);
 
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleDocumentKeyDown);
       document.removeEventListener('pointerdown', handlePointerDown);
     };
   }, [isOpen]);
 
-  function handleSelect(slug?: string) {
+  function openCombobox() {
+    setIsOpen(true);
+    setQuery('');
+    setHighlightedIndex(0);
+  }
+
+  function closeCombobox() {
     setIsOpen(false);
     setQuery('');
+    setHighlightedIndex(0);
+  }
 
-    if (pathname === '/') {
-      const search = listSearchParamSchema.parse(searchParams.get('q') ?? undefined);
-      const category = listCategoryParamSchema.parse(searchParams.get('rubro') ?? undefined);
-      const openNow = listOpenNowParamSchema.parse(searchParams.get('abierto') ?? undefined);
-      router.push(listHref({ locality: slug, search, category, openNow }));
+  function handleSelect(slug?: string) {
+    closeCombobox();
+    inputRef.current?.blur();
+    router.push(listHref({ locality: slug, search, category, openNow }));
+  }
+
+  function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Escape') {
+      if (isOpen) {
+        event.preventDefault();
+        closeCombobox();
+      }
       return;
     }
 
-    router.push(listHref({ locality: slug }));
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (!isOpen) {
+        openCombobox();
+        return;
+      }
+      if (options.length > 0) {
+        setHighlightedIndex((current) => (current + 1) % options.length);
+      }
+      return;
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!isOpen) {
+        setIsOpen(true);
+        setQuery('');
+        setHighlightedIndex(Math.max(0, options.length - 1));
+        return;
+      }
+      if (options.length > 0) {
+        setHighlightedIndex((current) => (current - 1 + options.length) % options.length);
+      }
+      return;
+    }
+
+    if (event.key === 'Enter' && isOpen) {
+      event.preventDefault();
+      const chosen = options[safeHighlightedIndex];
+      if (chosen) {
+        handleSelect(chosen.slug);
+      }
+    }
   }
 
+  const activeDescendantId =
+    isOpen && safeHighlightedIndex >= 0 ? `${listboxId}-option-${safeHighlightedIndex}` : undefined;
+
   return (
-    <div ref={containerRef} className="relative inline-block max-w-full">
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-expanded={isOpen}
-        aria-haspopup="dialog"
-        onClick={() => {
-          setIsOpen((open) => {
-            if (open) setQuery('');
-            return !open;
-          });
-        }}
-        className={cx(
-          'inline-flex min-h-11 max-w-[14rem] cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 motion-safe:active:scale-[0.98] sm:max-w-xs',
-          activeLocality
-            ? 'border-brand bg-mint text-brand'
-            : 'border-line/35 bg-surface text-ink hover:border-brand/40 hover:bg-mint',
-        )}
-      >
-        <svg
-          aria-hidden="true"
-          focusable="false"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4 shrink-0 text-brand"
+    <div ref={containerRef} className="relative flex items-center justify-between gap-2 px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <label
+          htmlFor={inputId}
+          className="block text-[11px] font-bold tracking-wider text-brand uppercase"
         >
-          <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
-          <circle cx="12" cy="11" r="2.25" />
-        </svg>
-        <span className="truncate">{activeLocality?.name ?? 'Todas las localidades'}</span>
-        <svg
-          aria-hidden="true"
-          focusable="false"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={cx(
-            'size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-150',
-            isOpen && 'rotate-180',
-          )}
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
+          Dónde
+        </label>
+        <div className="mt-1 flex items-center gap-1.5">
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4 shrink-0 text-brand"
+          >
+            <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
+            <circle cx="12" cy="11" r="2.25" />
+          </svg>
+          {/* 16 px en celular para evitar zoom automático; compacto desde sm. */}
+          <input
+            ref={inputRef}
+            id={inputId}
+            type="text"
+            role="combobox"
+            aria-expanded={isOpen}
+            aria-controls={listboxId}
+            aria-autocomplete="list"
+            aria-activedescendant={activeDescendantId}
+            value={isOpen ? query : closedDisplayValue}
+            onFocus={openCombobox}
+            onClick={() => {
+              if (!isOpen) openCombobox();
+            }}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setIsOpen(true);
+              setHighlightedIndex(0);
+            }}
+            onKeyDown={handleInputKeyDown}
+            placeholder="Escribí ciudad o pueblo…"
+            autoComplete="off"
+            className="min-h-11 w-full bg-transparent text-base font-bold text-ink placeholder:font-normal placeholder:text-muted focus:outline-none sm:text-sm"
+          />
+        </div>
+      </div>
+
+      {trailingAction ?? null}
 
       {isOpen && (
         <div
-          role="dialog"
-          aria-label="Seleccionar localidad"
-          className="absolute top-full right-0 z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-card border border-line/25 bg-surface p-3 shadow-card-hover motion-safe:animate-fade-up"
+          id={listboxId}
+          role="listbox"
+          aria-label="Localidades"
+          className="absolute top-full right-0 left-0 z-40 mt-2 rounded-card border border-line/25 bg-surface p-2 shadow-card-hover motion-safe:animate-fade-up"
         >
-          <div className="mb-2">
-            <label htmlFor={searchInputId} className="sr-only">
-              Buscar localidad
-            </label>
-            <input
-              id={searchInputId}
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscá ciudad, pueblo o provincia…"
-              autoComplete="off"
-              className="h-11 w-full rounded-field border border-line/35 bg-paper px-3.5 text-base text-ink transition-colors duration-150 placeholder:text-muted focus:border-brand sm:text-sm"
-            />
-          </div>
-
-          <div className="max-h-72 overflow-y-auto">
-            <button
-              type="button"
-              onClick={() => handleSelect(undefined)}
-              aria-pressed={!activeLocality}
-              className={cx(
-                'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-field px-3 py-2 text-left text-sm transition-colors duration-150',
-                !activeLocality
-                  ? 'bg-brand font-bold text-paper'
-                  : 'font-semibold text-ink hover:bg-mint hover:text-brand',
-              )}
-            >
-              <span>Todas las localidades</span>
-            </button>
-
-            {groups.length === 0 ? (
+          <div className="max-h-64 space-y-0.5 overflow-y-auto p-1">
+            {options.length === 0 ? (
               <p className="px-3 py-4 text-center text-sm text-muted">
-                No encontramos localidades para «{query.trim()}».
+                No encontramos localidades para «{trimmedQuery}».
               </p>
             ) : (
-              <div className="mt-2 flex flex-col gap-2">
+              <>
+                {!hasQuery && (
+                  <button
+                    id={`${listboxId}-option-0`}
+                    type="button"
+                    role="option"
+                    aria-selected={!activeLocality}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onMouseEnter={() => setHighlightedIndex(0)}
+                    onClick={() => handleSelect(undefined)}
+                    className={cx(
+                      'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-field px-3 py-2 text-left text-sm transition-colors duration-150',
+                      !activeLocality
+                        ? 'bg-brand font-bold text-paper'
+                        : safeHighlightedIndex === 0
+                          ? 'bg-mint font-semibold text-brand'
+                          : 'font-medium text-ink hover:bg-mint/60',
+                    )}
+                  >
+                    <span className="min-w-0 truncate">Todas las localidades</span>
+                    <span
+                      className={cx(
+                        'shrink-0 text-xs tabular-nums',
+                        !activeLocality ? 'text-paper/80' : 'text-muted',
+                      )}
+                    >
+                      {totalBusinessCount} en total
+                    </span>
+                  </button>
+                )}
+
                 {groups.map(({ province, localities: provinceLocalities }) => (
-                  <div key={province} className="flex flex-col gap-1">
-                    <p className="px-3 pt-1 text-xs font-bold tracking-wider text-muted uppercase">
+                  <div key={province} className="space-y-0.5">
+                    <p className="px-3 pt-2.5 pb-1 text-[11px] font-bold tracking-wider text-muted uppercase">
                       {province}
                     </p>
-                    <ul className="flex flex-col gap-0.5">
-                      {provinceLocalities.map((locality) => {
-                        const isActive = activeLocality?.slug === locality.slug;
-                        return (
-                          <li key={locality.slug}>
-                            <button
-                              type="button"
-                              onClick={() => handleSelect(locality.slug)}
-                              aria-pressed={isActive}
+                    {provinceLocalities.map((item) => {
+                      const optionIndex = optionIndexBySlug.get(item.slug) ?? -1;
+                      const isCurrent = activeLocality?.slug === item.slug;
+                      const isHighlighted = optionIndex === safeHighlightedIndex;
+
+                      return (
+                        <button
+                          key={item.slug}
+                          id={`${listboxId}-option-${optionIndex}`}
+                          type="button"
+                          role="option"
+                          aria-selected={isCurrent}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onMouseEnter={() => {
+                            if (optionIndex >= 0) setHighlightedIndex(optionIndex);
+                          }}
+                          onClick={() => handleSelect(item.slug)}
+                          className={cx(
+                            'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-field px-3 py-2 text-left text-sm transition-colors duration-150',
+                            isCurrent
+                              ? 'bg-brand font-bold text-paper'
+                              : isHighlighted
+                                ? 'bg-mint font-semibold text-brand'
+                                : 'font-medium text-ink hover:bg-mint/60',
+                          )}
+                        >
+                          <span className="min-w-0 truncate">{item.name}</span>
+                          <span className="flex shrink-0 items-center gap-2">
+                            {isHighlighted && hasQuery && (
+                              <span className="rounded-[5px] bg-accent px-1.5 py-0.5 text-[10px] font-extrabold text-ink uppercase">
+                                Enter ↵
+                              </span>
+                            )}
+                            <span
                               className={cx(
-                                'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-field px-3 py-2 text-left text-sm transition-colors duration-150',
-                                isActive
-                                  ? 'bg-brand font-bold text-paper'
-                                  : 'font-medium text-ink hover:bg-mint hover:text-brand',
+                                'text-xs tabular-nums',
+                                isCurrent ? 'text-paper/80' : 'text-muted',
                               )}
                             >
-                              <span className="truncate">{locality.name}</span>
-                              <span
-                                className={cx(
-                                  'shrink-0 text-xs tabular-nums',
-                                  isActive ? 'text-paper/85' : 'text-muted',
-                                )}
-                              >
-                                {formatLocalityBusinessCount(locality.businessCount)}
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                              {formatLocalityBusinessCount(item.businessCount)}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 ))}
-              </div>
+              </>
             )}
           </div>
         </div>

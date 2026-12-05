@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Figtree, Urbanist } from 'next/font/google';
-import { Suspense } from 'react';
-import { LocalitySelectorPage, LocalitySelectorSkeleton } from '@/modules/businesses';
+import { env } from '@/config/env';
 import { SiteFooter } from '@/shared/ui/SiteFooter';
 import { SiteHeader } from '@/shared/ui/SiteHeader';
 import './globals.css';
@@ -40,9 +39,12 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         </noscript>
         <SiteHeader
           rightSlot={
-            <Suspense fallback={<LocalitySelectorSkeleton />}>
-              <LocalitySelectorPage />
-            </Suspense>
+            <a
+              href={`${env.NEXT_PUBLIC_PANEL_URL}/ingresar`}
+              className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold text-muted-strong transition-colors duration-150 hover:bg-mint hover:text-brand sm:text-sm"
+            >
+              ¿Tenés un comercio?
+            </a>
           }
         />
         <div className="flex-1">{children}</div>

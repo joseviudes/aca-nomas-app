@@ -12,7 +12,7 @@ describe('SiteFooter', () => {
   it('renders brand info and discreet owner access links to the panel', () => {
     render(<SiteFooter />);
 
-    expect(screen.getByText('acánomás')).toBeTruthy();
+    expect(screen.getByText('AcáNomás')).toBeTruthy();
     expect(screen.getByText('Mantilla, Corrientes')).toBeTruthy();
     expect(screen.getByText('¿Tenés un negocio?')).toBeTruthy();
 

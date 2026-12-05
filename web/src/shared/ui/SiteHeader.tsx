@@ -8,9 +8,9 @@ export function SiteHeader({ rightSlot }: { rightSlot?: ReactNode }) {
       <div className="mx-auto flex max-w-page items-center justify-between gap-3 px-4 py-2 sm:px-6 md:px-8">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center text-xl font-bold tracking-tight text-brand transition-opacity duration-150 hover:opacity-85"
+          className="inline-flex min-h-11 items-center font-display text-xl font-bold tracking-tight text-brand transition-opacity duration-150 hover:opacity-85"
         >
-          acánomás
+          AcáNomás
         </Link>
         {rightSlot ? <div className="min-w-0 shrink-0">{rightSlot}</div> : null}
       </div>

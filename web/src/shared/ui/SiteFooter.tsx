@@ -8,7 +8,7 @@ export function SiteFooter() {
     <footer className="mt-10 bg-brand text-paper">
       <div className="mx-auto flex max-w-page flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-8">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <span className="text-lg font-bold tracking-tight">acánomás</span>
+          <span className="font-display text-lg font-bold tracking-tight">AcáNomás</span>
           <span className="text-sm text-paper/80">Mantilla, Corrientes</span>
         </div>
 
