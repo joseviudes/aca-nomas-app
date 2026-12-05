@@ -33,7 +33,7 @@ export async function BusinessDetailPage({ slug }: { slug: string }) {
   const coords = parseDirectionsCoords(business.directionsUrl);
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+    <article className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
       <div className="order-1 lg:col-start-1 lg:row-start-1">
         <BusinessDetailHeader business={business} now={now} />
       </div>
@@ -57,6 +57,6 @@ export async function BusinessDetailPage({ slug }: { slug: string }) {
           />
         </div>
       )}
-    </div>
+    </article>
   );
 }

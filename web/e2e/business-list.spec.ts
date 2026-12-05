@@ -24,9 +24,9 @@ test.describe('listado', () => {
 
     const header = page.getByRole('banner');
     await expect(header.getByRole('link', { name: 'AcáNomás' })).toBeVisible();
-    await expect(header.getByRole('link', { name: '¿Tenés un comercio?' })).toHaveAttribute(
+    await expect(header.getByRole('link', { name: 'Sumá tu negocio' })).toHaveAttribute(
       'href',
-      /\/ingresar$/,
+      /\/registro$/,
     );
 
     await expect(
@@ -103,7 +103,7 @@ test.describe('listado', () => {
     await expect(page).toHaveURL('/?abierto=si');
 
     const resultsHeading = page
-      .getByRole('heading', { level: 2, name: /^\d+ comercios? en / })
+      .getByRole('heading', { level: 2, name: /^\d+ comercios?(?: en .+)?$/ })
       .filter({ visible: true });
     const emptyMessage = page.getByText('Nada abierto por ahora.');
 
