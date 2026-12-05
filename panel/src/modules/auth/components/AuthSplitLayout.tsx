@@ -22,7 +22,7 @@ export function AuthSplitLayout({ activeTab, title, subtitle, children }: AuthSp
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-page items-center justify-center px-4 py-6 sm:px-8 sm:py-10">
-      <div className="grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-card border border-line/25 bg-surface shadow-card lg:grid-cols-12">
+      <div className="grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-card border border-line/25 bg-surface shadow-card lg:min-h-[540px] lg:grid-cols-12">
         <section className="flex flex-col justify-between gap-8 bg-brand p-7 text-paper sm:p-9 lg:col-span-5">
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
@@ -58,7 +58,7 @@ export function AuthSplitLayout({ activeTab, title, subtitle, children }: AuthSp
           </a>
         </section>
 
-        <section className="flex flex-col justify-center p-7 sm:p-9 lg:col-span-7">
+        <section className="flex min-h-[470px] flex-col p-7 sm:p-9 lg:col-span-7 lg:min-h-0">
           <nav
             aria-label="Acceso al panel"
             className="mb-6 grid grid-cols-2 gap-1 rounded-field bg-sand/60 p-1"
