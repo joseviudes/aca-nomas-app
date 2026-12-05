@@ -45,6 +45,13 @@ export type BusinessStatus = z.infer<typeof businessStatusSchema>;
 export const latitudeSchema = z.number().min(-90).max(90);
 export const longitudeSchema = z.number().min(-180).max(180);
 
+// Referencia de localidad en el listado y la ficha pública.
+export const localityRefSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  province: z.string(),
+});
+
 // Lo que muestra la tarjeta del listado (US-01): nombre, rubro, estado y foto. El slug arma el
 // enlace a la ficha (US-08). La distancia (US-06) solo se calcula si el visitante manda su ubicación.
 export const businessListItemSchema = z
@@ -52,7 +59,7 @@ export const businessListItemSchema = z
     slug: z.string(),
     name: z.string(),
     category: z.object({ slug: z.string(), name: z.string() }),
-    locality: z.object({ slug: z.string(), name: z.string(), province: z.string() }),
+    locality: localityRefSchema,
     // La base guarda la clave de la foto y el adaptador de almacenamiento arma la URL (D-14).
     // Hasta US-19 no hay almacenamiento, así que viene siempre en null.
     photoUrl: z.url().nullable(),
@@ -277,6 +284,7 @@ export const businessDetailSchema = z
       .nullable()
       .meta({ description: `Hasta ${MAX_DESCRIPTION_LENGTH} caracteres (RF-16)` }),
     category: z.object({ slug: z.string(), name: z.string() }),
+    locality: localityRefSchema,
     // Como en el listado: hasta US-19 no hay almacenamiento, así que viene siempre en null (D-14).
     photoUrl: z.url().nullable(),
     // Mismo cálculo que en el listado (RN-01): con closesAt si está abierto y nextOpeningAt si no.
@@ -304,6 +312,7 @@ export const businessDetailSchema = z
       name: 'Panadería La Espiga',
       description: 'Pan casero, facturas y tortas por encargo.',
       category: { slug: 'panaderia', name: 'Panadería' },
+      locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
       photoUrl: null,
       status: { state: 'open', closesAt: '2026-11-17T23:00:00.000Z', nextOpeningAt: null },
       schedule: {

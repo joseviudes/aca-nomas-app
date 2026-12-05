@@ -20,8 +20,8 @@ test.describe('ficha', () => {
     await expect(page.getByRole('link', { name: 'Cómo llegar' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Horario' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Pagos y entregas' })).toBeVisible();
-    // Los negocios del seed no tienen foto: la ficha muestra el marcador "Sin foto".
-    await expect(page.getByRole('article').getByText('Sin foto')).toBeVisible();
+    // Los negocios del seed no tienen foto: la ficha muestra el ícono editorial del rubro.
+    await expect(page.getByRole('article').getByTestId('business-photo-placeholder')).toBeVisible();
     await expectNoHorizontalScroll(page);
   });
 

@@ -10,6 +10,7 @@ export function ListPagination({
   page,
   limit,
   total,
+  locality,
   category,
   search,
   openNow,
@@ -17,7 +18,8 @@ export function ListPagination({
   page: number;
   limit: number;
   total: number;
-  // El rubro elegido, el texto buscado y "abierto ahora": al cambiar de página se mantienen.
+  // La localidad, el rubro elegido, el texto buscado y "abierto ahora": al cambiar de página se mantienen.
+  locality?: string;
   category?: string;
   search?: string;
   openNow?: boolean;
@@ -32,7 +34,7 @@ export function ListPagination({
       <div className="justify-self-start">
         {hasPreviousPage({ page }) && (
           <Link
-            href={listHref({ page: page - 1, category, search, openNow })}
+            href={listHref({ page: page - 1, locality, category, search, openNow })}
             className={linkClass}
           >
             Anterior
@@ -45,7 +47,7 @@ export function ListPagination({
       <div className="justify-self-end">
         {hasNextPage({ page, limit, total }) && (
           <Link
-            href={listHref({ page: page + 1, category, search, openNow })}
+            href={listHref({ page: page + 1, locality, category, search, openNow })}
             className={linkClass}
           >
             Siguiente

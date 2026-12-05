@@ -105,6 +105,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
         category: { select: { slug: true, name: true } },
         contactChannels: CHANNELS_SELECT,
         ...OPENING_HOURS_SELECT,
+        locality: { select: { slug: true, name: true, province: true, timezone: true } },
       },
     });
     if (!row) return null;
@@ -117,6 +118,11 @@ export class PrismaBusinessRepository implements BusinessRepository {
       latitude: row.latitude,
       longitude: row.longitude,
       category: row.category,
+      locality: {
+        slug: row.locality.slug,
+        name: row.locality.name,
+        province: row.locality.province,
+      },
       timezone: row.locality.timezone,
       openingHours: toOpeningHours(row),
       channels: toChannelEntries(row.contactChannels),

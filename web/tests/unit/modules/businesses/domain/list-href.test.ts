@@ -57,4 +57,16 @@ describe('listHref', () => {
       '/?q=pan&rubro=panaderia&abierto=si&pagina=2',
     );
   });
+
+  it('puts locality in ?locality= and preserves it with all other filters', () => {
+    expect(listHref({ locality: 'goya' })).toBe('/?locality=goya');
+    expect(
+      listHref({ locality: 'goya', search: 'pan', category: 'panaderia', openNow: true, page: 2 }),
+    ).toBe('/?locality=goya&q=pan&rubro=panaderia&abierto=si&pagina=2');
+  });
+
+  it('omits locality when undefined or empty', () => {
+    expect(listHref({ locality: undefined })).toBe('/');
+    expect(listHref({ locality: '' })).toBe('/');
+  });
 });

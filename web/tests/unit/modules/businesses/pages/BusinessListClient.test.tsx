@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { businessListFixture } from '@/modules/businesses/api/businesses.fixtures';
+import {
+  businessListFixture,
+  categoryListFixture,
+  localityListFixture,
+} from '@/modules/businesses/api/businesses.fixtures';
 import { BusinessListUiProvider } from '@/modules/businesses/components/BusinessListUiProvider';
 import type {
   LocatedBusinessListState,
@@ -10,6 +14,12 @@ import type {
 import type { VisitorLocationState } from '@/modules/businesses/hooks/use-visitor-location';
 import { BusinessListClient } from '@/modules/businesses/pages/BusinessListClient';
 import type { LeafletMapProps } from '@/shared/ui/LeafletMap';
+
+const pushMock = vi.fn();
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: pushMock }),
+}));
 
 const defaultVisitorLocation = (): VisitorLocationState => ({
   status: 'denied',
@@ -59,6 +69,12 @@ vi.mock('next/dynamic', () => ({
     },
 }));
 
+const categories = categoryListFixture().data;
+
+function openFiltersModal() {
+  fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
+}
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -74,7 +90,7 @@ describe('BusinessListClient', () => {
   it('toggles between Lista and Mapa views on mobile', () => {
     const initialResult = businessListFixture({ page: 1, limit: 3 });
 
-    render(<BusinessListClient initialResult={initialResult} page={1} />);
+    render(<BusinessListClient initialResult={initialResult} page={1} categories={categories} />);
 
     const listButton = screen.getByRole('button', { name: 'Lista' });
     const mapButton = screen.getByRole('button', { name: 'Mapa' });
@@ -93,7 +109,7 @@ describe('BusinessListClient', () => {
     const first = initialResult.data[0];
     const second = initialResult.data[1];
 
-    render(<BusinessListClient initialResult={initialResult} page={1} />);
+    render(<BusinessListClient initialResult={initialResult} page={1} categories={categories} />);
 
     // Seleccionar desde la lista resalta en el mapa y cambia la vista móvil a Mapa.
     fireEvent.click(screen.getByRole('button', { name: `Ver ${first.name} en el mapa` }));
@@ -120,7 +136,9 @@ describe('BusinessListClient', () => {
     const allResult = businessListFixture({ page: 1, limit: 3 });
     const first = allResult.data[0];
 
-    const { rerender } = render(<BusinessListClient initialResult={allResult} page={1} />);
+    const { rerender } = render(
+      <BusinessListClient initialResult={allResult} page={1} categories={categories} />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: `Ver ${first.name} en el mapa` }));
     expect(screen.getByTestId('mock-leaflet-map').getAttribute('data-selected-id')).toBe(
@@ -133,7 +151,14 @@ describe('BusinessListClient', () => {
       total: 2,
     };
 
-    rerender(<BusinessListClient initialResult={filteredResult} page={1} category="almacen" />);
+    rerender(
+      <BusinessListClient
+        initialResult={filteredResult}
+        page={1}
+        categories={categories}
+        category="almacen"
+      />,
+    );
 
     expect(screen.getByTestId('mock-leaflet-map').getAttribute('data-selected-id')).toBe('');
     expect(screen.queryByRole('button', { name: 'Cerrar vista previa' })).toBeNull();
@@ -144,7 +169,12 @@ describe('BusinessListClient', () => {
 
     const { rerender } = render(
       <BusinessListUiProvider>
-        <BusinessListClient key="all:0:1" initialResult={allResult} page={1} />
+        <BusinessListClient
+          key="all:0:1"
+          initialResult={allResult}
+          page={1}
+          categories={categories}
+        />
       </BusinessListUiProvider>,
     );
 
@@ -153,13 +183,14 @@ describe('BusinessListClient', () => {
 
     const callsBeforeRemount = useVisitorLocationMock.mock.calls.length;
 
-    // Simula el desmontaje/remontaje del <Suspense key={`${category}:${openNow}:${page}`}> al cambiar filtro.
+    // Simula el desmontaje/remontaje del <Suspense key={`${locality}:${category}:${openNow}:${page}`}> al cambiar filtro.
     rerender(
       <BusinessListUiProvider>
         <BusinessListClient
           key="almacen:1:1"
           initialResult={allResult}
           page={1}
+          categories={categories}
           category="almacen"
           openNow
         />
@@ -174,7 +205,36 @@ describe('BusinessListClient', () => {
     expect(useVisitorLocationMock).toHaveBeenCalledTimes(callsBeforeRemount + 1);
   });
 
-  it('toggles nearby OFF and back ON using cached coords without calling requestLocation', () => {
+  it('opens the Filtros modal with active filter count badge and clears filters preserving locality and search', () => {
+    const initialResult = businessListFixture({ page: 1, limit: 2 });
+    const localities = localityListFixture().data;
+    const goya = localities.find((item) => item.slug === 'goya');
+
+    render(
+      <BusinessListClient
+        initialResult={initialResult}
+        page={1}
+        locality="goya"
+        activeLocality={goya}
+        localities={localities}
+        categories={categories}
+        category="cafeteria"
+        search="puerto"
+        openNow
+      />,
+    );
+
+    const filtersButton = screen.getByRole('button', { name: /Filtros/ });
+    expect(filtersButton.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(filtersButton.getAttribute('aria-expanded')).toBe('false');
+    expect(filtersButton.textContent).toContain('2');
+    expect(screen.getByText('Filtros activos: Cafetería · Abiertos ahora')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar' }));
+    expect(pushMock).toHaveBeenCalledWith('/?locality=goya&q=puerto', { scroll: false });
+  });
+
+  it('toggles nearby OFF and back ON from the Filtros modal using cached coords without calling requestLocation', () => {
     const requestLocation = vi.fn();
     const coords = { lat: -28.761, lng: -58.859 };
     const initialResult = businessListFixture({ page: 1, limit: 2 });
@@ -200,28 +260,37 @@ describe('BusinessListClient', () => {
         : { result: fallback, isUpdating: false, hasLocatedResult: false },
     );
 
-    render(<BusinessListClient initialResult={initialResult} page={1} />);
+    render(<BusinessListClient initialResult={initialResult} page={1} categories={categories} />);
 
-    const nearbyButton = screen.getByRole('button', { name: 'Cerca mío' });
-    expect(nearbyButton.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText(/· 350 m$/)).toBeTruthy();
+    expect(screen.getAllByText(/· 350 m$/).length).toBeGreaterThan(0);
     expect(screen.getByTestId('mock-leaflet-map').getAttribute('data-visitor-location')).toBe(
       `${coords.lat},${coords.lng}`,
     );
 
-    // Apagar "Cerca mío": desactiva aria-pressed, oculta distancias y quita visitorCoords del mapa.
-    fireEvent.click(nearbyButton);
+    openFiltersModal();
+    const nearbySwitch = screen.getByRole('switch', { name: /Ordenar por «Cerca mío»/ });
+    expect(nearbySwitch.getAttribute('aria-checked')).toBe('true');
 
-    expect(nearbyButton.getAttribute('aria-pressed')).toBe('false');
+    // Apagar "Cerca mío" en el borrador y confirmar con "Ver resultados".
+    fireEvent.click(nearbySwitch);
+    expect(nearbySwitch.getAttribute('aria-checked')).toBe('false');
+    // Todavía no impacta en la lista hasta confirmar.
+    expect(screen.getAllByText(/· 350 m$/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver resultados' }));
+
     expect(screen.queryByText(/· 350 m$/)).toBeNull();
     expect(screen.getByTestId('mock-leaflet-map').getAttribute('data-visitor-location')).toBe('');
     expect(requestLocation).not.toHaveBeenCalled();
 
     // Reactivar "Cerca mío": reutiliza las coordenadas cacheadas sin pedir geolocalización de nuevo.
-    fireEvent.click(nearbyButton);
+    openFiltersModal();
+    const reopenedSwitch = screen.getByRole('switch', { name: /Ordenar por «Cerca mío»/ });
+    expect(reopenedSwitch.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(reopenedSwitch);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver resultados' }));
 
-    expect(nearbyButton.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText(/· 350 m$/)).toBeTruthy();
+    expect(screen.getAllByText(/· 350 m$/).length).toBeGreaterThan(0);
     expect(screen.getByTestId('mock-leaflet-map').getAttribute('data-visitor-location')).toBe(
       `${coords.lat},${coords.lng}`,
     );
@@ -255,15 +324,21 @@ describe('BusinessListClient', () => {
 
     const { rerender } = render(
       <BusinessListUiProvider>
-        <BusinessListClient key="all:0:1" initialResult={initialResult} page={1} />
+        <BusinessListClient
+          key="all:0:1"
+          initialResult={initialResult}
+          page={1}
+          categories={categories}
+        />
       </BusinessListUiProvider>,
     );
 
-    const nearbyButton = screen.getByRole('button', { name: 'Cerca mío' });
-    expect(nearbyButton.getAttribute('aria-pressed')).toBe('true');
+    openFiltersModal();
+    const nearbySwitch = screen.getByRole('switch', { name: /Ordenar por «Cerca mío»/ });
+    expect(nearbySwitch.getAttribute('aria-checked')).toBe('true');
 
-    fireEvent.click(nearbyButton);
-    expect(nearbyButton.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(nearbySwitch);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver resultados' }));
 
     rerender(
       <BusinessListUiProvider>
@@ -271,21 +346,24 @@ describe('BusinessListClient', () => {
           key="almacen:1:1"
           initialResult={initialResult}
           page={1}
+          categories={categories}
           category="almacen"
           openNow
         />
       </BusinessListUiProvider>,
     );
 
-    expect(screen.getByRole('button', { name: 'Cerca mío' }).getAttribute('aria-pressed')).toBe(
-      'false',
-    );
+    openFiltersModal();
+    expect(
+      screen.getByRole('switch', { name: /Ordenar por «Cerca mío»/ }).getAttribute('aria-checked'),
+    ).toBe('false');
     expect(screen.queryByText(/· 420 m$/)).toBeNull();
   });
 
-  it('shows NearbyCoverageBanner when closest business exceeds 25 km and disables nearby on Explorar Mantilla', () => {
+  it('shows NearbyCoverageBanner when closest business exceeds 25 km and disables nearby on Explorar sin ubicación', () => {
     const coords = { lat: -34.6037, lng: -58.3816 };
     const initialResult = businessListFixture({ page: 1, limit: 2 });
+    const localities = localityListFixture().data;
     const farLocatedResult = {
       ...initialResult,
       data: initialResult.data.map((business, index) => ({
@@ -308,22 +386,89 @@ describe('BusinessListClient', () => {
         : { result: fallback, isUpdating: false, hasLocatedResult: false },
     );
 
-    render(<BusinessListClient initialResult={initialResult} page={1} />);
+    render(
+      <BusinessListClient
+        initialResult={initialResult}
+        page={1}
+        localities={localities}
+        categories={categories}
+      />,
+    );
 
     const coverageBanner = screen.getByRole('complementary', { name: 'Cobertura' });
     expect(coverageBanner).toBeTruthy();
     expect(
       screen.getByText(
-        'Todavía no hay comercios registrados en tu zona. Estás viendo los negocios de Mantilla.',
+        'Todavía no hay comercios registrados en tu zona. Estás viendo los negocios disponibles.',
       ),
     ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Goya' }).getAttribute('href')).toBe('/?locality=goya');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Explorar Mantilla' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Explorar sin ubicación' }));
 
     expect(screen.queryByRole('complementary', { name: 'Cobertura' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Cerca mío' }).getAttribute('aria-pressed')).toBe(
-      'false',
-    );
     expect(screen.queryByText(/· 650,0 km$/)).toBeNull();
+
+    openFiltersModal();
+    expect(
+      screen.getByRole('switch', { name: /Ordenar por «Cerca mío»/ }).getAttribute('aria-checked'),
+    ).toBe('false');
+  });
+
+  it('disables nearby automatically when switching to a manual locality inside BusinessListUiProvider', () => {
+    const coords = { lat: -28.761, lng: -58.859 };
+    const initialResult = businessListFixture({ page: 1, limit: 2 });
+    const locatedResult = {
+      ...initialResult,
+      data: initialResult.data.map((business) => ({
+        ...business,
+        distanceMeters: 350,
+        distanceFormatted: '350 m',
+      })),
+    };
+
+    useVisitorLocationMock.mockReturnValue({
+      status: 'granted',
+      coords,
+      isRetrying: false,
+      wasRetriedAfterDenial: false,
+      requestLocation: vi.fn(),
+    });
+    useLocatedBusinessListMock.mockImplementation(({ initialResult: fallback, coords: active }) =>
+      active
+        ? { result: locatedResult, isUpdating: false, hasLocatedResult: true }
+        : { result: fallback, isUpdating: false, hasLocatedResult: false },
+    );
+
+    const { rerender } = render(
+      <BusinessListUiProvider>
+        <BusinessListClient
+          key="::0:1"
+          initialResult={initialResult}
+          page={1}
+          categories={categories}
+        />
+      </BusinessListUiProvider>,
+    );
+
+    expect(screen.getAllByText(/· 350 m$/).length).toBeGreaterThan(0);
+
+    rerender(
+      <BusinessListUiProvider>
+        <BusinessListClient
+          key="goya::0:1"
+          initialResult={initialResult}
+          page={1}
+          locality="goya"
+          categories={categories}
+        />
+      </BusinessListUiProvider>,
+    );
+
+    expect(screen.queryByText(/· 350 m$/)).toBeNull();
+    openFiltersModal();
+    expect(
+      screen.getByRole('switch', { name: /Ordenar por «Cerca mío»/ }).getAttribute('aria-checked'),
+    ).toBe('false');
   });
 });

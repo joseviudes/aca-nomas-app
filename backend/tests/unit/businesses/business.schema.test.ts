@@ -324,6 +324,7 @@ describe('businessDetailSchema', () => {
       name: 'Kiosco La Esquina',
       description: null,
       category: { slug: 'kiosco', name: 'Kiosco' },
+      locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
       photoUrl: null,
       status: { state: 'closed', closesAt: null, nextOpeningAt: null },
       schedule: {

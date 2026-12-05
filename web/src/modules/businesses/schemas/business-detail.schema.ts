@@ -55,6 +55,7 @@ export const businessDetailSchema = z.object({
   name: z.string(),
   description: z.string().max(MAX_DESCRIPTION_LENGTH).nullable(),
   category: z.object({ slug: z.string(), name: z.string() }),
+  locality: z.object({ slug: z.string(), name: z.string(), province: z.string() }),
   // Hasta US-19 no hay fotos: viene siempre en null.
   photoUrl: z.url().nullable(),
   // El mismo estado que el listado (RN-01): lo calcula la API y la web solo lo muestra.

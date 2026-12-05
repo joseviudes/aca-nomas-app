@@ -5,6 +5,7 @@ import type {
   BusinessState,
 } from '../schemas/business-list.schema';
 import type { CategoryListResponse } from '../schemas/category-list.schema';
+import type { Locality, LocalityListResponse } from '../schemas/locality-list.schema';
 
 // Datos de ejemplo con la forma del contrato (D-40). La web ya usa la API: quedan solo para las
 // pruebas. Nombres inventados; los rubros son los del seed. En el listado, el estado es una muestra
@@ -24,11 +25,62 @@ const CATEGORIES = {
 
 type CategorySlug = keyof typeof CATEGORIES;
 
+const LOCALITIES: Record<
+  string,
+  { slug: string; name: string; province: string; lat: number; lng: number }
+> = {
+  mantilla: {
+    slug: 'mantilla',
+    name: 'Mantilla',
+    province: 'Corrientes',
+    lat: -28.7514,
+    lng: -58.6531,
+  },
+  goya: {
+    slug: 'goya',
+    name: 'Goya',
+    province: 'Corrientes',
+    lat: -29.1407,
+    lng: -59.2626,
+  },
+  resistencia: {
+    slug: 'resistencia',
+    name: 'Resistencia',
+    province: 'Chaco',
+    lat: -27.4514,
+    lng: -58.9867,
+  },
+};
+
+const GOYA_BUSINESSES = new Set(['ferreteria-tuerca-y-clavo', 'kiosco-la-parada']);
+
 // GET /categories con ?limit=100: todos los rubros en una página, ordenados por nombre como la API.
 export function categoryListFixture(): CategoryListResponse {
   const data = Object.entries(CATEGORIES)
     .map(([slug, name]) => ({ slug, name }))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return { data, page: 1, limit: 100, total: data.length };
+}
+
+// GET /localities con ?limit=100: localidades ordenadas por provincia y nombre, con cantidad de
+// negocios activos (no pausados), igual que la API.
+export function localityListFixture(): LocalityListResponse {
+  const counts = new Map<string, number>();
+  for (const item of businessListItemsFixture) {
+    if (item.status.state !== 'paused') {
+      counts.set(item.locality.slug, (counts.get(item.locality.slug) ?? 0) + 1);
+    }
+  }
+
+  const data: Locality[] = Object.values(LOCALITIES)
+    .map((locality) => ({
+      ...locality,
+      businessCount: counts.get(locality.slug) ?? 0,
+    }))
+    .sort(
+      (a, b) => a.province.localeCompare(b.province, 'es') || a.name.localeCompare(b.name, 'es'),
+    );
+
   return { data, page: 1, limit: 100, total: data.length };
 }
 
@@ -76,16 +128,24 @@ const WITHOUT_COORDS = new Set(['bicicleteria-pedal-norte', 'almacen-la-esquinit
 const businessListItemsFixture: BusinessListItem[] = BUSINESSES.map(
   ([slug, name, category, state = 'closed'], index) => {
     const hasCoords = !WITHOUT_COORDS.has(slug);
-    // Coordenadas de ejemplo alrededor de Mantilla, Corrientes (D-20).
-    const lat = hasCoords ? Number((-28.7514 + ((index % 5) - 2) * 0.0012).toFixed(4)) : null;
+    const localityRef = GOYA_BUSINESSES.has(slug) ? LOCALITIES.goya : LOCALITIES.mantilla;
+    // Coordenadas de ejemplo alrededor de la localidad de referencia.
+    const lat = hasCoords
+      ? Number((localityRef.lat + ((index % 5) - 2) * 0.0012).toFixed(4))
+      : null;
     const lng = hasCoords
-      ? Number((-58.6531 + (Math.floor(index / 5) - 2) * 0.0014).toFixed(4))
+      ? Number((localityRef.lng + (Math.floor(index / 5) - 2) * 0.0014).toFixed(4))
       : null;
 
     return {
       slug,
       name,
       category: { slug: category, name: CATEGORIES[category] },
+      locality: {
+        slug: localityRef.slug,
+        name: localityRef.name,
+        province: localityRef.province,
+      },
       photoUrl: null,
       status: {
         state,
@@ -121,18 +181,21 @@ export function businessListFixture({
   page,
   limit,
   category,
+  locality,
   search,
   openNow,
 }: {
   page: number;
   limit: number;
   category?: string;
+  locality?: string;
   search?: string;
   openNow?: boolean;
 }): BusinessListResponse {
   const items = businessListItemsFixture.filter(
     (business) =>
       (!category || business.category.slug === category) &&
+      (!locality || business.locality.slug === locality) &&
       (!search || matchesSearch(business, search)) &&
       (!openNow || business.status.state === 'open'),
   );
@@ -175,6 +238,7 @@ const businessDetailsFixture: BusinessDetail[] = [
     name: 'Panadería La Espiga',
     description: 'Pan casero, facturas y tortas por encargo.',
     category: { slug: 'panaderia', name: CATEGORIES.panaderia },
+    locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
     photoUrl: null,
     status: { state: 'open', closesAt: '2026-11-17T23:00:00.000Z', nextOpeningAt: null },
     schedule: {
@@ -210,6 +274,7 @@ const businessDetailsFixture: BusinessDetail[] = [
     name: 'Kiosco El Recreo',
     description: null,
     category: { slug: 'kiosco', name: CATEGORIES.kiosco },
+    locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
     photoUrl: null,
     status: { state: 'closed', closesAt: null, nextOpeningAt: '2026-11-17T22:00:00.000Z' },
     schedule: {
@@ -241,6 +306,7 @@ const businessDetailsFixture: BusinessDetail[] = [
     name: 'Peluquería Tijeras',
     description: 'Cortes, color y peinados.',
     category: { slug: 'peluqueria', name: CATEGORIES.peluqueria },
+    locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
     photoUrl: null,
     status: { state: 'closed_today', closesAt: null, nextOpeningAt: '2026-11-18T12:00:00.000Z' },
     schedule: {
@@ -270,6 +336,7 @@ const businessDetailsFixture: BusinessDetail[] = [
     name: 'Verdulería Campo Fresco',
     description: null,
     category: { slug: 'verduleria', name: CATEGORIES.verduleria },
+    locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
     photoUrl: null,
     status: { state: 'paused', closesAt: null, nextOpeningAt: null },
     schedule: {

@@ -12,12 +12,30 @@ describe('BusinessListEmpty', () => {
     render(<BusinessListEmpty total={0} openNow />);
 
     expect(screen.getByText('Nada abierto por ahora.')).toBeTruthy();
-    expect(
-      screen.getByText('Podés probar más tarde o ver todos los negocios de Mantilla.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Podés probar más tarde o ver todos los negocios.')).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Ver todos, aunque estén cerrados' }).getAttribute('href'),
     ).toBe('/');
+  });
+
+  it('shows locality-specific empty state and offers viewing all localities', () => {
+    render(<BusinessListEmpty total={0} locality="goya" localityName="Goya" />);
+
+    expect(screen.getByText('Todavía no hay negocios cargados en Goya.')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Ver todas las localidades' }).getAttribute('href'),
+    ).toBe('/');
+  });
+
+  it('preserves locality in links that clear other filters', () => {
+    render(<BusinessListEmpty total={0} locality="goya" openNow search="cafe" />);
+
+    expect(
+      screen.getByRole('link', { name: 'Ver todos, aunque estén cerrados' }).getAttribute('href'),
+    ).toBe('/?locality=goya&q=cafe');
+    expect(screen.getByRole('link', { name: 'Borrar la búsqueda' }).getAttribute('href')).toBe(
+      '/?locality=goya&abierto=si',
+    );
   });
 
   it('shows the openNow empty state combined with category', () => {

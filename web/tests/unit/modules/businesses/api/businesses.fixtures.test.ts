@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   businessListFixture,
   categoryListFixture,
+  localityListFixture,
 } from '@/modules/businesses/api/businesses.fixtures';
 
 // Los datos de ejemplo tienen que comportarse como la API, porque las pruebas se apoyan en ellos.
@@ -70,6 +71,26 @@ describe('businessListFixture', () => {
 
     expect(result.total).toBeGreaterThan(0);
     expect(result.data.every((business) => business.status.state === 'open')).toBe(true);
+  });
+
+  it('filters by locality slug', () => {
+    const result = businessListFixture({ page: 1, limit: 20, locality: 'goya' });
+
+    expect(result.total).toBeGreaterThan(0);
+    expect(result.data.every((business) => business.locality.slug === 'goya')).toBe(true);
+  });
+});
+
+describe('localityListFixture', () => {
+  it('returns localities sorted by province and name', () => {
+    const result = localityListFixture();
+
+    expect(result.data.length).toBeGreaterThan(1);
+    expect(result.data.map((loc) => `${loc.province}:${loc.name}`)).toEqual([
+      'Chaco:Resistencia',
+      'Corrientes:Goya',
+      'Corrientes:Mantilla',
+    ]);
   });
 });
 
