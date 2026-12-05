@@ -40,10 +40,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <SiteHeader
           rightSlot={
             <a
-              href={`${env.NEXT_PUBLIC_PANEL_URL}/ingresar`}
-              className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold text-muted-strong transition-colors duration-150 hover:bg-mint hover:text-brand sm:text-sm"
+              href={`${env.NEXT_PUBLIC_PANEL_URL}/registro`}
+              className="inline-flex min-h-11 items-center rounded-full border border-brand/25 bg-surface px-4 text-xs font-bold text-brand transition-colors duration-150 hover:bg-mint sm:text-sm"
             >
-              ¿Tenés un comercio?
+              Sumá tu negocio
             </a>
           }
         />

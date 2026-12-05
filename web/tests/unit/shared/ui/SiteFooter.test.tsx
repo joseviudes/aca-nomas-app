@@ -9,17 +9,18 @@ afterEach(() => {
 });
 
 describe('SiteFooter', () => {
-  it('renders brand info and discreet owner access links to the panel', () => {
+  it('renders brand info, explore links, and discreet owner access to the panel', () => {
     render(<SiteFooter />);
 
     expect(screen.getByText('AcáNomás')).toBeTruthy();
-    expect(screen.getByText('Mantilla, Corrientes')).toBeTruthy();
-    expect(screen.getByText('¿Tenés un negocio?')).toBeTruthy();
+    expect(screen.getByText('Corrientes, Argentina')).toBeTruthy();
 
-    const loginLink = screen.getByRole<HTMLAnchorElement>('link', { name: 'Ingresá al panel' });
-    const registerLink = screen.getByRole<HTMLAnchorElement>('link', { name: 'Registrate' });
+    const registerLink = screen.getByRole<HTMLAnchorElement>('link', { name: 'Sumá tu negocio' });
+    const loginLink = screen.getByRole<HTMLAnchorElement>('link', { name: 'Acceso al panel' });
+    const openNowLink = screen.getByRole<HTMLAnchorElement>('link', { name: 'Abiertos ahora' });
 
-    expect(loginLink.getAttribute('href')).toBe(`${env.NEXT_PUBLIC_PANEL_URL}/ingresar`);
     expect(registerLink.getAttribute('href')).toBe(`${env.NEXT_PUBLIC_PANEL_URL}/registro`);
+    expect(loginLink.getAttribute('href')).toBe(`${env.NEXT_PUBLIC_PANEL_URL}/ingresar`);
+    expect(openNowLink.getAttribute('href')).toBe('/?abierto=si');
   });
 });
