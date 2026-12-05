@@ -10,6 +10,7 @@ export const BUSINESS_GRID_CLASSES =
 export function BusinessList({
   businesses,
   getDistanceLabel,
+  showLocality = false,
   selectedSlug = null,
   selectOnCardClick = false,
   onSelectBusiness,
@@ -17,6 +18,7 @@ export function BusinessList({
 }: {
   businesses: BusinessListItem[];
   getDistanceLabel?: (business: BusinessListItem) => string | null;
+  showLocality?: boolean;
   selectedSlug?: string | null;
   selectOnCardClick?: boolean;
   onSelectBusiness?: (slug: string) => void;
@@ -33,6 +35,7 @@ export function BusinessList({
           <BusinessCard
             business={business}
             distanceLabel={getDistanceLabel?.(business)}
+            showLocality={showLocality}
             isSelected={selectedSlug === business.slug}
             selectOnCardClick={selectOnCardClick}
             onSelect={

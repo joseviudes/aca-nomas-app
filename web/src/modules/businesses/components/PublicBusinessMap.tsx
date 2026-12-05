@@ -11,6 +11,7 @@ import {
   MANTILLA_CENTER,
   shouldIncludeVisitorInBounds,
   toBusinessMapMarkers,
+  type MapPoint,
 } from '../domain/map-bounds';
 import type { BusinessListItem } from '../schemas/business-list.schema';
 import { BusinessStatusBadge } from './BusinessStatusBadge';
@@ -86,6 +87,8 @@ export interface PublicBusinessMapProps {
   onSelectSlug: (slug: string | null) => void;
   visitorCoords?: { lat: number; lng: number } | null;
   getDistanceLabel?: (business: BusinessListItem) => string | null;
+  center?: MapPoint;
+  localityName?: string;
 }
 
 // Mapa público del listado (US-07): muestra pines según estado, leyenda accesible y vista previa.
@@ -95,6 +98,8 @@ export function PublicBusinessMap({
   onSelectSlug,
   visitorCoords = null,
   getDistanceLabel,
+  center = MANTILLA_CENTER,
+  localityName,
 }: PublicBusinessMapProps) {
   const markers = useMemo(() => toBusinessMapMarkers(businesses), [businesses]);
   const includeVisitor = useMemo(
@@ -109,14 +114,14 @@ export function PublicBusinessMap({
     <div className="flex flex-col gap-3">
       <div className="h-[60dvh] min-h-80 overflow-hidden rounded-card border border-line/25 bg-mint shadow-card lg:h-[calc(100dvh-11rem)] lg:min-h-[28rem]">
         <DynamicLeafletMap
-          center={MANTILLA_CENTER}
+          center={center}
           zoom={DEFAULT_MAP_ZOOM}
           markers={markers}
           selectedId={selectedBusiness?.slug ?? null}
           visitorLocation={visitorCoords}
           includeVisitorInBounds={includeVisitor}
           onMarkerSelect={(slug) => onSelectSlug(slug)}
-          ariaLabel="Mapa de negocios en Mantilla"
+          ariaLabel={localityName ? `Mapa de negocios en ${localityName}` : 'Mapa de negocios'}
         />
       </div>
 

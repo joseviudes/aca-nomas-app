@@ -14,15 +14,22 @@ import { MAX_SEARCH_LENGTH } from '../schemas/business-list.schema';
 // a la derecha.
 export function BusinessSearch({
   search,
+  locality,
   category,
   openNow,
 }: {
   search?: string;
+  locality?: string;
   category?: string;
   openNow?: boolean;
 }) {
   const id = useId();
-  const { value, onChange, onSubmit, isPending } = useSearchField({ search, category, openNow });
+  const { value, onChange, onSubmit, isPending } = useSearchField({
+    search,
+    locality,
+    category,
+    openNow,
+  });
 
   return (
     <form
@@ -64,6 +71,7 @@ export function BusinessSearch({
           className="h-11 w-full rounded-field border border-line/35 bg-surface pr-3.5 pl-10 text-base text-ink transition-colors duration-150 placeholder:text-muted focus:border-accent sm:text-sm"
         />
       </div>
+      {locality && <input type="hidden" name="locality" value={locality} />}
       {category && <input type="hidden" name="rubro" value={category} />}
       {openNow && <input type="hidden" name="abierto" value="si" />}
       <Button

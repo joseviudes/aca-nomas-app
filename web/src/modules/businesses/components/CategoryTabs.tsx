@@ -10,11 +10,13 @@ import type { Category } from '../schemas/category-list.schema';
 // Los rubros siguen siendo enlaces reales para compartir la URL y conservar búsqueda y "abierto ahora".
 export function CategoryTabs({
   categories,
+  locality,
   category,
   search,
   openNow,
 }: {
   categories: Category[];
+  locality?: string;
   // undefined marca "Todo"; null, ninguna (mientras se lee la URL).
   category?: string | null;
   search?: string;
@@ -97,7 +99,7 @@ export function CategoryTabs({
                 return (
                   <li key={slug ?? ''}>
                     <Link
-                      href={listHref({ category: slug, search, openNow })}
+                      href={listHref({ locality, category: slug, search, openNow })}
                       aria-current={isActive ? 'page' : undefined}
                       onClick={() => setIsOpen(false)}
                       className={cx(

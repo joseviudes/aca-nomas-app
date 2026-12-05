@@ -12,12 +12,14 @@ import { BusinessStatusBadge } from './BusinessStatusBadge';
 export function BusinessCard({
   business,
   distanceLabel,
+  showLocality = false,
   isSelected = false,
   selectOnCardClick = false,
   onSelect,
 }: {
   business: BusinessListItem;
   distanceLabel?: string | null;
+  showLocality?: boolean;
   isSelected?: boolean;
   selectOnCardClick?: boolean;
   onSelect?: () => void;
@@ -66,6 +68,9 @@ export function BusinessCard({
             {formatBusinessCategoryMeta(business.category.name, distanceLabel)}
           </p>
           <h3 className="text-base leading-snug font-bold text-ink sm:text-lg">{business.name}</h3>
+          {showLocality && (
+            <p className="text-xs font-medium text-muted">{business.locality.name}</p>
+          )}
           <div className="mt-0.5 sm:hidden">
             <BusinessStatusBadge state={business.status.state} />
           </div>

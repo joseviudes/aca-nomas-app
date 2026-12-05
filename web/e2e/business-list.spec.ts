@@ -214,7 +214,7 @@ test.describe('listado', () => {
     await expectNoHorizontalScroll(page);
   });
 
-  test('con ubicación lejana muestra el aviso de cobertura y "Explorar Mantilla" apaga "Cerca mío"', async ({
+  test('con ubicación lejana muestra el aviso de cobertura y "Explorar sin ubicación" apaga "Cerca mío"', async ({
     context,
     page,
   }) => {
@@ -231,16 +231,63 @@ test.describe('listado', () => {
     await expect(coverageBanner).toBeVisible();
     await expect(
       coverageBanner.getByText(
-        'Todavía no hay comercios registrados en tu zona. Estás viendo los negocios de Mantilla.',
+        'Todavía no hay comercios registrados en tu zona. Estás viendo los negocios disponibles.',
       ),
     ).toBeVisible();
 
-    await coverageBanner.getByRole('button', { name: 'Explorar Mantilla' }).click();
+    await coverageBanner.getByRole('button', { name: 'Explorar sin ubicación' }).click();
 
     await expect(coverageBanner).toHaveCount(0);
     await expect(nearbyButton).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByText(/· (?:\d+ m|\d+,\d km)$/).filter({ visible: true })).toHaveCount(0);
     await expectNoHorizontalScroll(page);
+  });
+
+  test('filtrar localidad desde el selector en el navbar, buscar "goya", preservar filtros y volver a "Todas las localidades"', async ({
+    page,
+  }) => {
+    await page.goto(`/?rubro=${CAFE.category}`);
+
+    const selectorTrigger = page
+      .getByRole('banner')
+      .getByRole('button', { name: 'Todas las localidades' });
+    await expect(selectorTrigger).toBeVisible();
+    await selectorTrigger.click();
+
+    const dialog = page.getByRole('dialog', { name: 'Seleccionar localidad' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByPlaceholder('Buscá ciudad, pueblo o provincia…').fill('goya');
+    await dialog.getByRole('button', { name: /Goya/ }).click();
+
+    await expect(page).toHaveURL(`/?locality=goya&rubro=${CAFE.category}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Negocios de Goya' })).toBeVisible();
+
+    await page.getByRole('banner').getByRole('button', { name: 'Goya' }).click();
+    await page
+      .getByRole('dialog', { name: 'Seleccionar localidad' })
+      .getByRole('button', { name: 'Todas las localidades' })
+      .click();
+
+    await expect(page).toHaveURL(`/?rubro=${CAFE.category}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Negocios locales' })).toBeVisible();
+  });
+
+  test('elegir una localidad manualmente apaga "Cerca mío"', async ({ context, page }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: -28.761, longitude: -58.859 });
+    await page.goto('/');
+
+    const nearbyButton = page.getByRole('button', { name: 'Cerca mío' }).filter({ visible: true });
+    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByRole('banner').getByRole('button', { name: 'Todas las localidades' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Seleccionar localidad' });
+    await dialog.getByPlaceholder('Buscá ciudad, pueblo o provincia…').fill('goya');
+    await dialog.getByRole('button', { name: /Goya/ }).click();
+
+    await expect(page).toHaveURL('/?locality=goya');
+    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByText(/· (?:\d+ m|\d+,\d km)$/).filter({ visible: true })).toHaveCount(0);
   });
 
   test.describe('a 390 px', () => {
@@ -257,6 +304,14 @@ test.describe('listado', () => {
     test('con "Abierto ahora" activo la página no se desplaza de costado', async ({ page }) => {
       await page.goto('/?abierto=si');
       await expect(openNowToggle(page)).toHaveAttribute('aria-checked', 'true');
+
+      await expectNoHorizontalScroll(page);
+    });
+
+    test('abrir el selector de localidades no produce scroll horizontal', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('banner').getByRole('button', { name: 'Todas las localidades' }).click();
+      await expect(page.getByRole('dialog', { name: 'Seleccionar localidad' })).toBeVisible();
 
       await expectNoHorizontalScroll(page);
     });

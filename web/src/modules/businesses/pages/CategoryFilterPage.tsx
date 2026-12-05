@@ -6,9 +6,9 @@ import { CategoryTabs } from '../components/CategoryTabs';
 import { activeCategory } from '../domain/active-category';
 import type { Category } from '../schemas/category-list.schema';
 
-// Lo que la ruta lee de la URL: rubro (?rubro=), búsqueda (?q=) y abierto ahora (?abierto=),
-// ya validados.
-type ListFilters = { category?: string; search?: string; openNow?: boolean };
+// Lo que la ruta lee de la URL: localidad (?locality=), rubro (?rubro=), búsqueda (?q=) y abierto
+// ahora (?abierto=), ya validados.
+type ListFilters = { locality?: string; category?: string; search?: string; openNow?: boolean };
 
 // Filtro por rubro del inicio (US-03): desplegable en el celular y pestañas desde sm.
 // Los rubros salen de la caché (listCategories) y no dependen de la URL, así que el filtro entra en
@@ -48,12 +48,13 @@ async function CategoryFilterWithActive({
   categories: Category[];
   filters: Promise<ListFilters>;
 }) {
-  const { category, search, openNow } = await filters;
+  const { locality, category, search, openNow } = await filters;
 
   // Se calcula una vez para las dos vistas, así nunca marcan rubros distintos.
   return (
     <CategoryFilter
       categories={categories}
+      locality={locality}
       active={activeCategory(categories, category)}
       search={search}
       openNow={openNow}
@@ -64,11 +65,13 @@ async function CategoryFilterWithActive({
 // active: undefined es "Todo"; null, que todavía no se sabe (no se marca ninguna pestaña).
 function CategoryFilter({
   categories,
+  locality,
   active,
   search,
   openNow,
 }: {
   categories: Category[];
+  locality?: string;
   active: string | undefined | null;
   search?: string;
   openNow?: boolean;
@@ -77,11 +80,18 @@ function CategoryFilter({
     <>
       <CategorySelect
         categories={categories}
+        locality={locality}
         category={active ?? undefined}
         search={search}
         openNow={openNow}
       />
-      <CategoryTabs categories={categories} category={active} search={search} openNow={openNow} />
+      <CategoryTabs
+        categories={categories}
+        locality={locality}
+        category={active}
+        search={search}
+        openNow={openNow}
+      />
     </>
   );
 }

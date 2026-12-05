@@ -22,6 +22,7 @@ Qué muestra cada pantalla de la web pública en el mockup, con el detalle del l
 | 0.14 | 01/12/2026 | Tobias | Secciones 1 y 2: qué arman US-05 y US-06 para el orden, la distancia y la versión celular del aviso de ubicación (D-61 y D-62) |
 | 0.15 | 03/12/2026 | Tobias | Sección 5: qué arman US-10 y US-17 para el bloque de contacto, pagos y entregas en la ficha |
 | 0.16 | 05/12/2026 | Equipo | Rediseño visual de inicio y ficha: portada compacta `brand`, barra cohesiva de filtros, tarjetas con elevación/animación sutil, ficha unificada en dos columnas con panel lateral sticky y mini-mapa, y acceso discreto al panel en el pie |
+| 0.17 | 05/12/2026 | Equipo | Sección 1: selector de localidades en el encabezado (`SiteHeader` + `LocalitySelector`), toggle ON/OFF de «Cerca mío» con aviso de cobertura (`NearbyCoverageBanner`), portada dinámica y localidad visible en tarjetas |
 
 ## Índice
 
@@ -192,6 +193,12 @@ Si el visitante niega el permiso, ocurre un error al ubicar o el navegador no so
 
 - **Encabezado y pie:** `SiteHeader` queda fijo arriba (`sticky top-0`) con la marca `acánomás` y la píldora discreta `"Mantilla"`. `SiteFooter` suma a la derecha un acceso compacto y discreto para dueños (`"¿Tenés un negocio?"` con los enlaces `"Ingresá al panel"` hacia `${NEXT_PUBLIC_PANEL_URL}/ingresar` y `"Registrate"` hacia `${NEXT_PUBLIC_PANEL_URL}/registro`).
 - **Inicio (`/`):** portada compacta `bg-brand text-paper` con el título `"Negocios de Mantilla"`, bajada breve y `BusinessSearch` integrado; debajo, barra de filtros en una sola fila con el desplegable `"Rubro: Todo ▾"` en escritorio (`CategoryTabs`, desplegable nativo en celular), el interruptor `"Abierto ahora"` y `"Limpiar filtros"` cuando hay algún filtro activo. Las tarjetas de escritorio (`BusinessCard`) muestran superficie limpia (`bg-surface`), elevación cálida sutil al pasar el puntero, zoom suave en la foto, flecha animada en `"Ver ficha →"` y entrada escalonada (`motion-safe:animate-fade-up`).
+
+### Selector de localidades y toggle «Cerca mío» (05/12/2026)
+
+- **Selector de localidades (`SiteHeader` + `LocalitySelector`):** reemplaza la píldora fija del encabezado por un selector interactivo sincronizado con el parámetro de URL `?locality=`. Incluye un buscador rápido por ciudad, pueblo o provincia, la opción `"Todas las localidades"` y una lista agrupada por provincia con la cantidad de comercios activos de cada localidad.
+- **Convivencia con «Cerca mío»:** el interruptor «Cerca mío» funciona como un toggle ON/OFF real; al desactivarse, deja de filtrar por cercanía y oculta el punto del visitante en el mapa. Al elegir una localidad manualmente, «Cerca mío» se apaga de forma automática. Si el visitante activa la ubicación y está a más de 25 km de la cobertura disponible, se muestra el aviso `NearbyCoverageBanner` con accesos rápidos a las localidades disponibles.
+- **Portada dinámica y tarjetas:** el título y la bajada de la portada se adaptan a la localidad elegida (o muestran una portada general cuando está seleccionada `"Todas las localidades"`). Al listar todas las localidades, cada tarjeta muestra también el nombre de la localidad del negocio.
 
 ### Qué no entra en el MVP
 

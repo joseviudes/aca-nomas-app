@@ -42,6 +42,15 @@ describe('BusinessCard', () => {
     expect(screen.getByText(`${baseBusiness.category.name} · 350 m`)).toBeTruthy();
   });
 
+  it('shows the locality name in a separate line only when showLocality is true', () => {
+    const { rerender } = render(<BusinessCard business={baseBusiness} distanceLabel="350 m" />);
+    expect(screen.queryByText(baseBusiness.locality.name)).toBeNull();
+
+    rerender(<BusinessCard business={baseBusiness} distanceLabel="350 m" showLocality />);
+    expect(screen.getByText(`${baseBusiness.category.name} · 350 m`)).toBeTruthy();
+    expect(screen.getByText(baseBusiness.locality.name)).toBeTruthy();
+  });
+
   it('opens the detail page from both the card body and "Ver ficha" in list mode', () => {
     render(<BusinessCard business={baseBusiness} />);
 

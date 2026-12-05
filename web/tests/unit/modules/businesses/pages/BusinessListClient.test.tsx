@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { businessListFixture } from '@/modules/businesses/api/businesses.fixtures';
+import {
+  businessListFixture,
+  localityListFixture,
+} from '@/modules/businesses/api/businesses.fixtures';
 import { BusinessListUiProvider } from '@/modules/businesses/components/BusinessListUiProvider';
 import type {
   LocatedBusinessListState,
@@ -283,9 +286,10 @@ describe('BusinessListClient', () => {
     expect(screen.queryByText(/· 420 m$/)).toBeNull();
   });
 
-  it('shows NearbyCoverageBanner when closest business exceeds 25 km and disables nearby on Explorar Mantilla', () => {
+  it('shows NearbyCoverageBanner when closest business exceeds 25 km and disables nearby on Explorar sin ubicación', () => {
     const coords = { lat: -34.6037, lng: -58.3816 };
     const initialResult = businessListFixture({ page: 1, limit: 2 });
+    const localities = localityListFixture().data;
     const farLocatedResult = {
       ...initialResult,
       data: initialResult.data.map((business, index) => ({
@@ -308,22 +312,75 @@ describe('BusinessListClient', () => {
         : { result: fallback, isUpdating: false, hasLocatedResult: false },
     );
 
-    render(<BusinessListClient initialResult={initialResult} page={1} />);
+    render(<BusinessListClient initialResult={initialResult} page={1} localities={localities} />);
 
     const coverageBanner = screen.getByRole('complementary', { name: 'Cobertura' });
     expect(coverageBanner).toBeTruthy();
     expect(
       screen.getByText(
-        'Todavía no hay comercios registrados en tu zona. Estás viendo los negocios de Mantilla.',
+        'Todavía no hay comercios registrados en tu zona. Estás viendo los negocios disponibles.',
       ),
     ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Goya' }).getAttribute('href')).toBe('/?locality=goya');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Explorar Mantilla' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Explorar sin ubicación' }));
 
     expect(screen.queryByRole('complementary', { name: 'Cobertura' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Cerca mío' }).getAttribute('aria-pressed')).toBe(
       'false',
     );
     expect(screen.queryByText(/· 650,0 km$/)).toBeNull();
+  });
+
+  it('disables nearby automatically when switching to a manual locality inside BusinessListUiProvider', () => {
+    const coords = { lat: -28.761, lng: -58.859 };
+    const initialResult = businessListFixture({ page: 1, limit: 2 });
+    const locatedResult = {
+      ...initialResult,
+      data: initialResult.data.map((business) => ({
+        ...business,
+        distanceMeters: 350,
+        distanceFormatted: '350 m',
+      })),
+    };
+
+    useVisitorLocationMock.mockReturnValue({
+      status: 'granted',
+      coords,
+      isRetrying: false,
+      wasRetriedAfterDenial: false,
+      requestLocation: vi.fn(),
+    });
+    useLocatedBusinessListMock.mockImplementation(({ initialResult: fallback, coords: active }) =>
+      active
+        ? { result: locatedResult, isUpdating: false, hasLocatedResult: true }
+        : { result: fallback, isUpdating: false, hasLocatedResult: false },
+    );
+
+    const { rerender } = render(
+      <BusinessListUiProvider>
+        <BusinessListClient key="::0:1" initialResult={initialResult} page={1} />
+      </BusinessListUiProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Cerca mío' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+
+    rerender(
+      <BusinessListUiProvider>
+        <BusinessListClient
+          key="goya::0:1"
+          initialResult={initialResult}
+          page={1}
+          locality="goya"
+        />
+      </BusinessListUiProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Cerca mío' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    expect(screen.queryByText(/· 350 m$/)).toBeNull();
   });
 });

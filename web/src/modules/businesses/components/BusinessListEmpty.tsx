@@ -22,11 +22,15 @@ const linkClass =
 //   filtros activos.
 export function BusinessListEmpty({
   total,
+  locality,
+  localityName,
   category,
   search,
   openNow,
 }: {
   total: number;
+  locality?: string;
+  localityName?: string;
   category?: string;
   search?: string;
   openNow?: boolean;
@@ -36,10 +40,10 @@ export function BusinessListEmpty({
       <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
         <p className="text-base">No encontramos «{search}» abierto ahora en este rubro.</p>
         <div className="flex flex-wrap gap-3">
-          <Link href={listHref({ search, category })} className={linkClass}>
+          <Link href={listHref({ locality, search, category })} className={linkClass}>
             Ver todos, aunque estén cerrados
           </Link>
-          <Link href={listHref({ search, openNow: true })} className={linkClass}>
+          <Link href={listHref({ locality, search, openNow: true })} className={linkClass}>
             Buscar en todos los rubros
           </Link>
         </div>
@@ -52,10 +56,10 @@ export function BusinessListEmpty({
       <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
         <p className="text-base">No encontramos negocios abiertos ahora para «{search}».</p>
         <div className="flex flex-wrap gap-3">
-          <Link href={listHref({ search })} className={linkClass}>
+          <Link href={listHref({ locality, search })} className={linkClass}>
             Ver todos, aunque estén cerrados
           </Link>
-          <Link href={listHref({ openNow: true })} className={linkClass}>
+          <Link href={listHref({ locality, openNow: true })} className={linkClass}>
             Borrar la búsqueda
           </Link>
         </div>
@@ -68,10 +72,10 @@ export function BusinessListEmpty({
       <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
         <p className="text-base">No hay negocios de este rubro abiertos ahora.</p>
         <div className="flex flex-wrap gap-3">
-          <Link href={listHref({ category })} className={linkClass}>
+          <Link href={listHref({ locality, category })} className={linkClass}>
             Ver todos, aunque estén cerrados
           </Link>
-          <Link href={listHref({ openNow: true })} className={linkClass}>
+          <Link href={listHref({ locality, openNow: true })} className={linkClass}>
             Ver abiertos en todos los rubros
           </Link>
         </div>
@@ -84,9 +88,13 @@ export function BusinessListEmpty({
       <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
         <div className="flex flex-col gap-1">
           <p className="font-display text-xl font-bold">Nada abierto por ahora.</p>
-          <p className="text-base">Podés probar más tarde o ver todos los negocios de Mantilla.</p>
+          <p className="text-base">
+            {localityName
+              ? `Podés probar más tarde o ver todos los negocios de ${localityName}.`
+              : 'Podés probar más tarde o ver todos los negocios.'}
+          </p>
         </div>
-        <Link href={listHref()} className={linkClass}>
+        <Link href={listHref({ locality })} className={linkClass}>
           Ver todos, aunque estén cerrados
         </Link>
       </Card>
@@ -98,10 +106,10 @@ export function BusinessListEmpty({
       <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
         <p className="text-base">No encontramos «{search}» en este rubro.</p>
         <div className="flex flex-wrap gap-3">
-          <Link href={listHref({ search })} className={linkClass}>
+          <Link href={listHref({ locality, search })} className={linkClass}>
             Buscar en todos los rubros
           </Link>
-          <Link href={listHref({ category })} className={linkClass}>
+          <Link href={listHref({ locality, category })} className={linkClass}>
             Borrar la búsqueda
           </Link>
         </div>
@@ -113,8 +121,21 @@ export function BusinessListEmpty({
     return (
       <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
         <p className="text-base">No encontramos negocios para «{search}».</p>
-        <Link href={listHref()} className={linkClass}>
+        <Link href={listHref({ locality })} className={linkClass}>
           Borrar la búsqueda
+        </Link>
+      </Card>
+    );
+  }
+
+  if (total === 0 && !category && locality) {
+    return (
+      <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
+        <p className="text-base">
+          Todavía no hay negocios cargados en {localityName ?? 'esta localidad'}.
+        </p>
+        <Link href={listHref()} className={linkClass}>
+          Ver todas las localidades
         </Link>
       </Card>
     );
@@ -123,7 +144,7 @@ export function BusinessListEmpty({
   if (total === 0 && !category) {
     return (
       <Card tone="mint" as="section">
-        <p className="text-base">Todavía no hay negocios cargados en Mantilla.</p>
+        <p className="text-base">Todavía no hay negocios cargados.</p>
       </Card>
     );
   }
@@ -132,7 +153,7 @@ export function BusinessListEmpty({
     return (
       <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
         <p className="text-base">No hay negocios de este rubro todavía.</p>
-        <Link href={listHref()} className={linkClass}>
+        <Link href={listHref({ locality })} className={linkClass}>
           Ver todos
         </Link>
       </Card>
@@ -142,7 +163,7 @@ export function BusinessListEmpty({
   return (
     <Card tone="mint" as="section" className="flex flex-col items-start gap-4">
       <p className="text-base">Esta página no tiene negocios.</p>
-      <Link href={listHref({ category, search, openNow })} className={linkClass}>
+      <Link href={listHref({ locality, category, search, openNow })} className={linkClass}>
         Ir a la primera página
       </Link>
     </Card>

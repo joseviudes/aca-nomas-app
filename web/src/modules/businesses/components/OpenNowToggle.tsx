@@ -9,10 +9,12 @@ import { listHref } from '../domain/list-href';
 // lista nueva desde la API, conserva búsqueda y rubro y vuelve a la primera página.
 export function OpenNowToggle({
   openNow = false,
+  locality,
   category,
   search,
 }: {
   openNow?: boolean;
+  locality?: string;
   category?: string;
   search?: string;
 }) {
@@ -23,7 +25,7 @@ export function OpenNowToggle({
     const next = !optimisticOpenNow;
     startTransition(() => {
       setOptimisticOpenNow(next);
-      router.push(listHref({ category, search, openNow: next }), { scroll: false });
+      router.push(listHref({ locality, category, search, openNow: next }), { scroll: false });
     });
   }
 

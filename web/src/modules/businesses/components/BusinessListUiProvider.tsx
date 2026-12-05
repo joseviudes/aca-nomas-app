@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { useVisitorLocation, type VisitorLocationState } from '../hooks/use-visitor-location';
 import type { ListViewMode } from './MapViewToggle';
 
@@ -9,6 +9,7 @@ export type BusinessListUiState = {
   setViewMode: (view: ListViewMode) => void;
   isNearbyEnabled: boolean;
   setIsNearbyEnabled: (enabled: boolean) => void;
+  syncLocality: (locality: string | undefined) => void;
   location: VisitorLocationState;
 };
 
@@ -20,10 +21,39 @@ export function BusinessListUiProvider({ children }: { children: ReactNode }) {
   const [viewMode, setViewMode] = useState<ListViewMode>('list');
   const [isNearbyEnabled, setIsNearbyEnabled] = useState(true);
   const location = useVisitorLocation();
+  const hasSyncedLocalityRef = useRef(false);
+  const lastLocalityRef = useRef<string | undefined>(undefined);
+
+  // Al entrar directo con ?locality= o al elegir manualmente otra localidad, apaga "Cerca mío"
+  // para que mande la localidad elegida; en "/" sin ?locality= mantiene "Cerca mío" encendido.
+  const syncLocality = useCallback((locality: string | undefined) => {
+    if (!hasSyncedLocalityRef.current) {
+      hasSyncedLocalityRef.current = true;
+      lastLocalityRef.current = locality;
+      if (locality) {
+        setIsNearbyEnabled(false);
+      }
+      return;
+    }
+
+    if (locality !== lastLocalityRef.current) {
+      lastLocalityRef.current = locality;
+      if (locality) {
+        setIsNearbyEnabled(false);
+      }
+    }
+  }, []);
 
   return (
     <BusinessListUiContext.Provider
-      value={{ viewMode, setViewMode, isNearbyEnabled, setIsNearbyEnabled, location }}
+      value={{
+        viewMode,
+        setViewMode,
+        isNearbyEnabled,
+        setIsNearbyEnabled,
+        syncLocality,
+        location,
+      }}
     >
       {children}
     </BusinessListUiContext.Provider>

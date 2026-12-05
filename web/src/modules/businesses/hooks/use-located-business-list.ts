@@ -6,6 +6,7 @@ import type { Coordinates } from './use-visitor-location';
 export type LocatedBusinessListFetcher = (params: {
   page: number;
   category?: string;
+  locality?: string;
   search?: string;
   openNow?: boolean;
   lat: number;
@@ -16,6 +17,7 @@ export type UseLocatedBusinessListParams = {
   initialResult: BusinessListResponse;
   page: number;
   category?: string;
+  locality?: string;
   search?: string;
   openNow?: boolean;
   coords: Coordinates | null;
@@ -39,6 +41,7 @@ export function useLocatedBusinessList({
   initialResult,
   page,
   category,
+  locality,
   search,
   openNow,
   coords,
@@ -48,7 +51,7 @@ export function useLocatedBusinessList({
   const lng = coords?.lng;
   const requestKey =
     lat !== undefined && lng !== undefined
-      ? `${page}|${category ?? ''}|${search ?? ''}|${openNow ? '1' : '0'}|${lat}|${lng}`
+      ? `${page}|${locality ?? ''}|${category ?? ''}|${search ?? ''}|${openNow ? '1' : '0'}|${lat}|${lng}`
       : null;
 
   const [settled, setSettled] = useState<SettledFetch | null>(null);
@@ -61,7 +64,7 @@ export function useLocatedBusinessList({
     const currentRequestId = requestIdRef.current + 1;
     requestIdRef.current = currentRequestId;
 
-    fetcher({ page, category, search, openNow, lat, lng })
+    fetcher({ page, category, locality, search, openNow, lat, lng })
       .then((nextResult) => {
         if (cancelled || requestIdRef.current !== currentRequestId) return;
         setSettled({ key: requestKey, result: nextResult });
@@ -75,7 +78,7 @@ export function useLocatedBusinessList({
     return () => {
       cancelled = true;
     };
-  }, [requestKey, page, category, search, openNow, lat, lng, fetcher]);
+  }, [requestKey, page, category, locality, search, openNow, lat, lng, fetcher]);
 
   const isUpdating = requestKey !== null && settled?.key !== requestKey;
   const hasLocatedResult =

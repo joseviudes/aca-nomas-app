@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Figtree, Urbanist } from 'next/font/google';
+import { Suspense } from 'react';
+import { LocalitySelectorPage, LocalitySelectorSkeleton } from '@/modules/businesses';
 import { SiteFooter } from '@/shared/ui/SiteFooter';
 import { SiteHeader } from '@/shared/ui/SiteHeader';
 import './globals.css';
@@ -36,7 +38,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             Para ver los negocios, activá JavaScript en tu navegador.
           </p>
         </noscript>
-        <SiteHeader />
+        <SiteHeader
+          rightSlot={
+            <Suspense fallback={<LocalitySelectorSkeleton />}>
+              <LocalitySelectorPage />
+            </Suspense>
+          }
+        />
         <div className="flex-1">{children}</div>
         <SiteFooter />
       </body>

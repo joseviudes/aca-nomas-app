@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { cx } from '@/shared/ui/class-names';
 import { BusinessList } from '../components/BusinessList';
 import { BusinessListHeader } from '../components/BusinessListHeader';
@@ -17,10 +17,14 @@ import { formatDistance, isOutsideNearbyCoverage } from '../domain/distance';
 import { useLocatedBusinessList } from '../hooks/use-located-business-list';
 import { useVisitorLocation } from '../hooks/use-visitor-location';
 import type { BusinessListItem, BusinessListResponse } from '../schemas/business-list.schema';
+import type { Locality } from '../schemas/locality-list.schema';
 
 export type BusinessListClientProps = {
   initialResult: BusinessListResponse;
   page: number;
+  locality?: string;
+  activeLocality?: Locality;
+  localities?: Locality[];
   category?: string;
   search?: string;
   openNow?: boolean;
@@ -42,12 +46,33 @@ export function BusinessListClient(props: BusinessListClientProps) {
 
 function BusinessListClientWithLocalUi(props: BusinessListClientProps) {
   const [viewMode, setViewMode] = useState<ListViewMode>('list');
-  const [isNearbyEnabled, setIsNearbyEnabled] = useState(true);
+  const [isNearbyEnabled, setIsNearbyEnabled] = useState(!props.locality);
   const location = useVisitorLocation();
+  const hasSyncedLocalityRef = useRef(false);
+  const lastLocalityRef = useRef<string | undefined>(props.locality);
+
+  const syncLocality = useCallback((locality: string | undefined) => {
+    if (!hasSyncedLocalityRef.current) {
+      hasSyncedLocalityRef.current = true;
+      lastLocalityRef.current = locality;
+      if (locality) {
+        setIsNearbyEnabled(false);
+      }
+      return;
+    }
+
+    if (locality !== lastLocalityRef.current) {
+      lastLocalityRef.current = locality;
+      if (locality) {
+        setIsNearbyEnabled(false);
+      }
+    }
+  }, []);
+
   return (
     <BusinessListClientView
       {...props}
-      ui={{ viewMode, setViewMode, isNearbyEnabled, setIsNearbyEnabled, location }}
+      ui={{ viewMode, setViewMode, isNearbyEnabled, setIsNearbyEnabled, syncLocality, location }}
     />
   );
 }
@@ -55,25 +80,37 @@ function BusinessListClientWithLocalUi(props: BusinessListClientProps) {
 function BusinessListClientView({
   initialResult,
   page,
+  locality,
+  activeLocality,
+  localities,
   category,
   search,
   openNow,
   ui,
 }: BusinessListClientProps & { ui: BusinessListUiState }) {
-  const { viewMode, setViewMode, isNearbyEnabled, setIsNearbyEnabled, location } = ui;
+  const { viewMode, setViewMode, isNearbyEnabled, setIsNearbyEnabled, syncLocality, location } = ui;
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+
+  useEffect(() => {
+    syncLocality(locality);
+  }, [syncLocality, locality]);
 
   const { status, coords, isRetrying, wasRetriedAfterDenial, requestLocation } = location;
   const activeCoords = isNearbyEnabled ? coords : null;
   const { result, isUpdating, hasLocatedResult } = useLocatedBusinessList({
     initialResult,
     page,
+    locality,
     category,
     search,
     openNow,
     coords: activeCoords,
   });
   const isNearbyActive = isNearbyEnabled && hasLocatedResult;
+  const quickLocalities = localities?.filter((item) => item.slug !== locality).slice(0, 4);
+  const mapCenter = activeLocality
+    ? { lat: activeLocality.lat, lng: activeLocality.lng }
+    : undefined;
 
   // Limpia la selección si el negocio desaparece tras cambiar filtros o paginación.
   const activeSelectedSlug =
@@ -120,7 +157,11 @@ function BusinessListClientView({
         onRequestLocation={handleRequestLocationFromBanner}
       />
       {isNearbyActive && isOutsideNearbyCoverage(result.data) && (
-        <NearbyCoverageBanner onExploreLocality={() => setIsNearbyEnabled(false)} />
+        <NearbyCoverageBanner
+          localityName={activeLocality?.name}
+          quickLocalities={quickLocalities}
+          onExploreLocality={() => setIsNearbyEnabled(false)}
+        />
       )}
       {/* Títulos en orden: h1 de la ruta, h2 con la cantidad y h3 por negocio. */}
       <section aria-busy={isUpdating} className="flex flex-col gap-4 sm:gap-5">
@@ -174,6 +215,7 @@ function BusinessListClientView({
           <div className={cx(viewMode === 'map' && 'hidden lg:block')}>
             <BusinessList
               businesses={result.data}
+              showLocality={!locality}
               selectedSlug={activeSelectedSlug}
               selectOnCardClick={viewMode === 'map'}
               onSelectBusiness={handleSelectFromList}
@@ -188,6 +230,8 @@ function BusinessListClientView({
               onSelectSlug={setSelectedSlug}
               visitorCoords={activeCoords}
               getDistanceLabel={getDistanceLabel}
+              center={mapCenter}
+              localityName={activeLocality?.name}
             />
           </div>
         </div>
@@ -196,6 +240,7 @@ function BusinessListClientView({
         page={result.page}
         limit={result.limit}
         total={result.total}
+        locality={locality}
         category={category}
         search={search}
         openNow={openNow}
