@@ -55,6 +55,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.47    | 03/12/2026 | José            | Agrega y acepta D-67: enlaces de contacto de la ficha pública (`url` en cada canal y `directionsUrl` para "Cómo llegar"), de US-10 BE |
 | 0.48    | 03/12/2026 | José            | Agrega y acepta D-68: subida de la foto del negocio (`PUT /api/businesses/:slug/photo`), puerto `StorageService` con adaptador local y de Supabase Storage, y validación por el contenido del archivo, de US-19 BE. Completa D-14 |
 | 0.49    | 03/12/2026 | José            | Agrega y acepta D-69: ubicación del negocio (`lat` y `lng` en el listado, en la ficha del dueño y al editar), de US-07·18 BE. Completa D-13 y D-67 |
+| 0.50    | 05/12/2026 | Equipo AcáNomás | Agrega y acepta D-70: múltiples localidades (`GET /api/localities`, filtro `locality` en `GET /api/businesses` y seed ampliado) |
 
 ## Índice
 
@@ -129,6 +130,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-67 | Enlaces de contacto de la ficha pública: `url` en cada canal y `directionsUrl`          | Aceptada                                                  |
 | D-68 | Subida de la foto del negocio: `StorageService`, validación por contenido y Supabase Storage | Aceptada                                                  |
 | D-69 | Ubicación del negocio: `lat` y `lng` en el listado, en la ficha del dueño y al editar | Aceptada                                                  |
+| D-70 | Múltiples localidades: `GET /api/localities`, filtro `locality` en `GET /api/businesses` y seed ampliado | Aceptada |
 
 ---
 
@@ -1053,3 +1055,20 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:**
   - Surgió en US-07·18 (`[BE] Coordenadas para mapas`). Las consumen `US-07 [WEB] Mapa público` y `US-18 [PANEL] Selector de ubicación`.
   - La ubicación de un negocio es pública (el pin está en el mapa y `directionsUrl` la contiene): el dueño elige el punto sabiendo eso. Es el dato de su local, no el de una persona.
+
+## D-70 Múltiples localidades: `GET /api/localities`, filtro `locality` en `GET /api/businesses` y seed ampliado
+
+- **Decisión:**
+  - **Modelo `Locality` ampliado:** la tabla `localities` suma las columnas obligatorias `slug` (único), `province`, `latitude` y `longitude`. La migración completa las filas existentes antes de aplicar `NOT NULL` y agrega las restricciones `CHECK` geográficas `localities_latitude_check` (`-90` a `90`) y `localities_longitude_check` (`-180` a `180`).
+  - **`GET /api/localities`:** endpoint público paginado con el envoltorio estándar `{ data, page, limit, total }` (D-25), ordenado por `province` y `name`. Cada localidad devuelve `{ slug, name, province, lat, lng, businessCount }`, donde `businessCount` cuenta únicamente los negocios activos (`isPaused: false`).
+  - **`GET /api/businesses`:** suma el parámetro de consulta opcional `locality` (slug de localidad). Es retrocompatible: cuando se omite no filtra por localidad, y cuando el slug no existe devuelve lista vacía (`data: []`, `total: 0`). Cada ítem del listado incorpora el objeto aditivo `locality: { slug, name, province }`.
+  - **Seed ampliado:** carga 4 localidades de Corrientes —Mantilla (primera, para conservarla como la más antigua que asigna `POST /api/businesses` según D-65), Corrientes Capital, Goya y Bella Vista— con 20 negocios en total (10 en Mantilla, 4 en Corrientes Capital, 3 en Goya y 3 en Bella Vista) y 20 cuentas de dueño (`owner1` a `owner20`).
+- **Motivo:** habilita el filtrado por localidad y el centrado del mapa en múltiples ciudades sin romper clientes existentes ni el alta de negocios del panel (D-65). Excluir los negocios pausados de `businessCount` refleja la cantidad real de comercios activos por localidad. Devolver lista vacía ante un slug inexistente mantiene coherencia con el filtro `category` (US-03).
+- **Descartado:**
+  - **Hacer obligatorio el parámetro `locality` en `GET /api/businesses`.** Rompería la compatibilidad con los clientes y pruebas actuales.
+  - **Responder `404` cuando `locality` no existe.** Contradice el comportamiento de `category` y obliga a manejar un error extra para un filtro sin resultados.
+  - **Contar negocios pausados en `businessCount`.** Inflaría el conteo frente a los comercios activos de la localidad.
+  - **Devolver `GET /api/localities` sin paginación.** Va contra la regla de listas siempre paginadas de D-25.
+- **Nota:**
+  - Surgió en `🟪 [BE] Múltiples localidades y seed ampliado` (`feat/be-multiple-localities-and-seed`).
+  - `POST /api/businesses` mantiene la asignación automática a la localidad más antigua (Mantilla, D-65) mientras el panel no incorpore selector de localidad.

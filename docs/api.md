@@ -18,6 +18,7 @@ Las reglas comunes a todos los endpoints y la lista de endpoints del MVP. El det
 | 0.10 | 03/12/2026 | José | La ficha pública suma `url` en cada canal y `directionsUrl` para "Cómo llegar" (D-67) |
 | 0.11 | 03/12/2026 | José | Define `PUT /api/businesses/:slug/photo` (D-68) y suma los errores `PHOTO_REQUIRED`, `FILE_TOO_LARGE` y `UNSUPPORTED_MEDIA_TYPE`. `photoUrl` ya trae la URL de la foto |
 | 0.12 | 03/12/2026 | José | El listado de negocios y la ficha del dueño suman `lat` y `lng` (el pin del mapa). `PATCH /api/businesses/:slug` guarda la ubicación (D-69) |
+| 0.13 | 05/12/2026 | Equipo AcáNomás | Agrega `GET /api/localities` y suma el filtro opcional `locality` más el campo `locality` en `GET /api/businesses` (D-70) |
 
 ## Índice
 
@@ -157,9 +158,10 @@ Los marcados como **propuesta** no tienen la ruta escrita en la historia. Quien 
 | Método y ruta | Qué hace | Historias |
 |---|---|---|
 | `GET /api/health` | Comprueba que la API responde. **Ya existe** | — |
-| `GET /api/businesses` | Listado paginado de negocios de la localidad. Filtros: `q` (texto), `category` (slug del rubro), `openNow`, `lat` y `lng` (ubicación del visitante, van juntas). Orden: abiertos primero y los más cercanos (D-61). Incluye estado, distancia y la ubicación de cada negocio (`lat` y `lng`, `null` si no la marcó; D-69) | US-01 a US-07 |
+| `GET /api/businesses` | Listado paginado de negocios. Filtros: `q` (texto), `category` (slug del rubro), `locality` (slug de la localidad, opcional; sin filtro si se omite y lista vacía si no existe; D-70), `openNow`, `lat` y `lng` (ubicación del visitante, van juntas). Orden: abiertos primero y los más cercanos (D-61). Incluye estado, distancia, la ubicación de cada negocio (`lat` y `lng`, `null` si no la marcó; D-69) y su localidad (`locality: { slug, name, province }`; D-70) | US-01 a US-07 |
 | `GET /api/businesses/:slug` | Ficha pública: datos, estado actual, hora de cierre o próxima apertura, horario semanal, canales visibles con su enlace (`url`; los ocultos no salen, RN-06), enlace de "Cómo llegar" (`directionsUrl`, `null` sin ubicación; D-67), medios de pago, entregas y foto | US-08 a US-11, US-16, US-17 |
 | `GET /api/categories` | Lista de rubros para el filtro | US-03 |
+| `GET /api/localities` | Listado paginado de localidades, ordenado por provincia y nombre. Incluye `slug`, `name`, `province`, coordenadas de referencia (`lat`, `lng`) y `businessCount` solo de negocios activos (`isPaused: false`) (D-70) | — |
 
 ### Cuenta del dueño
 

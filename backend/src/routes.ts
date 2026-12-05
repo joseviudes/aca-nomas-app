@@ -15,6 +15,8 @@ import {
 } from './modules/businesses/routes/owner-businesses.routes.js';
 import { createOwnerHoursRouter } from './modules/businesses/routes/owner-hours.routes.js';
 import { createOwnerPhotoRouter } from './modules/businesses/routes/owner-photo.routes.js';
+import type { LocalityController } from './modules/localities/controllers/locality.controller.js';
+import { createLocalitiesRouter } from './modules/localities/routes/localities.routes.js';
 import { createOpenApiDocument } from './openapi.js';
 
 export interface ApiRouterOptions {
@@ -26,6 +28,7 @@ export interface ApiRouterOptions {
   ownerBusinessController?: OwnerBusinessController;
   ownerHoursController?: OwnerHoursController;
   ownerPhotoController?: OwnerPhotoController;
+  localityController?: LocalityController;
   requireAuth?: RequestHandler;
   requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
@@ -39,6 +42,7 @@ export function createApiRouter({
   ownerBusinessController = container.ownerBusinessController,
   ownerHoursController = container.ownerHoursController,
   ownerPhotoController = container.ownerPhotoController,
+  localityController = container.localityController,
   requireAuth = container.requireAuth,
   requireBusinessOwner = container.requireBusinessOwner,
   loginRateLimit = container.loginRateLimit,
@@ -65,6 +69,7 @@ export function createApiRouter({
   );
   router.use('/me', createMeRouter(ownerBusinessController, { requireAuth }));
   router.use('/categories', createCategoriesRouter(container.categoryController));
+  router.use('/localities', createLocalitiesRouter(localityController));
 
   if (apiDocs) {
     // Se arma una sola vez al levantar el servidor, no en cada request.

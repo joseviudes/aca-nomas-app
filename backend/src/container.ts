@@ -22,6 +22,9 @@ import { CategoryService } from './modules/businesses/services/category.service.
 import { OwnerBusinessService } from './modules/businesses/services/owner-business.service.js';
 import { OwnerHoursService } from './modules/businesses/services/owner-hours.service.js';
 import { OwnerPhotoService } from './modules/businesses/services/owner-photo.service.js';
+import { LocalityController } from './modules/localities/controllers/locality.controller.js';
+import { PrismaLocalityRepository } from './modules/localities/repositories/prisma-locality.repository.js';
+import { LocalityService } from './modules/localities/services/locality.service.js';
 import { OpeningHoursService } from './modules/opening-hours/services/opening-hours.service.js';
 import { SessionCookie } from './shared/http/session-cookie.js';
 import { createLoginRateLimit } from './shared/middlewares/login-rate-limit.js';
@@ -73,6 +76,8 @@ const ownerHoursService = new OwnerHoursService(
 );
 const categoryRepository = new PrismaCategoryRepository(prisma);
 const categoryService = new CategoryService(categoryRepository);
+const localityRepository = new PrismaLocalityRepository(prisma);
+const localityService = new LocalityService(localityRepository);
 
 export const container = {
   authController: new AuthController(authService, sessionCookie),
@@ -86,6 +91,7 @@ export const container = {
   ownerHoursController: new OwnerHoursController(ownerHoursService),
   ownerPhotoController: new OwnerPhotoController(ownerPhotoService),
   categoryController: new CategoryController(categoryService),
+  localityController: new LocalityController(localityService),
 };
 
 // Con el driver local, la API sirve la carpeta de fotos (app.ts); con Supabase no hay nada que servir.

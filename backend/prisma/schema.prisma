@@ -26,7 +26,11 @@ enum ChannelType {
 
 model Locality {
   id         String     @id @default(uuid(7)) @db.Uuid
+  slug       String     @unique
   name       String     @unique
+  province   String
+  latitude   Float
+  longitude  Float
   // Zona horaria IANA, por ejemplo America/Argentina/Buenos_Aires (D-12).
   timezone   String
   createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)

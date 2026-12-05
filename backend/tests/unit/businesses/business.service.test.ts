@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   businessDetailSchema,
+  businessListQuerySchema,
   businessListResponseSchema,
 } from '../../../src/modules/businesses/schemas/business.schema.js';
 import { BusinessService } from '../../../src/modules/businesses/services/business.service.js';
@@ -43,6 +44,7 @@ class InMemoryBusinessRepository implements BusinessRepository {
     return this.entries.filter(
       (entry) =>
         (!filters.category || entry.category.slug === filters.category) &&
+        (!filters.locality || entry.locality.slug === filters.locality) &&
         (!filters.q || entry.name.toLowerCase().includes(filters.q.toLowerCase())),
     );
   }
@@ -78,11 +80,14 @@ const MORNING_SHIFTS = hours({
   ],
 });
 
+const MANTILLA = { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' };
+
 const bakery: BusinessListEntry = {
   slug: 'panaderia-la-espiga',
   name: 'Panadería La Espiga',
   photoKey: null,
   category: { slug: 'panaderia', name: 'Panadería' },
+  locality: MANTILLA,
   openingHours: MORNING_SHIFTS,
   timezone: TIMEZONE,
   latitude: null,
@@ -94,6 +99,7 @@ const hardware: BusinessListEntry = {
   name: 'Ferretería El Tornillo',
   photoKey: 'businesses/el-tornillo.webp',
   category: { slug: 'ferreteria', name: 'Ferretería' },
+  locality: MANTILLA,
   openingHours: { ...MORNING_SHIFTS, isPaused: true },
   timezone: TIMEZONE,
   latitude: null,
@@ -120,6 +126,7 @@ describe('BusinessService.list', () => {
         slug: 'panaderia-la-espiga',
         name: 'Panadería La Espiga',
         category: { slug: 'panaderia', name: 'Panadería' },
+        locality: MANTILLA,
         photoUrl: null,
         // Abierta hasta las 13:00 de Mantilla, en UTC.
         status: { state: 'open', closesAt: '2026-11-17T16:00:00.000Z', nextOpeningAt: null },
@@ -269,6 +276,63 @@ describe('BusinessService.list', () => {
       const result = await service.list({ page: 1, limit: 20, category: 'astrologia' });
 
       expect(result).toEqual({ data: [], page: 1, limit: 20, total: 0 });
+    });
+  });
+
+  describe('filtro por localidad', () => {
+    const goya = { slug: 'goya', name: 'Goya', province: 'Corrientes' };
+    const goyaBakery: BusinessListEntry = {
+      ...bakery,
+      slug: 'panaderia-trigo-dorado',
+      name: 'Panadería Trigo Dorado',
+      locality: goya,
+    };
+
+    it('pasa la localidad al repositorio', async () => {
+      const { repository, service } = serviceWith([bakery, goyaBakery]);
+
+      await service.list({ page: 1, limit: 20, locality: 'goya' });
+
+      expect(repository.lastFilters).toEqual({ locality: 'goya' });
+    });
+
+    it('lista solo los negocios de la localidad y cuenta solo esos en el total', async () => {
+      const { service } = serviceWith([bakery, hardware, goyaBakery]);
+
+      const result = await service.list({ page: 1, limit: 20, locality: 'goya' });
+
+      expect(result.data.map(({ slug }) => slug)).toEqual(['panaderia-trigo-dorado']);
+      expect(result.data[0]?.locality).toEqual(goya);
+      expect(result.total).toBe(1);
+    });
+
+    it('se combina con q y category', async () => {
+      const { repository, service } = serviceWith([bakery, hardware, goyaBakery]);
+
+      const result = await service.list({
+        page: 1,
+        limit: 20,
+        locality: 'mantilla',
+        category: 'panaderia',
+        q: 'espiga',
+      });
+
+      expect(repository.lastFilters).toEqual({
+        locality: 'mantilla',
+        category: 'panaderia',
+        q: 'espiga',
+      });
+      expect(result.data.map(({ slug }) => slug)).toEqual(['panaderia-la-espiga']);
+    });
+
+    it('valida el parámetro locality en businessListQuerySchema', () => {
+      expect(businessListQuerySchema.parse({ locality: 'Corrientes-Capital' }).locality).toBe(
+        'corrientes-capital',
+      );
+      expect(businessListQuerySchema.parse({ locality: '   ' }).locality).toBeUndefined();
+
+      const invalid = businessListQuerySchema.safeParse({ locality: 'no valido!' });
+      expect(invalid.success).toBe(false);
     });
   });
 
