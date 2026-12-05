@@ -3,15 +3,30 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { businessListFixture } from '@/modules/businesses/api/businesses.fixtures';
 import { BusinessListUiProvider } from '@/modules/businesses/components/BusinessListUiProvider';
+import type {
+  LocatedBusinessListState,
+  UseLocatedBusinessListParams,
+} from '@/modules/businesses/hooks/use-located-business-list';
+import type { VisitorLocationState } from '@/modules/businesses/hooks/use-visitor-location';
 import { BusinessListClient } from '@/modules/businesses/pages/BusinessListClient';
 import type { LeafletMapProps } from '@/shared/ui/LeafletMap';
 
-const useVisitorLocationMock = vi.fn(() => ({
-  status: 'denied' as const,
+const defaultVisitorLocation = (): VisitorLocationState => ({
+  status: 'denied',
   coords: null,
   isRetrying: false,
   wasRetriedAfterDenial: false,
   requestLocation: vi.fn(),
+});
+
+const useVisitorLocationMock = vi.fn<() => VisitorLocationState>(defaultVisitorLocation);
+
+const useLocatedBusinessListMock = vi.fn<
+  (params: UseLocatedBusinessListParams) => LocatedBusinessListState
+>(({ initialResult }) => ({
+  result: initialResult,
+  isUpdating: false,
+  hasLocatedResult: false,
 }));
 
 vi.mock('@/modules/businesses/hooks/use-visitor-location', () => ({
@@ -19,18 +34,21 @@ vi.mock('@/modules/businesses/hooks/use-visitor-location', () => ({
 }));
 
 vi.mock('@/modules/businesses/hooks/use-located-business-list', () => ({
-  useLocatedBusinessList: ({ initialResult }: { initialResult: unknown }) => ({
-    result: initialResult,
-    isUpdating: false,
-    hasLocatedResult: false,
-  }),
+  useLocatedBusinessList: (params: UseLocatedBusinessListParams) =>
+    useLocatedBusinessListMock(params),
 }));
 
 vi.mock('next/dynamic', () => ({
   default: () =>
     function MockLeafletMap(props: LeafletMapProps) {
       return (
-        <div data-testid="mock-leaflet-map" data-selected-id={props.selectedId ?? ''}>
+        <div
+          data-testid="mock-leaflet-map"
+          data-selected-id={props.selectedId ?? ''}
+          data-visitor-location={
+            props.visitorLocation ? `${props.visitorLocation.lat},${props.visitorLocation.lng}` : ''
+          }
+        >
           {props.markers.map((marker) => (
             <button key={marker.id} type="button" onClick={() => props.onMarkerSelect?.(marker.id)}>
               {marker.label}
@@ -44,6 +62,12 @@ vi.mock('next/dynamic', () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  useVisitorLocationMock.mockImplementation(defaultVisitorLocation);
+  useLocatedBusinessListMock.mockImplementation(({ initialResult }) => ({
+    result: initialResult,
+    isUpdating: false,
+    hasLocatedResult: false,
+  }));
 });
 
 describe('BusinessListClient', () => {
@@ -148,5 +172,158 @@ describe('BusinessListClient', () => {
     );
     // Solo se re-renderiza el provider (1 llamada); el hijo remontado no vuelve a llamar useVisitorLocation.
     expect(useVisitorLocationMock).toHaveBeenCalledTimes(callsBeforeRemount + 1);
+  });
+
+  it('toggles nearby OFF and back ON using cached coords without calling requestLocation', () => {
+    const requestLocation = vi.fn();
+    const coords = { lat: -28.761, lng: -58.859 };
+    const initialResult = businessListFixture({ page: 1, limit: 2 });
+    const locatedResult = {
+      ...initialResult,
+      data: initialResult.data.map((business, index) => ({
+        ...business,
+        distanceMeters: (index + 1) * 350,
+        distanceFormatted: `${(index + 1) * 350} m`,
+      })),
+    };
+
+    useVisitorLocationMock.mockReturnValue({
+      status: 'granted',
+      coords,
+      isRetrying: false,
+      wasRetriedAfterDenial: false,
+      requestLocation,
+    });
+    useLocatedBusinessListMock.mockImplementation(({ initialResult: fallback, coords: active }) =>
+      active
+        ? { result: locatedResult, isUpdating: false, hasLocatedResult: true }
+        : { result: fallback, isUpdating: false, hasLocatedResult: false },
+    );
+
+    render(<BusinessListClient initialResult={initialResult} page={1} />);
+
+    const nearbyButton = screen.getByRole('button', { name: 'Cerca mío' });
+    expect(nearbyButton.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(/· 350 m$/)).toBeTruthy();
+    expect(screen.getByTestId('mock-leaflet-map').getAttribute('data-visitor-location')).toBe(
+      `${coords.lat},${coords.lng}`,
+    );
+
+    // Apagar "Cerca mío": desactiva aria-pressed, oculta distancias y quita visitorCoords del mapa.
+    fireEvent.click(nearbyButton);
+
+    expect(nearbyButton.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByText(/· 350 m$/)).toBeNull();
+    expect(screen.getByTestId('mock-leaflet-map').getAttribute('data-visitor-location')).toBe('');
+    expect(requestLocation).not.toHaveBeenCalled();
+
+    // Reactivar "Cerca mío": reutiliza las coordenadas cacheadas sin pedir geolocalización de nuevo.
+    fireEvent.click(nearbyButton);
+
+    expect(nearbyButton.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(/· 350 m$/)).toBeTruthy();
+    expect(screen.getByTestId('mock-leaflet-map').getAttribute('data-visitor-location')).toBe(
+      `${coords.lat},${coords.lng}`,
+    );
+    expect(requestLocation).not.toHaveBeenCalled();
+  });
+
+  it('preserves nearby OFF state across filter remounts inside BusinessListUiProvider', () => {
+    const coords = { lat: -28.761, lng: -58.859 };
+    const initialResult = businessListFixture({ page: 1, limit: 2 });
+    const locatedResult = {
+      ...initialResult,
+      data: initialResult.data.map((business) => ({
+        ...business,
+        distanceMeters: 420,
+        distanceFormatted: '420 m',
+      })),
+    };
+
+    useVisitorLocationMock.mockReturnValue({
+      status: 'granted',
+      coords,
+      isRetrying: false,
+      wasRetriedAfterDenial: false,
+      requestLocation: vi.fn(),
+    });
+    useLocatedBusinessListMock.mockImplementation(({ initialResult: fallback, coords: active }) =>
+      active
+        ? { result: locatedResult, isUpdating: false, hasLocatedResult: true }
+        : { result: fallback, isUpdating: false, hasLocatedResult: false },
+    );
+
+    const { rerender } = render(
+      <BusinessListUiProvider>
+        <BusinessListClient key="all:0:1" initialResult={initialResult} page={1} />
+      </BusinessListUiProvider>,
+    );
+
+    const nearbyButton = screen.getByRole('button', { name: 'Cerca mío' });
+    expect(nearbyButton.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(nearbyButton);
+    expect(nearbyButton.getAttribute('aria-pressed')).toBe('false');
+
+    rerender(
+      <BusinessListUiProvider>
+        <BusinessListClient
+          key="almacen:1:1"
+          initialResult={initialResult}
+          page={1}
+          category="almacen"
+          openNow
+        />
+      </BusinessListUiProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Cerca mío' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    expect(screen.queryByText(/· 420 m$/)).toBeNull();
+  });
+
+  it('shows NearbyCoverageBanner when closest business exceeds 25 km and disables nearby on Explorar Mantilla', () => {
+    const coords = { lat: -34.6037, lng: -58.3816 };
+    const initialResult = businessListFixture({ page: 1, limit: 2 });
+    const farLocatedResult = {
+      ...initialResult,
+      data: initialResult.data.map((business, index) => ({
+        ...business,
+        distanceMeters: 650_000 + index * 1_000,
+        distanceFormatted: `${650 + index},0 km`,
+      })),
+    };
+
+    useVisitorLocationMock.mockReturnValue({
+      status: 'granted',
+      coords,
+      isRetrying: false,
+      wasRetriedAfterDenial: false,
+      requestLocation: vi.fn(),
+    });
+    useLocatedBusinessListMock.mockImplementation(({ initialResult: fallback, coords: active }) =>
+      active
+        ? { result: farLocatedResult, isUpdating: false, hasLocatedResult: true }
+        : { result: fallback, isUpdating: false, hasLocatedResult: false },
+    );
+
+    render(<BusinessListClient initialResult={initialResult} page={1} />);
+
+    const coverageBanner = screen.getByRole('complementary', { name: 'Cobertura' });
+    expect(coverageBanner).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Todavía no hay comercios registrados en tu zona. Estás viendo los negocios de Mantilla.',
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Explorar Mantilla' }));
+
+    expect(screen.queryByRole('complementary', { name: 'Cobertura' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cerca mío' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    expect(screen.queryByText(/· 650,0 km$/)).toBeNull();
   });
 });
