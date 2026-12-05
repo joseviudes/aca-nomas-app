@@ -57,8 +57,8 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
     actionError,
     actionSuccess,
     pendingAction,
-    toggleClosedToday,
-    togglePause,
+    saveStatusChanges,
+    clearFeedback,
     retry,
   } = state;
 
@@ -137,8 +137,8 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
             pendingAction={pendingAction}
             actionError={actionError}
             actionSuccess={actionSuccess}
-            onToggleClosedToday={() => void toggleClosedToday()}
-            onTogglePause={() => void togglePause()}
+            onSaveChanges={(changes) => void saveStatusChanges(changes)}
+            onClearFeedback={clearFeedback}
           />
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

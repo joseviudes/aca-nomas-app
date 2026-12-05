@@ -58,7 +58,7 @@ export function BusinessLivePreview({
               mode === 'card' ? 'bg-surface text-ink shadow-card' : 'text-muted-strong',
             )}
           >
-            Tarjeta
+            En el listado
           </button>
           <button
             type="button"
@@ -70,10 +70,16 @@ export function BusinessLivePreview({
               mode === 'detail' ? 'bg-surface text-ink shadow-card' : 'text-muted-strong',
             )}
           >
-            Ficha
+            Página del negocio
           </button>
         </div>
       </div>
+
+      <p className="text-xs text-muted">
+        {mode === 'card'
+          ? 'Así aparece tu negocio junto a los demás en la pantalla principal.'
+          : 'Así ven tu página completa cuando tocan tu negocio para ver horarios y contacto.'}
+      </p>
 
       {mode === 'card' ? (
         <div

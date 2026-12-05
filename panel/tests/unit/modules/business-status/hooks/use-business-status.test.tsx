@@ -164,4 +164,35 @@ describe('useBusinessStatus', () => {
     expect(result.current.pendingAction).toBeNull();
     expect(result.current.snapshot?.status).toEqual(closedTodayStatus);
   });
+
+  it('applies both closedToday and pause mutations sequentially in saveStatusChanges', async () => {
+    const adapter = createAdapter();
+    const { result } = renderHook(() => useBusinessStatus(adapter));
+    await waitFor(() => expect(result.current.viewState).toBe('ready'));
+
+    await act(async () => {
+      const ok = await result.current.saveStatusChanges({ closedToday: true, isPaused: true });
+      expect(ok).toBe(true);
+    });
+
+    expect(adapter.markClosedToday).toHaveBeenCalledWith('panaderia-la-espiga');
+    expect(adapter.pauseBusiness).toHaveBeenCalledWith('panaderia-la-espiga');
+    expect(result.current.snapshot?.status).toEqual(pausedAndClosedTodayStatus);
+    expect(result.current.actionSuccess).toBe('Estado actualizado.');
+    expect(result.current.actionError).toBeNull();
+  });
+
+  it('does not call adapter in saveStatusChanges when nothing changed', async () => {
+    const adapter = createAdapter();
+    const { result } = renderHook(() => useBusinessStatus(adapter));
+    await waitFor(() => expect(result.current.viewState).toBe('ready'));
+
+    await act(async () => {
+      const ok = await result.current.saveStatusChanges({ closedToday: false, isPaused: false });
+      expect(ok).toBe(true);
+    });
+
+    expect(adapter.markClosedToday).not.toHaveBeenCalled();
+    expect(adapter.pauseBusiness).not.toHaveBeenCalled();
+  });
 });
