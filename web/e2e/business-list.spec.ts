@@ -32,20 +32,18 @@ test.describe('listado', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Encontrá comercios abiertos cerca tuyo' }),
     ).toBeVisible();
-    await expect(
-      page.getByRole('heading', { level: 2, name: /^\d+ comercios? en todas las localidades$/ }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^\d+ comercios?$/ })).toBeVisible();
     await expect(businessCard(page, CAFE.name)).toBeVisible();
     await expect(businessCard(page, BAKERY.name)).toBeVisible();
     // Los negocios del seed no tienen foto: en escritorio muestran el marcador "Sin foto".
     await expect(page.getByText('Sin foto').first()).toBeVisible();
     // Acceso discreto para dueños en el pie hacia el panel.
     const footer = page.getByRole('contentinfo');
-    await expect(footer.getByRole('link', { name: 'Ingresá al panel' })).toHaveAttribute(
+    await expect(footer.getByRole('link', { name: 'Acceso al panel' })).toHaveAttribute(
       'href',
       /\/ingresar$/,
     );
-    await expect(footer.getByRole('link', { name: 'Registrate' })).toHaveAttribute(
+    await expect(footer.getByRole('link', { name: 'Sumá tu negocio' })).toHaveAttribute(
       'href',
       /\/registro$/,
     );

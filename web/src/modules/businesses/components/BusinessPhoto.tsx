@@ -31,7 +31,7 @@ export function BusinessPhoto({ photoUrl, businessName, variant, children }: Bus
       className={cx(
         'relative flex shrink-0 items-center justify-center overflow-hidden bg-mint',
         variant === 'card'
-          ? 'size-20 rounded-field sm:aspect-16/10 sm:size-auto sm:w-full sm:rounded-none'
+          ? 'aspect-16/9 w-full rounded-none sm:aspect-16/10'
           : 'h-48 w-full sm:h-60',
       )}
     >
@@ -64,10 +64,7 @@ export function BusinessPhoto({ photoUrl, businessName, variant, children }: Bus
           {/* En tarjeta lleva aria-hidden: el enlace ya se anuncia por el nombre del negocio. */}
           <span
             aria-hidden={variant === 'card' ? true : undefined}
-            className={cx(
-              'absolute bottom-2.5 left-3 text-[11px] font-bold tracking-wider text-brand/75 uppercase',
-              variant === 'card' && 'hidden sm:block',
-            )}
+            className="absolute bottom-2.5 left-3 text-[11px] font-bold tracking-wider text-brand/75 uppercase"
           >
             Sin foto
           </span>

@@ -18,7 +18,7 @@ export function BusinessListHeader({
   onClearFilters,
 }: BusinessListHeaderProps) {
   const countLabel = `${total} ${total === 1 ? 'comercio' : 'comercios'}`;
-  const locationLabel = localityName ? `en ${localityName}` : 'en todas las localidades';
+  const headingText = localityName ? `${countLabel} en ${localityName}` : countLabel;
   const activeFilters = [
     activeCategoryName ?? null,
     openNow ? 'Abiertos ahora' : null,
@@ -28,7 +28,7 @@ export function BusinessListHeader({
   return (
     <div className="flex flex-col gap-0.5">
       <h2 className="font-display text-xl font-bold text-ink tabular-nums sm:text-2xl">
-        {countLabel} {locationLabel}
+        {headingText}
       </h2>
       {activeFilters.length > 0 && (
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted">

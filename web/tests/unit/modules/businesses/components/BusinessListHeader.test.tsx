@@ -8,12 +8,10 @@ afterEach(() => {
 });
 
 describe('BusinessListHeader', () => {
-  it('shows plural count across all localities when no localityName is provided', () => {
+  it('shows compact plural count when no localityName is provided', () => {
     render(<BusinessListHeader total={18} />);
 
-    expect(
-      screen.getByRole('heading', { level: 2, name: '18 comercios en todas las localidades' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: '18 comercios' })).toBeTruthy();
     expect(screen.queryByText(/Filtros activos:/)).toBeNull();
   });
 

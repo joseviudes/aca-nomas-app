@@ -38,8 +38,8 @@ export type BusinessListClientProps = {
   openNow?: boolean;
 };
 
-const WIDE_LIST_GRID_CLASSES = 'grid grid-cols-1 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3';
-const SPLIT_LIST_GRID_CLASSES = 'grid grid-cols-1 sm:grid-cols-2 sm:gap-4';
+const WIDE_LIST_GRID_CLASSES = 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3';
+const SPLIT_LIST_GRID_CLASSES = 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4';
 
 // Capa cliente del listado (D-31, D-61, US-07): coordina ubicación del visitante, filtros, listado
 // y mapa. Usa BusinessListUiProvider cuando está montado en la página (evitando perder Lista/Mapa y
@@ -201,8 +201,8 @@ function BusinessListClientView({
       )}
       {/* Títulos en orden: h1 de la ruta, h2 con la cantidad y h3 por negocio. */}
       <section aria-busy={isListBusy} className="flex flex-col gap-4 sm:gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 sm:flex-1">
             <BusinessListHeader
               total={result.total}
               localityName={activeLocality?.name}
@@ -212,7 +212,7 @@ function BusinessListClientView({
               onClearFilters={handleClearAllFilters}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
             <button
               type="button"
               onClick={() => setIsFiltersOpen(true)}
