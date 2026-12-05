@@ -206,6 +206,7 @@ const openBusiness: BusinessListItem = {
   slug: 'panaderia-la-espiga',
   name: 'Panadería La Espiga',
   category: { slug: 'panaderia', name: 'Panadería' },
+  locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
   photoUrl: null,
   status: { state: 'open', closesAt: '2026-11-10T23:00:00.000Z', nextOpeningAt: null },
   lat: null,

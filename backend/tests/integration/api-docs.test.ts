@@ -42,6 +42,7 @@ describe('API docs enabled (D-34)', () => {
     expect(document.paths['/businesses']?.get).toBeDefined();
     expect(document.paths['/businesses/{slug}']?.get).toBeDefined();
     expect(document.paths['/categories']?.get).toBeDefined();
+    expect(document.paths['/localities']?.get).toBeDefined();
   });
 
   // La validación corta antes del repositorio, así que no hace falta la base.

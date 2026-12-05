@@ -52,6 +52,7 @@ export const businessListItemSchema = z
     slug: z.string(),
     name: z.string(),
     category: z.object({ slug: z.string(), name: z.string() }),
+    locality: z.object({ slug: z.string(), name: z.string(), province: z.string() }),
     // La base guarda la clave de la foto y el adaptador de almacenamiento arma la URL (D-14).
     // Hasta US-19 no hay almacenamiento, así que viene siempre en null.
     photoUrl: z.url().nullable(),
@@ -118,6 +119,12 @@ export const businessListFiltersSchema = z
         message: 'Tiene que ser el slug de un rubro, por ejemplo panaderia',
       }),
     ),
+    // Slug de la localidad (de GET /api/localities). Una localidad que no existe devuelve lista vacía.
+    locality: optionalParam(
+      z.string().toLowerCase().regex(SLUG_PATTERN, {
+        message: 'Tiene que ser el slug de una localidad, por ejemplo mantilla',
+      }),
+    ),
     // US-04: solo "true" o "false". z.coerce.boolean convertiría "false" en true.
     openNow: optionalParam(
       z.stringbool({ truthy: ['true'], falsy: ['false'], error: 'Tiene que ser true o false' }),
@@ -137,6 +144,7 @@ export const businessListQuerySchema = paginationQuerySchema
   .extend({
     q: businessListFiltersSchema.shape.q,
     category: businessListFiltersSchema.shape.category,
+    locality: businessListFiltersSchema.shape.locality,
     openNow: businessListFiltersSchema.shape.openNow,
     lat: businessListFiltersSchema.shape.lat,
     lng: businessListFiltersSchema.shape.lng,
@@ -164,6 +172,7 @@ export const businessListResponseSchema = z
           slug: 'ferreteria-el-tornillo',
           name: 'Ferretería El Tornillo',
           category: { slug: 'ferreteria', name: 'Ferretería' },
+          locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
           photoUrl: null,
           status: { state: 'paused', closesAt: null, nextOpeningAt: null },
           lat: -28.7597,
@@ -175,6 +184,7 @@ export const businessListResponseSchema = z
           slug: 'kiosco-la-esquina',
           name: 'Kiosco La Esquina',
           category: { slug: 'kiosco', name: 'Kiosco' },
+          locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
           photoUrl: null,
           status: { state: 'open', closesAt: '2026-11-18T02:30:00.000Z', nextOpeningAt: null },
           lat: -28.7523,

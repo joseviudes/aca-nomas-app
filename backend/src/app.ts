@@ -9,6 +9,7 @@ import type { BusinessController } from './modules/businesses/controllers/busine
 import type { OwnerBusinessController } from './modules/businesses/controllers/owner-business.controller.js';
 import type { OwnerHoursController } from './modules/businesses/controllers/owner-hours.controller.js';
 import type { OwnerPhotoController } from './modules/businesses/controllers/owner-photo.controller.js';
+import type { LocalityController } from './modules/localities/controllers/locality.controller.js';
 import { createApiRouter } from './routes.js';
 import { createCors } from './shared/middlewares/cors.js';
 import { errorHandler } from './shared/middlewares/error-handler.js';
@@ -24,6 +25,7 @@ export interface AppOptions {
   ownerBusinessController?: OwnerBusinessController;
   ownerHoursController?: OwnerHoursController;
   ownerPhotoController?: OwnerPhotoController;
+  localityController?: LocalityController;
   // Carpeta de fotos del driver local (D-14): se sirve en /uploads. Con Supabase no se pasa.
   localUploads?: { directory: string } | undefined;
   requireAuth?: RequestHandler;
@@ -38,6 +40,7 @@ export function createApp({
   ownerBusinessController,
   ownerHoursController,
   ownerPhotoController,
+  localityController,
   localUploads,
   requireAuth,
   requireBusinessOwner,
@@ -83,6 +86,7 @@ export function createApp({
       ownerBusinessController,
       ownerHoursController,
       ownerPhotoController,
+      localityController,
       requireAuth,
       requireBusinessOwner,
       loginRateLimit,

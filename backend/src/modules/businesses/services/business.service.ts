@@ -32,8 +32,8 @@ export class BusinessService implements BusinessOwnership {
   // las páginas son consecutivas del mismo orden, sin huecos ni repetidos, y la lista dice lo
   // mismo que cada tarjeta (RN-01).
   async list(query: BusinessListQuery): Promise<BusinessListResponse> {
-    const { q, category, lat, lng } = query;
-    const entries = await this.businessRepository.findAll({ q, category });
+    const { q, category, locality, lat, lng } = query;
+    const entries = await this.businessRepository.findAll({ q, category, locality });
     const visitor = lat !== undefined && lng !== undefined ? { lat, lng } : null;
 
     const items = entries
@@ -96,6 +96,7 @@ export class BusinessService implements BusinessOwnership {
       slug: entry.slug,
       name: entry.name,
       category: entry.category,
+      locality: entry.locality,
       photoUrl: this.photoUrlOf(entry.photoKey),
       status: toStatusResponse(status),
       lat: entry.latitude,

@@ -8,6 +8,7 @@ export interface BusinessListEntry {
   name: string;
   photoKey: string | null;
   category: { slug: string; name: string };
+  locality: { slug: string; name: string; province: string };
   // Pausa, "hoy no abro" y turnos, en la forma que recibe isOpenNow (horas `HH:mm`, fecha `AAAA-MM-DD`).
   openingHours: OpeningHours;
   // Zona horaria IANA de la localidad del negocio (D-12).
@@ -59,6 +60,8 @@ export interface BusinessListFilters {
   // US-03: slug del rubro. Sin él, no se filtra por rubro. Un rubro que no existe no da error:
   // ningún negocio lo tiene, así que la lista queda vacía.
   category?: string | undefined;
+  // Slug de la localidad. Sin él, devuelve negocios de todas las localidades.
+  locality?: string | undefined;
 }
 
 export interface BusinessRepository {

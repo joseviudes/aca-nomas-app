@@ -23,6 +23,7 @@ const LIST_SELECT = {
   longitude: true,
   category: { select: { slug: true, name: true } },
   ...OPENING_HOURS_SELECT,
+  locality: { select: { slug: true, name: true, province: true, timezone: true } },
 } as const;
 
 interface ListRow extends OpeningHoursRow {
@@ -32,7 +33,7 @@ interface ListRow extends OpeningHoursRow {
   latitude: number | null;
   longitude: number | null;
   category: { slug: string; name: string };
-  locality: { timezone: string };
+  locality: { slug: string; name: string; province: string; timezone: string };
 }
 
 function toListEntry(row: ListRow): BusinessListEntry {
@@ -43,6 +44,11 @@ function toListEntry(row: ListRow): BusinessListEntry {
     latitude: row.latitude,
     longitude: row.longitude,
     category: row.category,
+    locality: {
+      slug: row.locality.slug,
+      name: row.locality.name,
+      province: row.locality.province,
+    },
     timezone: row.locality.timezone,
     openingHours: toOpeningHours(row),
   };
@@ -67,6 +73,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
   private async toWhere(filters: BusinessListFilters): Promise<Prisma.BusinessWhereInput> {
     const conditions: Prisma.BusinessWhereInput[] = [];
     if (filters.category) conditions.push({ category: { slug: filters.category } });
+    if (filters.locality) conditions.push({ locality: { slug: filters.locality } });
     if (filters.q !== undefined) {
       conditions.push({ id: { in: await this.findIdsMatching(filters.q) } });
     }

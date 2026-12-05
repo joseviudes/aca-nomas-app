@@ -6,6 +6,7 @@ import {
 import type {
   BusinessDetailEntry,
   BusinessListEntry,
+  BusinessListFilters,
   BusinessRepository,
   ContactChannelEntry,
 } from '../../src/shared/ports/business.repository.js';
@@ -45,6 +46,9 @@ export class InMemoryBusinessStore
   readonly categories = [
     { id: 'cat-panaderia', slug: 'panaderia', name: 'Panadería' },
     { id: 'cat-kiosco', slug: 'kiosco', name: 'Kiosco' },
+  ];
+  readonly localities = [
+    { id: 'loc-mantilla', slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
   ];
   // null simula una base sin localidades.
   localityId: string | null = 'loc-mantilla';
@@ -104,20 +108,34 @@ export class InMemoryBusinessStore
     };
   }
 
+  private localityOf(localityId: string): { slug: string; name: string; province: string } {
+    const locality = this.localities.find((candidate) => candidate.id === localityId);
+    if (!locality) return { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' };
+    return { slug: locality.slug, name: locality.name, province: locality.province };
+  }
+
   // --- BusinessRepository (lectura pública) ---
 
-  findAll(): Promise<BusinessListEntry[]> {
+  findAll(filters: BusinessListFilters = {}): Promise<BusinessListEntry[]> {
     return Promise.resolve(
-      this.businesses.map((business) => ({
-        slug: business.slug,
-        name: business.name,
-        photoKey: business.photoKey,
-        category: this.categoryOf(business.categoryId),
-        openingHours: this.hoursOf(business),
-        timezone: TIMEZONE,
-        latitude: business.latitude,
-        longitude: business.longitude,
-      })),
+      this.businesses
+        .map((business) => ({
+          slug: business.slug,
+          name: business.name,
+          photoKey: business.photoKey,
+          category: this.categoryOf(business.categoryId),
+          locality: this.localityOf(business.localityId),
+          openingHours: this.hoursOf(business),
+          timezone: TIMEZONE,
+          latitude: business.latitude,
+          longitude: business.longitude,
+        }))
+        .filter(
+          (entry) =>
+            (!filters.category || entry.category.slug === filters.category) &&
+            (!filters.locality || entry.locality.slug === filters.locality) &&
+            (!filters.q || entry.name.toLowerCase().includes(filters.q.toLowerCase())),
+        ),
     );
   }
 

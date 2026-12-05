@@ -328,7 +328,7 @@ export interface paths {
         };
         /**
          * Lista los negocios de la localidad, paginados
-         * @description Público, sin sesión (US-01). Trae 20 negocios por página por defecto y 100 como máximo. Una página fuera de rango devuelve data vacía, no un error. status es el estado en el momento de la consulta, en la zona horaria de la localidad: en pausa, "hoy no abro" y después el horario semanal, en ese orden (RN-01). category (US-03) es el slug de un rubro (los de GET /api/categories): devuelve solo los negocios de ese rubro, y un rubro que no existe da una lista vacía, no un error. q (US-02) es el texto a buscar, hasta 100 caracteres: busca en el nombre y en la descripción, sin distinguir mayúsculas ni tildes ("cafe" encuentra "Café"). Un q vacío cuenta como ausente, y se combina con category: devuelve los negocios que cumplen los dos. openNow (US-04) es true o false: con true devuelve solo los negocios con status.state open en el momento de la consulta; un negocio pausado o con "hoy no abro" nunca figura abierto (RN-01). Con false, o sin openNow, no filtra: no devuelve "solo los cerrados". Se combina con q y category. total y la paginación cuentan solo los negocios encontrados, y si no hay ninguno, data viene vacía. Orden (US-05): los negocios abiertos van primero y, dentro de cada grupo, los más cercanos al visitante. Sin lat y lng, los abiertos siguen primero y dentro de cada grupo el orden es por nombre. lat (-90 a 90) y lng (-180 a 180) (US-06) son la ubicación del visitante: van juntas, y mandar una sola da 400. Con ellas, cada negocio trae distanceMeters (metros en línea recta) y distanceFormatted, listo para mostrar ("350 m" por debajo de 1 km y "1,2 km" desde 1 km). Sin ellas, o si el negocio no tiene coordenadas, los dos vienen en null; un negocio sin coordenadas va después de los que tienen distancia de su grupo. Cada negocio trae su ubicación en lat y lng (US-07), para dibujar el pin en el mapa: las dos con valor o las dos en null si el dueño todavía no la marcó (US-18). No son la ubicación del visitante, que es lo que mandan lat y lng de la consulta.
+         * @description Público, sin sesión (US-01). Trae 20 negocios por página por defecto y 100 como máximo. Una página fuera de rango devuelve data vacía, no un error. status es el estado en el momento de la consulta, en la zona horaria de la localidad: en pausa, "hoy no abro" y después el horario semanal, en ese orden (RN-01). category (US-03) es el slug de un rubro (los de GET /api/categories): devuelve solo los negocios de ese rubro, y un rubro que no existe da una lista vacía, no un error. locality es el slug de una localidad (los de GET /api/localities): devuelve solo los negocios de esa localidad, y una localidad que no existe da una lista vacía, no un error. q (US-02) es el texto a buscar, hasta 100 caracteres: busca en el nombre y en la descripción, sin distinguir mayúsculas ni tildes ("cafe" encuentra "Café"). Un q vacío cuenta como ausente, y se combina con category: devuelve los negocios que cumplen los dos. openNow (US-04) es true o false: con true devuelve solo los negocios con status.state open en el momento de la consulta; un negocio pausado o con "hoy no abro" nunca figura abierto (RN-01). Con false, o sin openNow, no filtra: no devuelve "solo los cerrados". Se combina con q y category. total y la paginación cuentan solo los negocios encontrados, y si no hay ninguno, data viene vacía. Orden (US-05): los negocios abiertos van primero y, dentro de cada grupo, los más cercanos al visitante. Sin lat y lng, los abiertos siguen primero y dentro de cada grupo el orden es por nombre. lat (-90 a 90) y lng (-180 a 180) (US-06) son la ubicación del visitante: van juntas, y mandar una sola da 400. Con ellas, cada negocio trae distanceMeters (metros en línea recta) y distanceFormatted, listo para mostrar ("350 m" por debajo de 1 km y "1,2 km" desde 1 km). Sin ellas, o si el negocio no tiene coordenadas, los dos vienen en null; un negocio sin coordenadas va después de los que tienen distancia de su grupo. Cada negocio trae su ubicación en lat y lng (US-07), para dibujar el pin en el mapa: las dos con valor o las dos en null si el dueño todavía no la marcó (US-18). No son la ubicación del visitante, que es lo que mandan lat y lng de la consulta.
          */
         get: {
             parameters: {
@@ -337,6 +337,7 @@ export interface paths {
                     limit?: number;
                     q?: string;
                     category?: string;
+                    locality?: string;
                     openNow?: string;
                     lat?: number;
                     lng?: number;
@@ -1494,6 +1495,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/localities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista las localidades disponibles en el directorio, paginadas
+         * @description Público, sin sesión. Devuelve las localidades ordenadas por provincia y nombre, con sus coordenadas de referencia (lat y lng) y la cantidad de negocios activos (no pausados). El slug de cada localidad es el valor del parámetro locality de GET /api/businesses.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Una página de localidades */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LocalityListResponse"];
+                    };
+                };
+                /** @description page o limit no son válidos (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "VALIDATION_ERROR",
+                         *         "message": "Los datos enviados no son válidos",
+                         *         "details": [
+                         *           {
+                         *             "path": "query.limit",
+                         *             "message": "Demasiado grande: se esperaba que número fuera <=100"
+                         *           }
+                         *         ]
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1724,6 +1790,11 @@ export interface components {
          *             "slug": "ferreteria",
          *             "name": "Ferretería"
          *           },
+         *           "locality": {
+         *             "slug": "mantilla",
+         *             "name": "Mantilla",
+         *             "province": "Corrientes"
+         *           },
          *           "photoUrl": null,
          *           "status": {
          *             "state": "paused",
@@ -1741,6 +1812,11 @@ export interface components {
          *           "category": {
          *             "slug": "kiosco",
          *             "name": "Kiosco"
+         *           },
+         *           "locality": {
+         *             "slug": "mantilla",
+         *             "name": "Mantilla",
+         *             "province": "Corrientes"
          *           },
          *           "photoUrl": null,
          *           "status": {
@@ -1772,6 +1848,11 @@ export interface components {
             category: {
                 slug: string;
                 name: string;
+            };
+            locality: {
+                slug: string;
+                name: string;
+                province: string;
             };
             photoUrl: string | null;
             status: components["schemas"]["BusinessStatus"];
@@ -2067,6 +2148,49 @@ export interface components {
         Category: {
             slug: string;
             name: string;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "slug": "bella-vista",
+         *           "name": "Bella Vista",
+         *           "province": "Corrientes",
+         *           "lat": -28.5082,
+         *           "lng": -59.0445,
+         *           "businessCount": 3
+         *         },
+         *         {
+         *           "slug": "corrientes-capital",
+         *           "name": "Corrientes Capital",
+         *           "province": "Corrientes",
+         *           "lat": -27.4692,
+         *           "lng": -58.8306,
+         *           "businessCount": 4
+         *         }
+         *       ],
+         *       "page": 1,
+         *       "limit": 2,
+         *       "total": 4
+         *     }
+         */
+        LocalityListResponse: {
+            data: components["schemas"]["Locality"][];
+            page: number;
+            limit: number;
+            /** @description Localidades que hay cargadas */
+            total: number;
+        };
+        Locality: {
+            slug: string;
+            name: string;
+            province: string;
+            /** @description Latitud de referencia de la localidad, de -90 a 90 */
+            lat: number;
+            /** @description Longitud de referencia de la localidad, de -180 a 180 */
+            lng: number;
+            /** @description Cantidad de negocios activos (no pausados) en la localidad */
+            businessCount: number;
         };
         /** @description Formato de todas las respuestas de error */
         ErrorResponse: {
