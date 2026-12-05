@@ -13,14 +13,13 @@ type BusinessDetailProps = {
   now: Date;
 };
 
-// Superficie principal unificada de la ficha (US-08, US-09, US-11 y US-17): foto protagonista,
-// identidad, pagos y entregas y horario semanal con separadores internos sutiles.
-export function BusinessDetail({ business, now }: BusinessDetailProps) {
+// Bloque superior de la ficha: foto protagonista, estado en vivo, rubro, nombre y descripción.
+export function BusinessDetailHeader({ business, now }: BusinessDetailProps) {
   // El estado lo decide la API; la web solo dice cuándo cambia, en la hora de la localidad.
   const line = statusText(business.status, now, business.schedule.timezone);
 
   return (
-    <article className="overflow-hidden rounded-card border border-line/20 bg-surface shadow-card motion-safe:animate-fade-up">
+    <section className="overflow-hidden rounded-card border border-line/20 bg-surface shadow-card motion-safe:animate-fade-up">
       <BusinessPhoto photoUrl={business.photoUrl} businessName={business.name} variant="detail">
         {/* La etiqueta de estado va sobre la foto protagonista en todos los anchos. */}
         <div className="absolute top-3.5 left-3.5">
@@ -28,40 +27,54 @@ export function BusinessDetail({ business, now }: BusinessDetailProps) {
         </div>
       </BusinessPhoto>
 
-      <div className="flex min-w-0 flex-col gap-5 p-5 break-words sm:p-6">
-        <div className="flex flex-col gap-2">
-          <p className="self-start rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-brand uppercase">
-            {business.category.name}
+      <div className="flex min-w-0 flex-col gap-2 p-5 break-words sm:p-6">
+        <p className="self-start rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-brand uppercase">
+          {business.category.name}
+        </p>
+        <h1 className="font-display text-3xl leading-tight font-bold text-balance md:text-4xl">
+          {business.name}
+        </h1>
+        {/* Sin línea si está en pausa o falta el dato: la etiqueta ya dice el estado. */}
+        {line && (
+          <p
+            className={cx(
+              'text-base tabular-nums',
+              line.emphasized ? 'font-bold text-brand' : 'text-muted-strong',
+            )}
+          >
+            {line.text}
           </p>
-          <h1 className="font-display text-3xl leading-tight font-bold text-balance md:text-4xl">
-            {business.name}
-          </h1>
-          {/* Sin línea si está en pausa o falta el dato: la etiqueta ya dice el estado. */}
-          {line && (
-            <p
-              className={cx(
-                'text-base tabular-nums',
-                line.emphasized ? 'font-bold text-brand' : 'text-muted-strong',
-              )}
-            >
-              {line.text}
-            </p>
-          )}
-          {business.description && (
-            <p className="max-w-prose text-base leading-relaxed text-muted-strong">
-              {business.description}
-            </p>
-          )}
-        </div>
-
-        <BusinessPaymentTags
-          paymentMethods={business.paymentMethods}
-          offersDelivery={business.offersDelivery}
-          embedded
-        />
-
-        <WeeklySchedule schedule={business.schedule} embedded />
+        )}
+        {business.description && (
+          <p className="max-w-prose text-base leading-relaxed text-muted-strong">
+            {business.description}
+          </p>
+        )}
       </div>
+    </section>
+  );
+}
+
+// Bloque secundario de la ficha: medios de pago, entregas y horario semanal completo.
+export function BusinessDetailBody({ business }: { business: BusinessDetailData }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-5 rounded-card border border-line/20 bg-surface p-5 shadow-card sm:p-6">
+      <BusinessPaymentTags
+        paymentMethods={business.paymentMethods}
+        offersDelivery={business.offersDelivery}
+        embedded
+      />
+      <WeeklySchedule schedule={business.schedule} embedded />
+    </div>
+  );
+}
+
+// Composición completa para usos aislados y pruebas unitarias.
+export function BusinessDetail({ business, now }: BusinessDetailProps) {
+  return (
+    <article className="flex flex-col gap-5">
+      <BusinessDetailHeader business={business} now={now} />
+      <BusinessDetailBody business={business} />
     </article>
   );
 }

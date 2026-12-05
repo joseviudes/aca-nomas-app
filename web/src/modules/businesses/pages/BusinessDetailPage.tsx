@@ -2,14 +2,14 @@ import { notFound } from 'next/navigation';
 import { ApiError } from '@/shared/api/api-error';
 import { getBusiness } from '../api/businesses.api';
 import { BusinessContactCard } from '../components/BusinessContactCard';
-import { BusinessDetail } from '../components/BusinessDetail';
+import { BusinessDetailBody, BusinessDetailHeader } from '../components/BusinessDetail';
 import { BusinessDetailError } from '../components/BusinessDetailError';
 import { BusinessLocationMap } from '../components/BusinessLocationMap';
 import { businessDetailPath } from '../domain/business-display';
 import { parseDirectionsCoords } from '../domain/map-bounds';
 
-// Ficha pública (US-08, US-09, US-10, US-11 y US-17). Se pide en el servidor (D-27); la carga la
-// muestra el <Suspense> de la ruta.
+// Ficha pública (US-08, US-09, US-10, US-11 y US-17). En móvil prioriza el contacto arriba de los
+// horarios y pagos sin duplicar enlaces en el DOM; en escritorio mantiene 2 columnas.
 export async function BusinessDetailPage({ slug }: { slug: string }) {
   let business;
 
@@ -33,11 +33,21 @@ export async function BusinessDetailPage({ slug }: { slug: string }) {
   const coords = parseDirectionsCoords(business.directionsUrl);
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-      <BusinessDetail business={business} now={now} />
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-20">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+      <div className="order-1 lg:col-start-1 lg:row-start-1">
+        <BusinessDetailHeader business={business} now={now} />
+      </div>
+
+      <aside className="order-2 lg:col-start-2 lg:row-start-1">
         <BusinessContactCard channels={business.channels} directionsUrl={business.directionsUrl} />
-        {coords && (
+      </aside>
+
+      <div className="order-3 lg:col-start-1 lg:row-start-2">
+        <BusinessDetailBody business={business} />
+      </div>
+
+      {coords && (
+        <div className="order-4 lg:col-start-2 lg:row-start-2">
           <BusinessLocationMap
             slug={business.slug}
             name={business.name}
@@ -45,8 +55,8 @@ export async function BusinessDetailPage({ slug }: { slug: string }) {
             lat={coords.lat}
             lng={coords.lng}
           />
-        )}
-      </aside>
+        </div>
+      )}
     </div>
   );
 }

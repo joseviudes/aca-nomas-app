@@ -26,7 +26,7 @@ export function AuthSplitLayout({ activeTab, title, subtitle, children }: AuthSp
         <section className="flex flex-col justify-between gap-8 bg-brand p-7 text-paper sm:p-9 lg:col-span-5">
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-display text-2xl font-bold tracking-tight">acánomás</span>
+              <span className="font-display text-2xl font-bold tracking-tight">AcáNomás</span>
               <span className="caps-label text-paper/70">Dueños</span>
             </div>
 
