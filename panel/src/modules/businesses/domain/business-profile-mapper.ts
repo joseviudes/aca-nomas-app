@@ -161,6 +161,30 @@ export function formValuesToUpdateBody(
   return patch;
 }
 
+export function isProfileDirty(
+  initial: BusinessProfileFormValues,
+  draft: BusinessProfileFormValues,
+): boolean {
+  if (initial.name.trim() !== draft.name.trim()) return true;
+  if (initial.categorySlug.trim() !== draft.categorySlug.trim()) return true;
+  if (initial.description.trim() !== draft.description.trim()) return true;
+  if (normalizeWhatsapp(initial.whatsapp) !== normalizeWhatsapp(draft.whatsapp)) return true;
+  if (initial.whatsappPublic !== draft.whatsappPublic) return true;
+  if (normalizeInstagram(initial.instagram) !== normalizeInstagram(draft.instagram)) return true;
+  if (initial.instagramPublic !== draft.instagramPublic) return true;
+  if (
+    !arePaymentMethodsEqual(
+      [...new Set(draft.paymentMethods)],
+      [...new Set(initial.paymentMethods)],
+    )
+  ) {
+    return true;
+  }
+  if (initial.offersDelivery !== draft.offersDelivery) return true;
+  if (!areLocationsEqual(initial, draft)) return true;
+  return false;
+}
+
 // Mensajes según error.code, nunca según error.message (D-30).
 export function getBusinessProfileErrorMessage(code: string | null): string {
   switch (code) {

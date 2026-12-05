@@ -8,7 +8,12 @@ import { getBusinessStatusErrorMessage } from '../domain/status-copy';
 import type { OwnerBusinessStatus, OwnerStatusSnapshot } from '../schemas/business-status.schema';
 
 export type BusinessStatusViewState = 'loading' | 'error' | 'empty' | 'ready';
-export type StatusPendingAction = 'closed_today' | 'pause' | null;
+export type StatusPendingAction = 'closed_today' | 'pause' | 'save' | null;
+
+export interface StatusChangesInput {
+  closedToday: boolean;
+  isPaused: boolean;
+}
 
 const getErrorCode = (error: unknown): string | null =>
   error instanceof ApiError ? error.code : null;
@@ -102,6 +107,59 @@ export function useBusinessStatus(adapter: BusinessStatusAdapter = defaultBusine
       : runAction('pause', adapter.pauseBusiness, 'Tu negocio quedó pausado.');
   }, [adapter, runAction, snapshot]);
 
+  const saveStatusChanges = useCallback(
+    async (next: StatusChangesInput): Promise<boolean> => {
+      if (!snapshot || pendingActionRef.current !== null) return false;
+
+      const closedChanged = next.closedToday !== snapshot.status.closedToday;
+      const pausedChanged = next.isPaused !== snapshot.status.isPaused;
+      if (!closedChanged && !pausedChanged) return true;
+
+      pendingActionRef.current = 'save';
+      setPendingAction('save');
+      setActionError(null);
+      setActionSuccess(null);
+
+      let latestStatus = snapshot.status;
+
+      try {
+        // Las mutaciones se guían por los flags explícitos, nunca por state (D-66).
+        if (closedChanged) {
+          latestStatus = next.closedToday
+            ? await adapter.markClosedToday(snapshot.business.slug)
+            : await adapter.undoClosedToday(snapshot.business.slug);
+        }
+
+        if (pausedChanged) {
+          latestStatus = next.isPaused
+            ? await adapter.pauseBusiness(snapshot.business.slug)
+            : await adapter.reactivateBusiness(snapshot.business.slug);
+        }
+
+        if (!isMountedRef.current) return false;
+        setSnapshot((prev) => (prev ? { ...prev, status: latestStatus } : prev));
+        setActionSuccess('Estado actualizado.');
+        return true;
+      } catch (error) {
+        if (!isMountedRef.current) return false;
+        if (latestStatus !== snapshot.status) {
+          setSnapshot((prev) => (prev ? { ...prev, status: latestStatus } : prev));
+        }
+        setActionError(getBusinessStatusErrorMessage(getErrorCode(error)));
+        return false;
+      } finally {
+        pendingActionRef.current = null;
+        if (isMountedRef.current) setPendingAction(null);
+      }
+    },
+    [adapter, snapshot],
+  );
+
+  const clearFeedback = useCallback(() => {
+    setActionError(null);
+    setActionSuccess(null);
+  }, []);
+
   const retry = useCallback(() => {
     setViewState('loading');
     setLoadError(null);
@@ -119,6 +177,8 @@ export function useBusinessStatus(adapter: BusinessStatusAdapter = defaultBusine
     pendingAction,
     toggleClosedToday,
     togglePause,
+    saveStatusChanges,
+    clearFeedback,
     retry,
   };
 }

@@ -71,10 +71,14 @@ export function CopyDayDialog({ sourceDay, onCancel, onConfirm }: CopyDayDialogP
         </div>
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={onCancel} className="w-full sm:w-auto">
+          <Button
+            variant="secondary"
+            onClick={onCancel}
+            className="w-full rounded-field! sm:w-auto"
+          >
             Cancelar
           </Button>
-          <Button variant="brand" onClick={onConfirm} className="w-full sm:w-auto">
+          <Button variant="brand" onClick={onConfirm} className="w-full rounded-field! sm:w-auto">
             Sí, copiar a todos
           </Button>
         </div>

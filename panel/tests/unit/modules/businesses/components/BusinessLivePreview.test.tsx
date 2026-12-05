@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe('BusinessLivePreview', () => {
-  it('renders Tarjeta view by default and switches to Ficha view without interactive links or submit buttons', () => {
+  it('renders listing view by default and switches to business page view without interactive links or submit buttons', () => {
     const { container } = render(
       <BusinessLivePreview
         values={BASE_VALUES}
@@ -41,16 +41,28 @@ describe('BusinessLivePreview', () => {
       />,
     );
 
-    expect(screen.getByRole('tab', { name: 'Tarjeta' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'En el listado' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(
+      screen.getByText('Así aparece tu negocio junto a los demás en la pantalla principal.'),
+    ).toBeTruthy();
     expect(screen.getByText('Panadería La Espiga')).toBeTruthy();
     expect(screen.getByText('Panadería')).toBeTruthy();
     expect(screen.getByText('Abierto')).toBeTruthy();
     expect(container.querySelectorAll('a').length).toBe(0);
     expect(container.querySelectorAll('button[type="submit"]').length).toBe(0);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Ficha' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Página del negocio' }));
 
-    expect(screen.getByRole('tab', { name: 'Ficha' }).getAttribute('aria-selected')).toBe('true');
+    expect(
+      screen.getByRole('tab', { name: 'Página del negocio' }).getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(
+      screen.getByText(
+        'Así ven tu página completa cuando tocan tu negocio para ver horarios y contacto.',
+      ),
+    ).toBeTruthy();
     expect(screen.getByText('Pan casero y facturas recién horneadas.')).toBeTruthy();
     expect(screen.getByText('Escribir por WhatsApp')).toBeTruthy();
     // Instagram está oculto (RN-06).
@@ -80,7 +92,7 @@ describe('BusinessLivePreview', () => {
 
     expect(screen.getByText('Pausado')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Ficha' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Página del negocio' }));
 
     expect(screen.getByText('Sin canales públicos visibles.')).toBeTruthy();
     expect(screen.queryByText('Pagos y entregas')).toBeNull();

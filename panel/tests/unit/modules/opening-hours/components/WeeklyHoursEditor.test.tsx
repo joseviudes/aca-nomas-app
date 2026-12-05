@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WeeklyHoursEditor } from '../../../../../src/modules/opening-hours/components/WeeklyHoursEditor';
 import { OpeningHoursPage } from '../../../../../src/modules/opening-hours/pages/OpeningHoursPage';
@@ -10,6 +11,14 @@ import {
 } from '../opening-hours.test-fixtures';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+function renderOpeningHoursPage() {
+  return render(
+    <MemoryRouter initialEntries={['/horarios']}>
+      <OpeningHoursPage />
+    </MemoryRouter>,
+  );
+}
 
 afterEach(() => {
   cleanup();
@@ -42,7 +51,7 @@ describe('WeeklyHoursEditor', () => {
 
     const sundayCard = screen.getByRole('article', { name: 'Domingo' });
     expect(within(sundayCard).getByRole('switch').getAttribute('aria-checked')).toBe('false');
-    expect(within(sundayCard).getAllByText('Cerrado').length).toBeGreaterThanOrEqual(1);
+    expect(within(sundayCard).getAllByText('Cerrado')).toHaveLength(1);
   });
 
   it('triggers callbacks for switch toggle, adding/removing second shift, and shows inline error', () => {
@@ -70,7 +79,7 @@ describe('WeeklyHoursEditor', () => {
     expect(onRemoveSecondShift).toHaveBeenCalledWith(1, 1);
 
     const saturdayCard = screen.getByRole('article', { name: 'Sábado' });
-    fireEvent.click(within(saturdayCard).getByRole('button', { name: '+ Agregar turno' }));
+    fireEvent.click(within(saturdayCard).getByRole('button', { name: '+ 2° turno' }));
     expect(onAddSecondShift).toHaveBeenCalledWith(6);
 
     const sundayCard = screen.getByRole('article', { name: 'Domingo' });
@@ -80,17 +89,19 @@ describe('WeeklyHoursEditor', () => {
 });
 
 describe('OpeningHoursPage — Copy day to all flow (US-22) and empty business state', () => {
-  it('shows an informative empty state when the owner has no business yet', async () => {
+  it('shows an informative empty state with CTA to /mi-ficha when the owner has no business yet', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.resolve(json({ data: [], page: 1, limit: 20, total: 0 }, 200))),
     );
 
-    render(<OpeningHoursPage />);
+    renderOpeningHoursPage();
 
     await waitFor(() => {
       expect(screen.getByText(/no hay un negocio registrado/i)).toBeTruthy();
     });
+    const cta = screen.getByRole('link', { name: 'Crear mi ficha' });
+    expect(cta.getAttribute('href')).toBe('/mi-ficha');
     expect(screen.queryByRole('button', { name: 'Guardar horario' })).toBeNull();
   });
 
@@ -101,11 +112,14 @@ describe('OpeningHoursPage — Copy day to all flow (US-22) and empty business s
       .mockResolvedValueOnce(json(BUSINESS_DETAIL_RESPONSE_FIXTURE, 200));
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<OpeningHoursPage />);
+    renderOpeningHoursPage();
 
     await waitFor(() => {
       expect(screen.getByRole('article', { name: 'Sábado' })).toBeTruthy();
     });
+
+    const homeTipLink = screen.getByRole('link', { name: 'Inicio' });
+    expect(homeTipLink.getAttribute('href')).toBe('/');
 
     // Sábado tiene 1 turno (09:00 a 13:30); Domingo está cerrado.
     const saturdayCard = screen.getByRole('article', { name: 'Sábado' });

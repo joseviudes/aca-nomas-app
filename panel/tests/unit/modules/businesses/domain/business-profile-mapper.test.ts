@@ -5,6 +5,7 @@ import {
   formValuesToCreateBody,
   formValuesToUpdateBody,
   getBusinessProfileErrorMessage,
+  isProfileDirty,
   profileToFormValues,
 } from '../../../../../src/modules/businesses/domain/business-profile-mapper';
 import type { OwnerBusiness } from '../../../../../src/modules/businesses/schemas/business-profile.schema';
@@ -220,5 +221,28 @@ describe('business-profile-mapper', () => {
     expect(getBusinessProfileErrorMessage('NETWORK_ERROR')).toContain('conectar');
     expect(getBusinessProfileErrorMessage('UNKNOWN_CODE')).toContain('error');
     expect(getBusinessProfileErrorMessage(null)).toContain('error');
+  });
+
+  it('detects profile dirtiness ignoring whitespace, @ prefix, phone formatting, and payment order', () => {
+    const initial = profileToFormValues(BASE_PROFILE);
+
+    expect(isProfileDirty(initial, { ...initial })).toBe(false);
+    expect(
+      isProfileDirty(initial, {
+        ...initial,
+        name: '  Panadería La Espiga  ',
+        whatsapp: '+54 9 (379) 412-3456',
+        instagram: '@laespiga',
+        paymentMethods: ['card', 'cash'],
+      }),
+    ).toBe(false);
+
+    expect(isProfileDirty(initial, { ...initial, name: 'Otro nombre' })).toBe(true);
+    expect(isProfileDirty(initial, { ...initial, offersDelivery: false })).toBe(true);
+    expect(isProfileDirty(initial, { ...initial, paymentMethods: ['cash'] })).toBe(true);
+    expect(isProfileDirty(initial, { ...initial, lat: 0, lng: 0 })).toBe(true);
+    expect(isProfileDirty({ ...initial, lat: 0, lng: 0 }, { ...initial, lat: 0, lng: 0 })).toBe(
+      false,
+    );
   });
 });

@@ -114,6 +114,7 @@ jobs:
           NEXT_PUBLIC_API_URL: http://localhost:3000/api
           NEXT_PUBLIC_PANEL_URL: http://localhost:3002
           VITE_API_URL: http://localhost:3000/api
+          VITE_WEB_URL: http://localhost:3001
 
   # Pruebas de punta a punta de la web (D-55): levanta la base, la API con el seed y la web
   # compilada, y abre la web en Chromium con Playwright.

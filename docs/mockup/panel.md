@@ -7,6 +7,7 @@ Qué muestra cada pantalla del panel del dueño en el mockup. Las reglas de uso 
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
 | 0.1 | 17/11/2026 | Tobias | Versión inicial: pantallas del panel |
+| 0.2 | 05/12/2026 | Tobias | Rediseño del panel: acceso unificado (`/ingresar` y `/registro`), navegación con contexto del negocio, switches en Inicio, ficha en superficie única y horarios en lista semanal compacta |
 
 ## Índice
 
@@ -100,3 +101,13 @@ Historias: US-21 a US-24.
 | Ayuda | Texto debajo: hasta dos turnos por día, un día sin turnos es cerrado y cómo cargar un cierre después de medianoche | Igual |
 
 "Horario confirmado" y "Sí, confirmo mi horario" no entran (sección 2 de `diseno.md`) y ya no están.
+
+---
+
+## 6. Ajustes del rediseño (v0.2)
+
+- **Estructura común (`PanelLayout`):** barra lateral con bloque de contexto del negocio activo (nombre y estado), navegación con íconos y enlace directo "Ver mi ficha pública"; encabezado móvil unificado en `brand` y barra inferior con íconos.
+- **Acceso (`/ingresar` y `/registro`):** ambas rutas comparten el mismo diseño de dos columnas (`AuthSplitLayout`) con panel de marca, pestañas rectangulares y enlace "Volver a AcáNomás".
+- **Inicio (`/`):** encabezado limpio con el nombre del negocio (sin píldora suelta), bloque unificado de estado con interruptores (`Switch`) para "Hoy no abro" y "Pausar mi negocio", tarjeta de vista previa "Tu tarjeta en el listado" y lista "Qué podés actualizar" con íconos y flechas.
+- **Mi ficha (`/mi-ficha`):** encabezado fijo con indicador "Sin guardar", "Descartar" y "Guardar cambios"; formulario en una sola superficie blanca dividida en 5 secciones (Identidad, Foto del local, Contacto, Pagos y entregas en grilla rectangular 2×2 sin píldoras, y Ubicación con confirmación legible "Ubicación marcada" sin coordenadas crudas); vista previa sobria sin tarjetas anidadas.
+- **Horarios (`/horarios`):** lista semanal unificada de 7 filas en una sola tarjeta (en lugar de 7 tarjetas separadas), interruptor limpio por día sin repetir "Cerrado", acciones "+ 2° turno" y "Copiar a todos", y enlace directo a `/mi-ficha` cuando todavía no existe un negocio creado.

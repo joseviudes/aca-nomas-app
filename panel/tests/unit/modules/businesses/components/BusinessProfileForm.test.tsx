@@ -272,7 +272,8 @@ describe('BusinessProfileForm', () => {
     // Al cambiar de modo creación a edición en el mismo mount, descartar sincroniza con initialValues.
     fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
     fireEvent.click(screen.getByTestId('leaflet-map-mock'));
-    expect(screen.getByText('Ubicación marcada: -28.75061, -58.65375')).toBeTruthy();
+    expect(screen.getByText('Ubicación marcada')).toBeTruthy();
+    expect(screen.getByText('Los vecinos podrán ver cómo llegar desde el mapa.')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(onSubmit).toHaveBeenCalledWith({
