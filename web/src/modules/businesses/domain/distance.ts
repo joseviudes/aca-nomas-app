@@ -4,8 +4,26 @@ const KILOMETER_FORMATTER = new Intl.NumberFormat('es-AR', {
   maximumFractionDigits: 1,
 });
 
+const EARTH_RADIUS_KM = 6371;
+
 // Radio de cobertura para detectar si el visitante está fuera de la zona con comercios registrados.
-export const NEARBY_COVERAGE_RADIUS_METERS = 25_000;
+export const NEARBY_COVERAGE_MAX_KM = 25;
+export const NEARBY_COVERAGE_RADIUS_METERS = NEARBY_COVERAGE_MAX_KM * 1000;
+
+// Calcula la distancia en kilómetros sobre la esfera terrestre entre dos puntos (fórmula de Haversine).
+export function haversineKm(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLat = toRadians(b.lat - a.lat);
+  const dLng = toRadians(b.lng - a.lng);
+  const sinLat = Math.sin(dLat / 2);
+  const sinLng = Math.sin(dLng / 2);
+  const haversine =
+    sinLat * sinLat + Math.cos(toRadians(a.lat)) * Math.cos(toRadians(b.lat)) * sinLng * sinLng;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(haversine)));
+}
 
 // Convierte metros en texto legible: metros enteros por debajo de 1 km ("350 m") y kilómetros con
 // un decimal desde 1 km ("1,4 km"). Redondea antes de comparar el umbral para evitar "1000 m".

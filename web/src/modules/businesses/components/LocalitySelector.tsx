@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -14,14 +15,24 @@ import { cx } from '@/shared/ui/class-names';
 import { listHref } from '../domain/list-href';
 import {
   findActiveLocality,
+  findNearestLocality,
   formatLocalityBusinessCount,
   groupLocalitiesByProvince,
 } from '../domain/localities';
+import { requestBrowserLocation, type LocationLookupResult } from '../hooks/use-visitor-location';
 import type { Locality } from '../schemas/locality-list.schema';
+import { useOptionalBusinessListUi } from './BusinessListUiProvider';
 
 type ComboboxOption =
+  | { kind: 'my-location' }
   | { kind: 'all'; slug: undefined; name: string; count: number }
   | { kind: 'locality'; slug: string; name: string; province: string; count: number };
+
+const LOCATION_FEEDBACK_BY_REASON: Record<'denied' | 'unavailable' | 'error', string> = {
+  denied: 'No diste permiso para usar tu ubicación. Elegí una localidad de la lista.',
+  unavailable: 'Tu navegador no permite detectar la ubicación. Elegí una localidad de la lista.',
+  error: 'No pudimos obtener tu ubicación. Probá de nuevo o elegí una localidad.',
+};
 
 export type LocalitySelectorProps = {
   localities: Locality[];
@@ -44,15 +55,32 @@ export function LocalitySelector({
   trailingAction,
 }: LocalitySelectorProps) {
   const router = useRouter();
+  const ui = useOptionalBusinessListUi();
   const inputId = useId();
   const listboxId = useId();
 
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationFeedback, setLocationFeedback] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const mountedRef = useRef(true);
+  const locationRequestIdRef = useRef(0);
+
+  const cancelPendingLocationRequest = useCallback(() => {
+    locationRequestIdRef.current += 1;
+    setIsLocating(false);
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const activeLocality = findActiveLocality(localities, locality);
   const closedDisplayValue = activeLocality
@@ -70,7 +98,8 @@ export function LocalitySelector({
   );
 
   // Lista plana de opciones en el mismo orden en que se muestran para la navegación por teclado.
-  // Al escribir texto se oculta "Todas las localidades" y queda preseleccionada la 1ª coincidencia.
+  // Al escribir texto se ocultan "Usar mi ubicación" y "Todas las localidades" y queda
+  // preseleccionada la 1ª coincidencia.
   const options = useMemo<ComboboxOption[]>(() => {
     const localityOptions: ComboboxOption[] = groups.flatMap((group) =>
       group.localities.map((item) => ({
@@ -85,6 +114,7 @@ export function LocalitySelector({
     if (hasQuery) return localityOptions;
 
     return [
+      { kind: 'my-location' },
       {
         kind: 'all',
         slug: undefined,
@@ -114,17 +144,21 @@ export function LocalitySelector({
 
     function handleDocumentKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key === 'Escape') {
+        cancelPendingLocationRequest();
         setIsOpen(false);
         setQuery('');
         setHighlightedIndex(0);
+        setLocationFeedback(null);
       }
     }
 
     function handlePointerDown(event: PointerEvent) {
       if (!containerRef.current?.contains(event.target as Node)) {
+        cancelPendingLocationRequest();
         setIsOpen(false);
         setQuery('');
         setHighlightedIndex(0);
+        setLocationFeedback(null);
       }
     }
 
@@ -135,24 +169,56 @@ export function LocalitySelector({
       document.removeEventListener('keydown', handleDocumentKeyDown);
       document.removeEventListener('pointerdown', handlePointerDown);
     };
-  }, [isOpen]);
+  }, [isOpen, cancelPendingLocationRequest]);
 
   function openCombobox() {
     setIsOpen(true);
     setQuery('');
     setHighlightedIndex(0);
+    setLocationFeedback(null);
   }
 
   function closeCombobox() {
+    cancelPendingLocationRequest();
     setIsOpen(false);
     setQuery('');
     setHighlightedIndex(0);
+    setLocationFeedback(null);
   }
 
   function handleSelect(slug?: string) {
     closeCombobox();
     inputRef.current?.blur();
     router.push(listHref({ locality: slug, search, category, openNow }));
+  }
+
+  async function handleUseMyLocation() {
+    if (isLocating) return;
+
+    const requestId = ++locationRequestIdRef.current;
+    setLocationFeedback(null);
+    setIsLocating(true);
+
+    const result: LocationLookupResult = ui?.location.coords
+      ? { ok: true, coords: ui.location.coords }
+      : ui?.location.locate
+        ? await ui.location.locate()
+        : await requestBrowserLocation();
+
+    if (!mountedRef.current || requestId !== locationRequestIdRef.current) return;
+    setIsLocating(false);
+
+    if (!result.ok) {
+      setLocationFeedback(LOCATION_FEEDBACK_BY_REASON[result.reason]);
+      return;
+    }
+
+    const nearest = findNearestLocality(localities, result.coords);
+    const targetLocality = nearest?.slug;
+    ui?.enableNearbyForLocality(targetLocality);
+    closeCombobox();
+    inputRef.current?.blur();
+    router.push(listHref({ locality: targetLocality, search, category, openNow }));
   }
 
   function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -193,9 +259,12 @@ export function LocalitySelector({
     if (event.key === 'Enter' && isOpen) {
       event.preventDefault();
       const chosen = options[safeHighlightedIndex];
-      if (chosen) {
-        handleSelect(chosen.slug);
+      if (!chosen) return;
+      if (chosen.kind === 'my-location') {
+        void handleUseMyLocation();
+        return;
       }
+      handleSelect(chosen.slug);
     }
   }
 
@@ -242,9 +311,11 @@ export function LocalitySelector({
               if (!isOpen) openCombobox();
             }}
             onChange={(event) => {
+              cancelPendingLocationRequest();
               setQuery(event.target.value);
               setIsOpen(true);
               setHighlightedIndex(0);
+              setLocationFeedback(null);
             }}
             onKeyDown={handleInputKeyDown}
             placeholder="Escribí ciudad o pueblo…"
@@ -271,33 +342,85 @@ export function LocalitySelector({
             ) : (
               <>
                 {!hasQuery && (
-                  <button
-                    id={`${listboxId}-option-0`}
-                    type="button"
-                    role="option"
-                    aria-selected={!activeLocality}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onMouseEnter={() => setHighlightedIndex(0)}
-                    onClick={() => handleSelect(undefined)}
-                    className={cx(
-                      'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-field px-3 py-2 text-left text-sm transition-colors duration-150',
-                      !activeLocality
-                        ? 'bg-brand font-bold text-paper'
-                        : safeHighlightedIndex === 0
-                          ? 'bg-mint font-semibold text-brand'
-                          : 'font-medium text-ink hover:bg-mint/60',
-                    )}
-                  >
-                    <span className="min-w-0 truncate">Todas las localidades</span>
-                    <span
+                  <>
+                    <div className="mb-1 border-b border-line/15 pb-1">
+                      <button
+                        id={`${listboxId}-option-0`}
+                        type="button"
+                        role="option"
+                        aria-selected={false}
+                        aria-disabled={isLocating}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onMouseEnter={() => setHighlightedIndex(0)}
+                        onClick={() => void handleUseMyLocation()}
+                        className={cx(
+                          'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-field px-3 py-2 text-left text-sm transition-colors duration-150',
+                          safeHighlightedIndex === 0
+                            ? 'bg-mint font-semibold text-brand'
+                            : 'font-medium text-ink hover:bg-mint/60',
+                          isLocating && 'opacity-70',
+                        )}
+                      >
+                        <svg
+                          aria-hidden="true"
+                          focusable="false"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="size-4 shrink-0 text-brand"
+                        >
+                          <circle cx="12" cy="12" r="7" />
+                          <circle cx="12" cy="12" r="2.5" />
+                          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                        </svg>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate font-bold text-brand">Usar mi ubicación</span>
+                          <span className="truncate text-xs font-normal text-muted">
+                            {isLocating ? 'Buscando ubicación…' : 'Detectá tu localidad cercana'}
+                          </span>
+                        </span>
+                      </button>
+                      {locationFeedback && (
+                        <p
+                          role="status"
+                          className="mt-1 rounded-field bg-sand px-3 py-2 text-xs font-medium text-ink"
+                        >
+                          {locationFeedback}
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      id={`${listboxId}-option-1`}
+                      type="button"
+                      role="option"
+                      aria-selected={!activeLocality}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onMouseEnter={() => setHighlightedIndex(1)}
+                      onClick={() => handleSelect(undefined)}
                       className={cx(
-                        'shrink-0 text-xs tabular-nums',
-                        !activeLocality ? 'text-paper/80' : 'text-muted',
+                        'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-field px-3 py-2 text-left text-sm transition-colors duration-150',
+                        !activeLocality
+                          ? 'bg-brand font-bold text-paper'
+                          : safeHighlightedIndex === 1
+                            ? 'bg-mint font-semibold text-brand'
+                            : 'font-medium text-ink hover:bg-mint/60',
                       )}
                     >
-                      {totalBusinessCount} en total
-                    </span>
-                  </button>
+                      <span className="min-w-0 truncate">Todas las localidades</span>
+                      <span
+                        className={cx(
+                          'shrink-0 text-xs tabular-nums',
+                          !activeLocality ? 'text-paper/80' : 'text-muted',
+                        )}
+                      >
+                        {totalBusinessCount} en total
+                      </span>
+                    </button>
+                  </>
                 )}
 
                 {groups.map(({ province, localities: provinceLocalities }) => (

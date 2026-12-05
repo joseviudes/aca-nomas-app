@@ -58,7 +58,7 @@ export function BusinessLocationMap({
       aria-label={`Ubicación de ${name}`}
       className="overflow-hidden rounded-card border border-line/20 bg-surface shadow-card"
     >
-      <div className="h-48 w-full bg-mint">
+      <div className="relative z-0 isolate h-48 w-full bg-mint">
         <DynamicLeafletMap
           center={center}
           zoom={DEFAULT_MAP_ZOOM + 1}

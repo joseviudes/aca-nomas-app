@@ -77,10 +77,24 @@ function BusinessListClientWithLocalUi(props: BusinessListClientProps) {
     }
   }, []);
 
+  const enableNearbyForLocality = useCallback((locality: string | undefined) => {
+    hasSyncedLocalityRef.current = true;
+    lastLocalityRef.current = locality;
+    setIsNearbyEnabled(true);
+  }, []);
+
   return (
     <BusinessListClientView
       {...props}
-      ui={{ viewMode, setViewMode, isNearbyEnabled, setIsNearbyEnabled, syncLocality, location }}
+      ui={{
+        viewMode,
+        setViewMode,
+        isNearbyEnabled,
+        setIsNearbyEnabled,
+        syncLocality,
+        enableNearbyForLocality,
+        location,
+      }}
     />
   );
 }
