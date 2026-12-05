@@ -63,7 +63,7 @@ test.describe('listado', () => {
 
   test('una búsqueda dentro de un rubro conserva los dos parámetros', async ({ page }) => {
     await page.goto(`/?rubro=${CAFE.category}`);
-    await search(page, 'puerto', `/?q=puerto&rubro=${CAFE.category}`);
+    await search(page, 'estacion', `/?q=estacion&rubro=${CAFE.category}`);
     await expect(businessCard(page, CAFE.name)).toBeVisible();
 
     await filtersButton(page).click();
