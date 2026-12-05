@@ -4,9 +4,9 @@ import { getBusiness } from '../api/businesses.api';
 import { BusinessContactCard } from '../components/BusinessContactCard';
 import { BusinessDetail } from '../components/BusinessDetail';
 import { BusinessDetailError } from '../components/BusinessDetailError';
-import { BusinessPaymentTags } from '../components/BusinessPaymentTags';
-import { WeeklySchedule } from '../components/WeeklySchedule';
+import { BusinessLocationMap } from '../components/BusinessLocationMap';
 import { businessDetailPath } from '../domain/business-display';
+import { parseDirectionsCoords } from '../domain/map-bounds';
 
 // Ficha pública (US-08, US-09, US-10, US-11 y US-17). Se pide en el servidor (D-27); la carga la
 // muestra el <Suspense> de la ruta.
@@ -30,22 +30,23 @@ export async function BusinessDetailPage({ slug }: { slug: string }) {
   // antes de algo dinámico haría que Next la congele al prerenderizar. Va por parámetro a los
   // componentes para que el texto de estado salga de una sola hora, la del servidor.
   const now = new Date();
+  const coords = parseDirectionsCoords(business.directionsUrl);
 
   return (
-    <>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
-        <BusinessDetail business={business} now={now} />
-        <BusinessContactCard
-          slug={business.slug}
-          channels={business.channels}
-          directionsUrl={business.directionsUrl}
-        />
-      </div>
-      <WeeklySchedule schedule={business.schedule} />
-      <BusinessPaymentTags
-        paymentMethods={business.paymentMethods}
-        offersDelivery={business.offersDelivery}
-      />
-    </>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+      <BusinessDetail business={business} now={now} />
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-20">
+        <BusinessContactCard channels={business.channels} directionsUrl={business.directionsUrl} />
+        {coords && (
+          <BusinessLocationMap
+            slug={business.slug}
+            name={business.name}
+            state={business.status.state}
+            lat={coords.lat}
+            lng={coords.lng}
+          />
+        )}
+      </aside>
+    </div>
   );
 }

@@ -36,7 +36,7 @@ export function Input({
         aria-describedby={describedBy}
         className={cx(
           // 48 px de alto y texto de 16 px, para que el celular no haga zoom (docs/diseno.md, sección 9).
-          'h-12 w-full rounded-field border bg-surface px-4 text-base text-ink placeholder:text-muted',
+          'h-12 w-full rounded-field border bg-surface px-4 text-base text-ink transition-colors duration-150 placeholder:text-muted focus:border-brand',
           error ? 'border-2 border-ink' : 'border-line',
           className,
         )}

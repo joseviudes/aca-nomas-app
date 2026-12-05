@@ -45,13 +45,12 @@ export function BusinessSearch({
           stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
-          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
+          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
         >
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-4-4" />
         </svg>
-        {/* 48 px de alto y texto de 16 px, como Input, para que el celular no haga zoom. No se usa
-            Input de shared/ui porque la lupa va dentro del campo. */}
+        {/* Texto de 16 px en celular para evitar zoom automático; compacto en escritorio. */}
         <input
           id={id}
           type="search"
@@ -62,7 +61,7 @@ export function BusinessSearch({
           enterKeyHint="search"
           autoComplete="off"
           placeholder="Buscá por nombre o lo que vende"
-          className="h-12 w-full rounded-field border border-line bg-surface pr-4 pl-11 text-base text-ink placeholder:text-muted"
+          className="h-11 w-full rounded-field border border-line/35 bg-surface pr-3.5 pl-10 text-base text-ink transition-colors duration-150 placeholder:text-muted focus:border-accent sm:text-sm"
         />
       </div>
       {category && <input type="hidden" name="rubro" value={category} />}
@@ -70,7 +69,7 @@ export function BusinessSearch({
       <Button
         type="submit"
         variant="primary"
-        className={cx('h-12 w-full sm:w-auto', isPending && 'opacity-70')}
+        className={cx('h-11 w-full px-4 text-sm sm:w-auto', isPending && 'opacity-70')}
       >
         Buscar
       </Button>

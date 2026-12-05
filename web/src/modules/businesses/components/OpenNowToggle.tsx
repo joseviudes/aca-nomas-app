@@ -34,22 +34,24 @@ export function OpenNowToggle({
       aria-checked={optimisticOpenNow}
       onClick={handleToggle}
       className={cx(
-        'inline-flex h-12 min-h-11 w-full cursor-pointer items-center justify-between rounded-full border-2 border-brand px-5 text-base font-bold transition-colors sm:w-auto sm:gap-3 sm:self-start',
-        optimisticOpenNow ? 'bg-brand text-paper' : 'bg-paper text-brand',
+        'inline-flex h-9 w-full cursor-pointer items-center justify-between gap-2.5 rounded-full border px-3.5 text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 motion-safe:active:scale-[0.98] sm:w-auto',
+        optimisticOpenNow
+          ? 'border-brand bg-accent text-ink'
+          : 'border-line/35 bg-surface text-ink hover:border-brand/40 hover:bg-mint',
       )}
     >
       <span>Abierto ahora</span>
       <span
         aria-hidden="true"
         className={cx(
-          'inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors',
-          optimisticOpenNow ? 'bg-ink' : 'bg-mint',
+          'inline-flex h-4 w-8 shrink-0 items-center rounded-full p-0.5 transition-colors',
+          optimisticOpenNow ? 'bg-brand' : 'bg-mint',
         )}
       >
         <span
           className={cx(
-            'size-5 rounded-full transition-transform',
-            optimisticOpenNow ? 'translate-x-5 bg-accent' : 'translate-x-0 bg-brand',
+            'size-3 rounded-full transition-transform',
+            optimisticOpenNow ? 'translate-x-4 bg-accent' : 'translate-x-0 bg-brand',
           )}
         />
       </span>

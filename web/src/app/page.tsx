@@ -1,7 +1,9 @@
+import Link from 'next/link';
 import { Suspense } from 'react';
 import {
   BusinessListPage,
   BusinessListSkeleton,
+  BusinessListUiProvider,
   BusinessSearch,
   CategoryFilterPage,
   CategoryFilterSkeleton,
@@ -28,25 +30,50 @@ export default function Home({ searchParams }: PageProps<'/'>) {
   }));
 
   return (
-    <main className="mx-auto flex w-full max-w-page flex-col gap-6 px-5 py-6 md:px-8 md:py-10">
-      <h1 className="font-display text-3xl leading-none md:text-4xl">Negocios de Mantilla</h1>
-      {/* Con cacheComponents, leer searchParams fuera de un <Suspense> bloquea el prerender.
-          El buscador y los filtros tienen el suyo, fuera del listado: al buscar, cambiar de rubro,
-          activar "Abierto ahora" o cambiar de página siguen a la vista mientras carga la lista. */}
-      <Suspense fallback={<BusinessSearch />}>
-        <BusinessSearchForPage filters={filters} />
-      </Suspense>
-      <div className="flex flex-col gap-4">
+    <main className="mx-auto flex w-full max-w-page flex-col gap-4 px-4 py-4 sm:gap-5 sm:px-6 sm:py-6 md:px-8">
+      {/* Portada editorial compacta con el buscador integrado. */}
+      <section className="rounded-card bg-brand p-5 text-paper sm:p-6">
+        <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
+          Mantilla · Corrientes
+        </p>
+        <h1 className="mt-1.5 font-display text-3xl leading-tight font-bold text-balance sm:text-4xl">
+          Negocios de Mantilla
+        </h1>
+        <p className="mt-1.5 max-w-xl text-sm text-paper/85 sm:text-base">
+          Horarios al día, contacto directo por WhatsApp y ubicación en el mapa.
+        </p>
+        {/* Con cacheComponents, leer searchParams fuera de un <Suspense> bloquea el prerender.
+            El buscador y los filtros tienen el suyo, fuera del listado: al buscar, cambiar de rubro,
+            activar "Abierto ahora" o cambiar de página siguen a la vista mientras carga la lista. */}
+        <div className="mt-3.5">
+          <Suspense fallback={<BusinessSearch />}>
+            <BusinessSearchForPage filters={filters} />
+          </Suspense>
+        </div>
+      </section>
+
+      {/* Franja compacta de filtros en una sola fila: rubro desplegable, "Abierto ahora" y limpiar. */}
+      <section
+        aria-label="Filtros del listado"
+        className="flex flex-col gap-2.5 border-b border-line/20 py-2.5 sm:flex-row sm:flex-wrap sm:items-center"
+      >
         <Suspense fallback={<CategoryFilterSkeleton />}>
           <CategoryFilterPage filters={filters} />
         </Suspense>
         <Suspense fallback={<OpenNowToggle openNow={false} />}>
           <OpenNowToggleForPage filters={filters} />
         </Suspense>
-      </div>
-      <Suspense fallback={<BusinessListSkeleton />}>
-        <BusinessListForPage searchParams={searchParams} />
-      </Suspense>
+        <Suspense fallback={null}>
+          <ClearFiltersLink filters={filters} />
+        </Suspense>
+      </section>
+
+      {/* Por fuera del <Suspense key=...>: conserva Lista/Mapa y ubicación al cambiar filtros. */}
+      <BusinessListUiProvider>
+        <Suspense fallback={<BusinessListSkeleton />}>
+          <BusinessListForPage searchParams={searchParams} />
+        </Suspense>
+      </BusinessListUiProvider>
     </main>
   );
 }
@@ -59,6 +86,20 @@ async function BusinessSearchForPage({ filters }: { filters: Promise<HomeFilters
 async function OpenNowToggleForPage({ filters }: { filters: Promise<HomeFilters> }) {
   const { search, category, openNow } = await filters;
   return <OpenNowToggle openNow={openNow} category={category} search={search} />;
+}
+
+async function ClearFiltersLink({ filters }: { filters: Promise<HomeFilters> }) {
+  const { category, search, openNow } = await filters;
+  if (!category && !search && !openNow) return null;
+
+  return (
+    <Link
+      href="/"
+      className="self-start text-sm font-semibold text-brand underline underline-offset-2 transition-opacity duration-150 hover:opacity-80 sm:ml-auto sm:self-center"
+    >
+      Limpiar filtros
+    </Link>
+  );
 }
 
 async function BusinessListForPage({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {

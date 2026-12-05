@@ -29,10 +29,10 @@ export function BusinessPhoto({ photoUrl, businessName, variant, children }: Bus
   return (
     <div
       className={cx(
-        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-card bg-mint',
+        'relative flex shrink-0 items-center justify-center overflow-hidden bg-mint',
         variant === 'card'
-          ? 'size-23 sm:aspect-square sm:size-auto sm:w-full'
-          : 'aspect-4/3 w-full sm:w-1/2',
+          ? 'size-20 rounded-field sm:aspect-16/10 sm:size-auto sm:w-full sm:rounded-none'
+          : 'h-48 w-full sm:h-60',
       )}
     >
       {activePhotoUrl ? (
@@ -44,15 +44,19 @@ export function BusinessPhoto({ photoUrl, businessName, variant, children }: Bus
           loading={variant === 'card' ? 'lazy' : 'eager'}
           decoding="async"
           onError={() => setFailedUrl(activePhotoUrl)}
-          className="size-full object-cover"
+          className={cx(
+            'size-full object-cover',
+            variant === 'card' &&
+              'motion-safe:transition-transform motion-safe:duration-300 group-hover:scale-[1.03]',
+          )}
         />
       ) : (
         <>
           <span
             aria-hidden="true"
             className={cx(
-              'font-display text-brand',
-              variant === 'card' ? 'text-5xl sm:text-8xl' : 'text-8xl',
+              'font-display font-bold tracking-tight text-brand',
+              variant === 'card' ? 'text-3xl opacity-30 sm:text-4xl' : 'text-5xl opacity-25',
             )}
           >
             {businessInitial(businessName)}
@@ -61,7 +65,7 @@ export function BusinessPhoto({ photoUrl, businessName, variant, children }: Bus
           <span
             aria-hidden={variant === 'card' ? true : undefined}
             className={cx(
-              'caps-label absolute bottom-3.5 left-4 text-brand',
+              'absolute bottom-2.5 left-3 text-[11px] font-bold tracking-wider text-brand/75 uppercase',
               variant === 'card' && 'hidden sm:block',
             )}
           >

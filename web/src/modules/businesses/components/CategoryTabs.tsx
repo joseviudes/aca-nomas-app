@@ -1,18 +1,13 @@
+'use client';
+
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import { cx } from '@/shared/ui/class-names';
 import { listHref } from '../domain/list-href';
 import type { Category } from '../schemas/category-list.schema';
 
-// Pestañas desde sm, como el mockup: los rubros en font-display con un punto brand bajo el elegido.
-// Con "Todo" y los diez rubros del seed no entran en una fila, ni siquiera a 1280 px: pasan a la
-// fila de abajo en lugar de desplazarse de costado, que mostraría una barra en Windows y escondería
-// rubros sin avisar. La letra crece con el ancho (18, 20 y 24 px) para que, desde 640 px, nunca
-// pasen de dos filas. CategoryFilterSkeleton copia estas medidas: el alto de cada fila (h-12) no
-// depende de la letra.
-export const CATEGORY_TABS_GAP_CLASSES = 'gap-x-6 gap-y-2 lg:gap-x-8';
-
-// Son enlaces y no botones: cada rubro tiene su URL, que se puede compartir y abre sin JavaScript.
-// Al elegir otro rubro se vuelve a la primera página y se mantienen el texto buscado y "abierto ahora".
+// Desplegable compacto de rubros desde sm: mantiene la barra de filtros en una sola fila.
+// Los rubros siguen siendo enlaces reales para compartir la URL y conservar búsqueda y "abierto ahora".
 export function CategoryTabs({
   categories,
   category,
@@ -25,33 +20,102 @@ export function CategoryTabs({
   search?: string;
   openNow?: boolean;
 }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
   const tabs = [{ slug: undefined, name: 'Todo' }, ...categories];
+  const activeName = category
+    ? (categories.find((item) => item.slug === category)?.name ?? 'Todo')
+    : 'Todo';
+  const hasActiveCategory = Boolean(category);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [isOpen]);
 
   return (
-    <nav aria-label="Rubros" className="hidden border-b border-line sm:block">
-      <ul className={cx('flex flex-wrap pb-3', CATEGORY_TABS_GAP_CLASSES)}>
-        {tabs.map(({ slug, name }) => {
-          // Sin rubro, la elegida es "Todo"; con null no coincide ninguna.
-          const isActive = slug === category;
+    <div ref={containerRef} className="relative hidden sm:inline-block">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+        onClick={() => setIsOpen((open) => !open)}
+        className={cx(
+          'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 motion-safe:active:scale-[0.98]',
+          hasActiveCategory
+            ? 'border-brand bg-mint text-brand'
+            : 'border-line/35 bg-surface text-ink hover:border-brand/40 hover:bg-mint',
+        )}
+      >
+        <span>Rubro: {activeName}</span>
+        <svg
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={cx(
+            'size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-150',
+            isOpen && 'rotate-180',
+          )}
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
 
-          return (
-            <li key={slug ?? ''}>
-              <Link
-                href={listHref({ category: slug, search, openNow })}
-                aria-current={isActive ? 'page' : undefined}
-                className="flex h-12 flex-col items-center justify-center gap-1 font-display text-lg whitespace-nowrap hover:text-brand md:text-xl lg:text-2xl"
-              >
-                {name}
-                {/* El punto se dibuja en todas para que la elegida no cambie de alto. */}
-                <span
-                  aria-hidden="true"
-                  className={cx('size-1.5 rounded-full', isActive ? 'bg-brand' : 'bg-transparent')}
-                />
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+      {isOpen && (
+        <div className="absolute top-full left-0 z-30 mt-2 w-80 rounded-card border border-line/25 bg-surface p-2.5 shadow-card-hover motion-safe:animate-fade-up">
+          <nav aria-label="Rubros">
+            <ul className="grid grid-cols-2 gap-1">
+              {tabs.map(({ slug, name }) => {
+                // Sin rubro, la elegida es "Todo"; con null no coincide ninguna.
+                const isActive = slug === category;
+
+                return (
+                  <li key={slug ?? ''}>
+                    <Link
+                      href={listHref({ category: slug, search, openNow })}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => setIsOpen(false)}
+                      className={cx(
+                        'block rounded-field px-3 py-2 text-sm transition-colors duration-150',
+                        isActive
+                          ? 'bg-brand font-bold text-paper'
+                          : 'font-medium text-ink hover:bg-mint hover:text-brand',
+                      )}
+                    >
+                      {name}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+      )}
+    </div>
   );
 }

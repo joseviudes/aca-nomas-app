@@ -32,4 +32,26 @@ describe('BusinessDetail', () => {
     expect(img.getAttribute('src')).toBe(photoUrl);
     expect(screen.queryByText('Sin foto')).toBeNull();
   });
+
+  it('integrates payment tags and weekly schedule inside the unified article surface', () => {
+    render(<BusinessDetail business={baseBusiness} now={NOW} />);
+
+    const article = screen.getByRole('article');
+    expect(
+      article.contains(screen.getByRole('heading', { level: 2, name: 'Pagos y entregas' })),
+    ).toBe(true);
+    expect(article.contains(screen.getByRole('heading', { level: 2, name: 'Horario' }))).toBe(true);
+  });
+
+  it('omits the payment section when there are no payment methods and delivery is false', () => {
+    render(
+      <BusinessDetail
+        business={{ ...baseBusiness, paymentMethods: [], offersDelivery: false }}
+        now={NOW}
+      />,
+    );
+
+    expect(screen.queryByRole('heading', { level: 2, name: 'Pagos y entregas' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Horario' })).toBeTruthy();
+  });
 });

@@ -112,6 +112,7 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3000/api
+          NEXT_PUBLIC_PANEL_URL: http://localhost:3002
           VITE_API_URL: http://localhost:3000/api
 
   # Pruebas de punta a punta de la web (D-55): levanta la base, la API con el seed y la web
@@ -140,6 +141,7 @@ jobs:
       PORT: 3000
       CORS_ORIGINS: http://localhost:3001
       NEXT_PUBLIC_API_URL: http://localhost:3000/api
+      NEXT_PUBLIC_PANEL_URL: http://localhost:3002
       API_INTERNAL_URL: http://localhost:3000/api
 
     steps:

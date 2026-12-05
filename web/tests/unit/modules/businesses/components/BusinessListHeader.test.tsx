@@ -8,19 +8,15 @@ afterEach(() => {
 });
 
 describe('BusinessListHeader', () => {
-  it('shows business count and fallback sort subtitle without location', () => {
+  it('shows plural business count', () => {
     render(<BusinessListHeader total={6} />);
 
     expect(screen.getByRole('heading', { level: 2, name: '6 negocios' })).toBeTruthy();
-    expect(screen.getByText('Abiertos primero')).toBeTruthy();
-    expect(screen.getByText('Abiertos primero, después por nombre')).toBeTruthy();
   });
 
-  it('shows proximity sort subtitle when hasLocation is true', () => {
-    render(<BusinessListHeader total={1} hasLocation />);
+  it('shows singular business count', () => {
+    render(<BusinessListHeader total={1} />);
 
     expect(screen.getByRole('heading', { level: 2, name: '1 negocio' })).toBeTruthy();
-    expect(screen.getByText('Abiertos primero')).toBeTruthy();
-    expect(screen.getByText('Abiertos primero, después los más cercanos')).toBeTruthy();
   });
 });

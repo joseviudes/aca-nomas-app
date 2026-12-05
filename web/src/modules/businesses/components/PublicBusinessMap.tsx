@@ -41,7 +41,11 @@ function SelectedBusinessPreview({
   onClose: () => void;
 }) {
   return (
-    <Card tone="surface" as="article" className="border border-line p-4 md:p-5">
+    <Card
+      tone="surface"
+      as="article"
+      className="border border-line/25 p-4 shadow-card motion-safe:animate-fade-up md:p-5"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1.5">
           <div>
@@ -64,9 +68,12 @@ function SelectedBusinessPreview({
       <div className="mt-4">
         <Link
           href={businessDetailPath(business.slug)}
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-bold text-ink"
+          className="group inline-flex min-h-11 items-center justify-center gap-1 rounded-full bg-accent px-5 text-sm font-bold text-ink transition-[transform,opacity] duration-150 hover:opacity-90 motion-safe:active:scale-[0.98]"
         >
-          Ver ficha →
+          Ver ficha{' '}
+          <span className="inline-block motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-1">
+            →
+          </span>
         </Link>
       </div>
     </Card>
@@ -100,7 +107,7 @@ export function PublicBusinessMap({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="h-[60dvh] min-h-80 overflow-hidden rounded-card border border-line bg-mint lg:h-[calc(100dvh-11rem)] lg:min-h-[28rem]">
+      <div className="h-[60dvh] min-h-80 overflow-hidden rounded-card border border-line/25 bg-mint shadow-card lg:h-[calc(100dvh-11rem)] lg:min-h-[28rem]">
         <DynamicLeafletMap
           center={MANTILLA_CENTER}
           zoom={DEFAULT_MAP_ZOOM}

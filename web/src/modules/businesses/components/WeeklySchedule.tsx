@@ -7,13 +7,28 @@ import type { WeeklySchedule as WeeklyScheduleData } from '../schemas/business-d
 // (docs/mockup/web.md, sección 5). Se ve entera, sin desplegar, como en el mockup. Cada día es
 // una fila y no una tabla, para que a 320 px no haya que desplazarse de costado (docs/diseno.md,
 // sección 9). Las horas son las de la localidad, tal como las carga el dueño.
-export function WeeklySchedule({ schedule }: { schedule: WeeklyScheduleData }) {
-  return (
-    <Card as="section" tone="mint" aria-labelledby="horario-titulo">
-      <h2 id="horario-titulo" className="font-display text-3xl leading-none md:text-4xl">
+export function WeeklySchedule({
+  schedule,
+  embedded = false,
+}: {
+  schedule: WeeklyScheduleData;
+  embedded?: boolean;
+}) {
+  const content = (
+    <>
+      <h2
+        id="horario-titulo"
+        className={
+          embedded
+            ? 'text-[11px] font-bold tracking-wider text-muted uppercase'
+            : 'font-display text-2xl leading-none font-bold md:text-3xl'
+        }
+      >
         Horario
       </h2>
-      <ul className="mt-5 flex flex-col gap-2 lg:w-1/2">
+      <ul
+        className={embedded ? 'mt-2.5 flex flex-col gap-1' : 'mt-4 flex flex-col gap-1.5 lg:w-1/2'}
+      >
         {schedule.days.map((day) => {
           const today = isToday(day, schedule.today);
           return (
@@ -24,19 +39,41 @@ export function WeeklySchedule({ schedule }: { schedule: WeeklyScheduleData }) {
               // flex-wrap: a 320 px, "Miércoles", "Hoy" y un turno no entran en un renglón, y las
               // horas pasan abajo, alineadas a la derecha, en lugar de salirse de la fila.
               className={cx(
-                'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-field px-3.5 py-2.5 text-base',
-                today ? 'bg-brand text-paper' : 'bg-paper text-ink',
+                'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-field px-3 py-2 text-sm',
+                today
+                  ? 'bg-brand text-paper'
+                  : embedded
+                    ? 'bg-paper/70 text-ink'
+                    : 'bg-paper text-ink',
               )}
             >
               <span className="flex items-baseline gap-2 font-bold">
                 {dayName(day.dayOfWeek)}
-                {today && <span className="caps-label text-accent">Hoy</span>}
+                {today && (
+                  <span className="text-[11px] font-bold tracking-wider text-accent uppercase">
+                    Hoy
+                  </span>
+                )}
               </span>
-              <span className="ml-auto text-right">{shiftsLabel(day.shifts)}</span>
+              <span className="ml-auto text-right tabular-nums">{shiftsLabel(day.shifts)}</span>
             </li>
           );
         })}
       </ul>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <section aria-labelledby="horario-titulo" className="border-t border-line/20 pt-5">
+        {content}
+      </section>
+    );
+  }
+
+  return (
+    <Card as="section" tone="mint" aria-labelledby="horario-titulo">
+      {content}
     </Card>
   );
 }

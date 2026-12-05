@@ -1,6 +1,7 @@
 // Lo único que se importa del módulo desde fuera (D-31).
 export { BusinessDetailSkeleton } from './components/BusinessDetailSkeleton';
 export { BusinessListSkeleton } from './components/BusinessListSkeleton';
+export { BusinessListUiProvider } from './components/BusinessListUiProvider';
 export { BusinessNotFound } from './components/BusinessNotFound';
 export { BusinessSearch } from './components/BusinessSearch';
 export { CategoryFilterSkeleton } from './components/CategoryFilterSkeleton';

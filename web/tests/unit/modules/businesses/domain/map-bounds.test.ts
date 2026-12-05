@@ -4,6 +4,7 @@ import {
   DEFAULT_MAP_ZOOM,
   hasCoordinates,
   MANTILLA_CENTER,
+  parseDirectionsCoords,
   shouldIncludeVisitorInBounds,
   toBusinessMapMarkers,
   toMapPinState,
@@ -83,6 +84,30 @@ describe('map-bounds domain', () => {
     it('returns false when visitor location is missing or invalid', () => {
       expect(shouldIncludeVisitorInBounds(null, mantillaPoints)).toBe(false);
       expect(shouldIncludeVisitorInBounds({ lat: null, lng: null }, mantillaPoints)).toBe(false);
+    });
+  });
+
+  describe('parseDirectionsCoords', () => {
+    it('extracts valid coordinates from an https Google Maps directions URL', () => {
+      expect(
+        parseDirectionsCoords(
+          'https://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537',
+        ),
+      ).toEqual({ lat: -28.7506, lng: -58.6537 });
+      expect(
+        parseDirectionsCoords('https://www.google.com/maps/dir/?api=1&destination=0,0'),
+      ).toEqual({ lat: 0, lng: 0 });
+    });
+
+    it.each([
+      null,
+      'not-a-url',
+      'http://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537',
+      'https://www.google.com/maps/dir/?api=1',
+      'https://www.google.com/maps/dir/?api=1&destination=abc,def',
+      'https://www.google.com/maps/dir/?api=1&destination=95,10',
+    ])('returns null for %s', (url) => {
+      expect(parseDirectionsCoords(url)).toBeNull();
     });
   });
 });

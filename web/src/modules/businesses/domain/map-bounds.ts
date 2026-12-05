@@ -39,6 +39,31 @@ export function hasCoordinates<
   );
 }
 
+// Extrae las coordenadas del enlace de Google Maps (`destination=lat,lng`) que arma la API (D-67).
+// Valida el rango geográfico con hasCoordinates, donde 0 es una coordenada válida.
+export function parseDirectionsCoords(directionsUrl: string | null): MapPoint | null {
+  if (!directionsUrl) return null;
+
+  try {
+    const url = new URL(directionsUrl);
+    if (url.protocol !== 'https:') return null;
+    const destination = url.searchParams.get('destination');
+    if (!destination) return null;
+
+    const parts = destination.split(',');
+    if (parts.length !== 2) return null;
+
+    const rawLat = parts[0].trim();
+    const rawLng = parts[1].trim();
+    if (!rawLat || !rawLng) return null;
+
+    const point = { lat: Number(rawLat), lng: Number(rawLng) };
+    return hasCoordinates(point) ? point : null;
+  } catch {
+    return null;
+  }
+}
+
 // El mapa distingue dos estados visuales de pin: abierto vs. cerrado/no disponible (US-07).
 export function toMapPinState(state: BusinessState): MapPinState {
   return state === 'open' ? 'open' : 'closed';

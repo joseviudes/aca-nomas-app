@@ -2,17 +2,20 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { businessListFixture } from '@/modules/businesses/api/businesses.fixtures';
+import { BusinessListUiProvider } from '@/modules/businesses/components/BusinessListUiProvider';
 import { BusinessListClient } from '@/modules/businesses/pages/BusinessListClient';
 import type { LeafletMapProps } from '@/shared/ui/LeafletMap';
 
+const useVisitorLocationMock = vi.fn(() => ({
+  status: 'denied' as const,
+  coords: null,
+  isRetrying: false,
+  wasRetriedAfterDenial: false,
+  requestLocation: vi.fn(),
+}));
+
 vi.mock('@/modules/businesses/hooks/use-visitor-location', () => ({
-  useVisitorLocation: () => ({
-    status: 'denied',
-    coords: null,
-    isRetrying: false,
-    wasRetriedAfterDenial: false,
-    requestLocation: vi.fn(),
-  }),
+  useVisitorLocation: () => useVisitorLocationMock(),
 }));
 
 vi.mock('@/modules/businesses/hooks/use-located-business-list', () => ({
@@ -110,5 +113,40 @@ describe('BusinessListClient', () => {
 
     expect(screen.getByTestId('mock-leaflet-map').getAttribute('data-selected-id')).toBe('');
     expect(screen.queryByRole('button', { name: 'Cerrar vista previa' })).toBeNull();
+  });
+
+  it('preserves map viewMode and avoids re-initializing visitor location across filter remounts inside BusinessListUiProvider', () => {
+    const allResult = businessListFixture({ page: 1, limit: 3 });
+
+    const { rerender } = render(
+      <BusinessListUiProvider>
+        <BusinessListClient key="all:0:1" initialResult={allResult} page={1} />
+      </BusinessListUiProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mapa' }));
+    expect(screen.getByRole('button', { name: 'Mapa' }).getAttribute('aria-pressed')).toBe('true');
+
+    const callsBeforeRemount = useVisitorLocationMock.mock.calls.length;
+
+    // Simula el desmontaje/remontaje del <Suspense key={`${category}:${openNow}:${page}`}> al cambiar filtro.
+    rerender(
+      <BusinessListUiProvider>
+        <BusinessListClient
+          key="almacen:1:1"
+          initialResult={allResult}
+          page={1}
+          category="almacen"
+          openNow
+        />
+      </BusinessListUiProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Mapa' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Lista' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    // Solo se re-renderiza el provider (1 llamada); el hijo remontado no vuelve a llamar useVisitorLocation.
+    expect(useVisitorLocationMock).toHaveBeenCalledTimes(callsBeforeRemount + 1);
   });
 });
