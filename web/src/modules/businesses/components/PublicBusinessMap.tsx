@@ -112,7 +112,7 @@ export function PublicBusinessMap({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="h-[60dvh] min-h-80 overflow-hidden rounded-card border border-line/25 bg-mint shadow-card lg:h-[calc(100dvh-11rem)] lg:min-h-[28rem]">
+      <div className="relative z-0 isolate h-[60dvh] min-h-80 overflow-hidden rounded-card border border-line/25 bg-mint shadow-card lg:h-[calc(100dvh-11rem)] lg:min-h-[28rem]">
         <DynamicLeafletMap
           center={center}
           zoom={DEFAULT_MAP_ZOOM}

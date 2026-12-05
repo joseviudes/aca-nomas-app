@@ -7,12 +7,16 @@ export type Coordinates = {
 
 export type LocationStatus = 'idle' | 'locating' | 'granted' | 'denied' | 'unavailable' | 'error';
 
+export type LocationLookupResult =
+  { ok: true; coords: Coordinates } | { ok: false; reason: 'denied' | 'unavailable' | 'error' };
+
 export type VisitorLocationState = {
   status: LocationStatus;
   coords: Coordinates | null;
   isRetrying: boolean;
   wasRetriedAfterDenial: boolean;
   requestLocation: () => void;
+  locate?: () => Promise<LocationLookupResult>;
 };
 
 // Código estándar de GeolocationPositionError.PERMISSION_DENIED.
@@ -40,6 +44,33 @@ function hasGeolocationSupport(): boolean {
   );
 }
 
+// Consulta puntual de geolocalización del navegador; reutilizable fuera de BusinessListUiProvider.
+export function requestBrowserLocation(): Promise<LocationLookupResult> {
+  if (!hasGeolocationSupport()) {
+    return Promise.resolve({ ok: false, reason: 'unavailable' });
+  }
+
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const nextCoords: Coordinates = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+        cachedCoords = nextCoords;
+        resolve({ ok: true, coords: nextCoords });
+      },
+      (error) => {
+        resolve({
+          ok: false,
+          reason: error.code === PERMISSION_DENIED_CODE ? 'denied' : 'error',
+        });
+      },
+      GEOLOCATION_OPTIONS,
+    );
+  });
+}
+
 // Obtiene y recuerda la ubicación del visitante en el navegador (US-06, D-61).
 export function useVisitorLocation(): VisitorLocationState {
   const [coords, setCoords] = useState<Coordinates | null>(() => cachedCoords);
@@ -50,63 +81,85 @@ export function useVisitorLocation(): VisitorLocationState {
   const mountedRef = useRef(true);
   const inFlightRef = useRef(false);
   const statusRef = useRef<LocationStatus>(status);
+  const coordsRef = useRef<Coordinates | null>(coords);
+  const pendingResolversRef = useRef<Array<(result: LocationLookupResult) => void>>([]);
 
   useEffect(() => {
     statusRef.current = status;
   }, [status]);
 
-  const fetchPosition = useCallback((isRetryFromBanner: boolean) => {
-    if (!hasGeolocationSupport()) {
-      if (mountedRef.current) {
-        setStatus('unavailable');
-        setIsRetrying(false);
-      }
-      return;
+  useEffect(() => {
+    coordsRef.current = coords;
+  }, [coords]);
+
+  const flushPendingResolvers = useCallback((result: LocationLookupResult) => {
+    const resolvers = pendingResolversRef.current;
+    pendingResolversRef.current = [];
+    for (const resolve of resolvers) {
+      resolve(result);
     }
-
-    if (inFlightRef.current) return;
-    inFlightRef.current = true;
-
-    const retryingFromDenial = isRetryFromBanner && statusRef.current === 'denied';
-    if (isRetryFromBanner) {
-      setIsRetrying(true);
-    } else {
-      setStatus('locating');
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        inFlightRef.current = false;
-        const nextCoords: Coordinates = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        };
-        cachedCoords = nextCoords;
-
-        if (!mountedRef.current) return;
-        setCoords(nextCoords);
-        setStatus('granted');
-        setIsRetrying(false);
-        setWasRetriedAfterDenial(false);
-      },
-      (error) => {
-        inFlightRef.current = false;
-        if (!mountedRef.current) return;
-
-        setIsRetrying(false);
-        if (error.code === PERMISSION_DENIED_CODE) {
-          setStatus('denied');
-          if (retryingFromDenial) {
-            setWasRetriedAfterDenial(true);
-          }
-          return;
-        }
-
-        setStatus('error');
-      },
-      GEOLOCATION_OPTIONS,
-    );
   }, []);
+
+  const fetchPosition = useCallback(
+    (isRetryFromBanner: boolean) => {
+      if (!hasGeolocationSupport()) {
+        if (mountedRef.current) {
+          setStatus('unavailable');
+          setIsRetrying(false);
+        }
+        flushPendingResolvers({ ok: false, reason: 'unavailable' });
+        return;
+      }
+
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+
+      const retryingFromDenial = isRetryFromBanner && statusRef.current === 'denied';
+      if (isRetryFromBanner) {
+        setIsRetrying(true);
+      } else {
+        setStatus('locating');
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          inFlightRef.current = false;
+          const nextCoords: Coordinates = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          };
+          cachedCoords = nextCoords;
+
+          if (mountedRef.current) {
+            setCoords(nextCoords);
+            setStatus('granted');
+            setIsRetrying(false);
+            setWasRetriedAfterDenial(false);
+          }
+          flushPendingResolvers({ ok: true, coords: nextCoords });
+        },
+        (error) => {
+          inFlightRef.current = false;
+          const reason = error.code === PERMISSION_DENIED_CODE ? 'denied' : 'error';
+
+          if (mountedRef.current) {
+            setIsRetrying(false);
+            if (reason === 'denied') {
+              setStatus('denied');
+              if (retryingFromDenial) {
+                setWasRetriedAfterDenial(true);
+              }
+            } else {
+              setStatus('error');
+            }
+          }
+          flushPendingResolvers({ ok: false, reason });
+        },
+        GEOLOCATION_OPTIONS,
+      );
+    },
+    [flushPendingResolvers],
+  );
 
   useEffect(() => {
     mountedRef.current = true;
@@ -156,11 +209,30 @@ export function useVisitorLocation(): VisitorLocationState {
     fetchPosition(isRetryFromBanner);
   }, [fetchPosition]);
 
+  const locate = useCallback((): Promise<LocationLookupResult> => {
+    if (coordsRef.current) {
+      return Promise.resolve({ ok: true, coords: coordsRef.current });
+    }
+    if (!hasGeolocationSupport()) {
+      if (mountedRef.current) {
+        setStatus('unavailable');
+      }
+      return Promise.resolve({ ok: false, reason: 'unavailable' });
+    }
+
+    return new Promise<LocationLookupResult>((resolve) => {
+      pendingResolversRef.current.push(resolve);
+      const isRetryFromBanner = statusRef.current === 'denied' || statusRef.current === 'error';
+      fetchPosition(isRetryFromBanner);
+    });
+  }, [fetchPosition]);
+
   return {
     status,
     coords,
     isRetrying,
     wasRetriedAfterDenial,
     requestLocation,
+    locate,
   };
 }

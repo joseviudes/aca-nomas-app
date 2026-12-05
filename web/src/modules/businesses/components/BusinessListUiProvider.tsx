@@ -10,6 +10,7 @@ export type BusinessListUiState = {
   isNearbyEnabled: boolean;
   setIsNearbyEnabled: (enabled: boolean) => void;
   syncLocality: (locality: string | undefined) => void;
+  enableNearbyForLocality: (locality: string | undefined) => void;
   location: VisitorLocationState;
 };
 
@@ -44,6 +45,14 @@ export function BusinessListUiProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Activa "Cerca mío" al navegar desde "Usar mi ubicación" registrando la localidad destino para
+  // que syncLocality no apague el orden por cercanía al completarse la transición.
+  const enableNearbyForLocality = useCallback((locality: string | undefined) => {
+    hasSyncedLocalityRef.current = true;
+    lastLocalityRef.current = locality;
+    setIsNearbyEnabled(true);
+  }, []);
+
   return (
     <BusinessListUiContext.Provider
       value={{
@@ -52,6 +61,7 @@ export function BusinessListUiProvider({ children }: { children: ReactNode }) {
         isNearbyEnabled,
         setIsNearbyEnabled,
         syncLocality,
+        enableNearbyForLocality,
         location,
       }}
     >

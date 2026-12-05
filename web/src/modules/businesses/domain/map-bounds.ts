@@ -1,5 +1,6 @@
 import type { BusinessListItem, BusinessState } from '../schemas/business-list.schema';
 import { statusLabel } from './business-status';
+import { haversineKm } from './distance';
 
 export interface MapPoint {
   lat: number;
@@ -20,8 +21,6 @@ export interface BusinessMapMarker {
 export const MANTILLA_CENTER: MapPoint = { lat: -28.7514, lng: -58.6531 };
 export const DEFAULT_MAP_ZOOM = 15;
 export const MAX_VISITOR_BOUNDS_DISTANCE_KM = 20;
-
-const EARTH_RADIUS_KM = 6371;
 
 // Valida que ambas coordenadas sean números finitos en rango geográfico; 0 es una coordenada válida.
 export function hasCoordinates<
@@ -79,17 +78,6 @@ export function toBusinessMapMarkers(businesses: BusinessListItem[]): BusinessMa
   }));
 }
 
-function distanceKm(a: MapPoint, b: MapPoint): number {
-  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
-  const dLat = toRadians(b.lat - a.lat);
-  const dLng = toRadians(b.lng - a.lng);
-  const sinLat = Math.sin(dLat / 2);
-  const sinLng = Math.sin(dLng / 2);
-  const haversine =
-    sinLat * sinLat + Math.cos(toRadians(a.lat)) * Math.cos(toRadians(b.lat)) * sinLng * sinLng;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(haversine)));
-}
-
 // Incluye al visitante en el encuadre solo si está cerca del área de los negocios (<= 20 km),
 // para evitar alejar el zoom al resto del país si consulta desde otra localidad.
 export function shouldIncludeVisitorInBounds(
@@ -102,5 +90,5 @@ export function shouldIncludeVisitorInBounds(
   }
 
   const references = points.length > 0 ? points : [MANTILLA_CENTER];
-  return references.some((point) => distanceKm(visitor, point) <= maxDistanceKm);
+  return references.some((point) => haversineKm(visitor, point) <= maxDistanceKm);
 }

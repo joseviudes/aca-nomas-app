@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   findActiveLocality,
+  findNearestLocality,
   formatLocalityBusinessCount,
   groupLocalitiesByProvince,
 } from '@/modules/businesses/domain/localities';
@@ -92,5 +93,51 @@ describe('formatLocalityBusinessCount', () => {
     expect(formatLocalityBusinessCount(0)).toBe('0 comercios');
     expect(formatLocalityBusinessCount(1)).toBe('1 comercio');
     expect(formatLocalityBusinessCount(12)).toBe('12 comercios');
+  });
+});
+
+describe('findNearestLocality', () => {
+  it('returns the locality within the default 25 km coverage radius', () => {
+    // A pocos kilómetros de Mantilla (-28.7514, -58.6531).
+    const nearest = findNearestLocality(LOCALITIES, { lat: -28.76, lng: -58.66 });
+
+    expect(nearest?.slug).toBe('mantilla');
+  });
+
+  it('picks the closest locality when several are within range and resolves ties deterministically', () => {
+    const closeLocalities: Locality[] = [
+      {
+        slug: 'pueblo-a',
+        name: 'Pueblo A',
+        province: 'Corrientes',
+        lat: -28.5,
+        lng: -58.5,
+        businessCount: 3,
+      },
+      {
+        slug: 'pueblo-b',
+        name: 'Pueblo B',
+        province: 'Corrientes',
+        lat: -28.75,
+        lng: -58.5,
+        businessCount: 5,
+      },
+    ];
+
+    // Más cerca de Pueblo B.
+    expect(findNearestLocality(closeLocalities, { lat: -28.7, lng: -58.5 })?.slug).toBe('pueblo-b');
+    // Empate exacto en el punto medio (binariamente exacto en IEEE-754): conserva la primera localidad.
+    expect(findNearestLocality(closeLocalities, { lat: -28.625, lng: -58.5 })?.slug).toBe(
+      'pueblo-a',
+    );
+  });
+
+  it('returns null when every locality is outside the 25 km radius', () => {
+    // Buenos Aires: a más de 600 km de cualquier localidad de la lista.
+    expect(findNearestLocality(LOCALITIES, { lat: -34.6037, lng: -58.3816 })).toBeNull();
+  });
+
+  it('returns null when the localities list is empty', () => {
+    expect(findNearestLocality([], { lat: -28.7514, lng: -58.6531 })).toBeNull();
   });
 });

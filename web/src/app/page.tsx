@@ -29,71 +29,71 @@ export default function Home({ searchParams }: PageProps<'/'>) {
   }));
 
   return (
-    <main className="flex w-full flex-col">
-      {/* Portada editorial compacta con trama de mapa de barrio y barra doble "Qué buscás | Dónde". */}
-      <section className="relative bg-brand px-4 py-7 text-paper sm:px-6 sm:py-10 md:px-8">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden select-none"
-        >
-          <svg
-            viewBox="0 0 1440 320"
-            fill="none"
-            preserveAspectRatio="xMidYMid slice"
-            className="size-full"
+    <BusinessListUiProvider>
+      <main className="flex w-full flex-col">
+        {/* Portada editorial compacta con trama de mapa de barrio y barra doble "Qué buscás | Dónde". */}
+        <section className="relative bg-brand px-4 py-7 text-paper sm:px-6 sm:py-10 md:px-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden select-none"
           >
-            {/* Cuadrícula sutil de manzanas */}
-            <g stroke="currentColor" strokeWidth="1" className="text-paper/10">
-              <path d="M0 64H1440M0 144H1440M0 224H1440M0 296H1440" />
-              <path d="M120 0V320M260 0V320M400 0V320M1040 0V320M1180 0V320M1320 0V320" />
-              {/* Avenidas diagonales de barrio en los costados */}
-              <path d="M-40 280L380 20" strokeWidth="1.5" />
-              <path d="M1080 310L1480 40" strokeWidth="1.5" />
-            </g>
-            {/* Pines minimalistas de comercios abiertos en los costados (visibles en pantallas anchas) */}
-            <g className="text-accent">
-              <circle cx="170" cy="144" r="14" fill="currentColor" opacity="0.14" />
-              <circle cx="170" cy="144" r="5" fill="currentColor" />
-              <circle cx="315" cy="64" r="11" fill="currentColor" opacity="0.12" />
-              <circle cx="315" cy="64" r="4" fill="currentColor" />
-              <circle cx="260" cy="224" r="10" fill="currentColor" opacity="0.1" />
-              <circle cx="260" cy="224" r="3.5" fill="currentColor" />
+            <svg
+              viewBox="0 0 1440 320"
+              fill="none"
+              preserveAspectRatio="xMidYMid slice"
+              className="size-full"
+            >
+              {/* Cuadrícula sutil de manzanas */}
+              <g stroke="currentColor" strokeWidth="1" className="text-paper/10">
+                <path d="M0 64H1440M0 144H1440M0 224H1440M0 296H1440" />
+                <path d="M120 0V320M260 0V320M400 0V320M1040 0V320M1180 0V320M1320 0V320" />
+                {/* Avenidas diagonales de barrio en los costados */}
+                <path d="M-40 280L380 20" strokeWidth="1.5" />
+                <path d="M1080 310L1480 40" strokeWidth="1.5" />
+              </g>
+              {/* Pines minimalistas de comercios abiertos en los costados (visibles en pantallas anchas) */}
+              <g className="text-accent">
+                <circle cx="170" cy="144" r="14" fill="currentColor" opacity="0.14" />
+                <circle cx="170" cy="144" r="5" fill="currentColor" />
+                <circle cx="315" cy="64" r="11" fill="currentColor" opacity="0.12" />
+                <circle cx="315" cy="64" r="4" fill="currentColor" />
+                <circle cx="260" cy="224" r="10" fill="currentColor" opacity="0.1" />
+                <circle cx="260" cy="224" r="3.5" fill="currentColor" />
 
-              <circle cx="1265" cy="144" r="14" fill="currentColor" opacity="0.14" />
-              <circle cx="1265" cy="144" r="5" fill="currentColor" />
-              <circle cx="1135" cy="224" r="11" fill="currentColor" opacity="0.12" />
-              <circle cx="1135" cy="224" r="4" fill="currentColor" />
-              <circle cx="1320" cy="64" r="10" fill="currentColor" opacity="0.1" />
-              <circle cx="1320" cy="64" r="3.5" fill="currentColor" />
-            </g>
-          </svg>
-        </div>
-
-        <div className="relative z-10 mx-auto flex w-full max-w-page flex-col gap-5">
-          <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 text-center">
-            <p className="inline-flex items-center gap-2 rounded-full border border-paper/15 bg-paper/10 px-3.5 py-1 text-xs font-semibold text-paper/90">
-              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
-              <span>Horarios en vivo · Contacto directo por WhatsApp</span>
-            </p>
-            <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl md:text-4xl">
-              Encontrá comercios abiertos cerca tuyo
-            </h1>
+                <circle cx="1265" cy="144" r="14" fill="currentColor" opacity="0.14" />
+                <circle cx="1265" cy="144" r="5" fill="currentColor" />
+                <circle cx="1135" cy="224" r="11" fill="currentColor" opacity="0.12" />
+                <circle cx="1135" cy="224" r="4" fill="currentColor" />
+                <circle cx="1320" cy="64" r="10" fill="currentColor" opacity="0.1" />
+                <circle cx="1320" cy="64" r="3.5" fill="currentColor" />
+              </g>
+            </svg>
           </div>
-          <Suspense fallback={<HeroSearchBar localities={[]} />}>
-            <HeroSearchBarPage filters={filters} />
-          </Suspense>
-        </div>
-      </section>
 
-      {/* Por fuera del <Suspense key=...>: conserva Lista/Mapa y ubicación al cambiar filtros. */}
-      <div className="mx-auto flex w-full max-w-page flex-col gap-5 px-4 py-6 sm:px-6 md:px-8">
-        <BusinessListUiProvider>
+          <div className="relative z-10 mx-auto flex w-full max-w-page flex-col gap-5">
+            <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 text-center">
+              <p className="inline-flex items-center gap-2 rounded-full border border-paper/15 bg-paper/10 px-3.5 py-1 text-xs font-semibold text-paper/90">
+                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+                <span>Horarios en vivo · Contacto directo por WhatsApp</span>
+              </p>
+              <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl md:text-4xl">
+                Encontrá comercios abiertos cerca tuyo
+              </h1>
+            </div>
+            <Suspense fallback={<HeroSearchBar localities={[]} />}>
+              <HeroSearchBarPage filters={filters} />
+            </Suspense>
+          </div>
+        </section>
+
+        {/* Por fuera del <Suspense key=...>: conserva Lista/Mapa y ubicación al cambiar filtros. */}
+        <div className="mx-auto flex w-full max-w-page flex-col gap-5 px-4 py-6 sm:px-6 md:px-8">
           <Suspense fallback={<BusinessListSkeleton />}>
             <BusinessListForPage searchParams={searchParams} />
           </Suspense>
-        </BusinessListUiProvider>
-      </div>
-    </main>
+        </div>
+      </main>
+    </BusinessListUiProvider>
   );
 }
 
