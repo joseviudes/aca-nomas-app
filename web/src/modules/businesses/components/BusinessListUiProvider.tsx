@@ -7,19 +7,24 @@ import type { ListViewMode } from './MapViewToggle';
 export type BusinessListUiState = {
   viewMode: ListViewMode;
   setViewMode: (view: ListViewMode) => void;
+  isNearbyEnabled: boolean;
+  setIsNearbyEnabled: (enabled: boolean) => void;
   location: VisitorLocationState;
 };
 
 const BusinessListUiContext = createContext<BusinessListUiState | null>(null);
 
-// Mantiene el modo Lista/Mapa y la ubicación del visitante por fuera del <Suspense key=...>
-// para que cambiar de rubro, "Abierto ahora" o página no reinicie la vista ni la geolocalización.
+// Mantiene el modo Lista/Mapa, el toggle "Cerca mío" y la ubicación del visitante por fuera del
+// <Suspense key=...> para que cambiar de rubro, "Abierto ahora" o página no reinicie el estado.
 export function BusinessListUiProvider({ children }: { children: ReactNode }) {
   const [viewMode, setViewMode] = useState<ListViewMode>('list');
+  const [isNearbyEnabled, setIsNearbyEnabled] = useState(true);
   const location = useVisitorLocation();
 
   return (
-    <BusinessListUiContext.Provider value={{ viewMode, setViewMode, location }}>
+    <BusinessListUiContext.Provider
+      value={{ viewMode, setViewMode, isNearbyEnabled, setIsNearbyEnabled, location }}
+    >
       {children}
     </BusinessListUiContext.Provider>
   );

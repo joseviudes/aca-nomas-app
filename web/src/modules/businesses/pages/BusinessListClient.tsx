@@ -11,8 +11,9 @@ import {
 import { ListPagination } from '../components/ListPagination';
 import { LocationBanner } from '../components/LocationBanner';
 import { MapViewToggle, type ListViewMode } from '../components/MapViewToggle';
+import { NearbyCoverageBanner } from '../components/NearbyCoverageBanner';
 import { PublicBusinessMap } from '../components/PublicBusinessMap';
-import { formatDistance } from '../domain/distance';
+import { formatDistance, isOutsideNearbyCoverage } from '../domain/distance';
 import { useLocatedBusinessList } from '../hooks/use-located-business-list';
 import { useVisitorLocation } from '../hooks/use-visitor-location';
 import type { BusinessListItem, BusinessListResponse } from '../schemas/business-list.schema';
@@ -41,8 +42,14 @@ export function BusinessListClient(props: BusinessListClientProps) {
 
 function BusinessListClientWithLocalUi(props: BusinessListClientProps) {
   const [viewMode, setViewMode] = useState<ListViewMode>('list');
+  const [isNearbyEnabled, setIsNearbyEnabled] = useState(true);
   const location = useVisitorLocation();
-  return <BusinessListClientView {...props} ui={{ viewMode, setViewMode, location }} />;
+  return (
+    <BusinessListClientView
+      {...props}
+      ui={{ viewMode, setViewMode, isNearbyEnabled, setIsNearbyEnabled, location }}
+    />
+  );
 }
 
 function BusinessListClientView({
@@ -53,18 +60,20 @@ function BusinessListClientView({
   openNow,
   ui,
 }: BusinessListClientProps & { ui: BusinessListUiState }) {
-  const { viewMode, setViewMode, location } = ui;
+  const { viewMode, setViewMode, isNearbyEnabled, setIsNearbyEnabled, location } = ui;
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
   const { status, coords, isRetrying, wasRetriedAfterDenial, requestLocation } = location;
+  const activeCoords = isNearbyEnabled ? coords : null;
   const { result, isUpdating, hasLocatedResult } = useLocatedBusinessList({
     initialResult,
     page,
     category,
     search,
     openNow,
-    coords,
+    coords: activeCoords,
   });
+  const isNearbyActive = isNearbyEnabled && hasLocatedResult;
 
   // Limpia la selección si el negocio desaparece tras cambiar filtros o paginación.
   const activeSelectedSlug =
@@ -80,14 +89,39 @@ function BusinessListClientView({
     setViewMode('map');
   };
 
+  const handleToggleNearby = () => {
+    if (isNearbyEnabled && coords !== null) {
+      setIsNearbyEnabled(false);
+      return;
+    }
+
+    if (!isNearbyEnabled) {
+      setIsNearbyEnabled(true);
+      if (coords === null) {
+        requestLocation();
+      }
+      return;
+    }
+
+    requestLocation();
+  };
+
+  const handleRequestLocationFromBanner = () => {
+    setIsNearbyEnabled(true);
+    requestLocation();
+  };
+
   return (
     <div className="flex flex-col gap-5">
       <LocationBanner
         status={status}
         isRetrying={isRetrying}
         wasRetriedAfterDenial={wasRetriedAfterDenial}
-        onRequestLocation={requestLocation}
+        onRequestLocation={handleRequestLocationFromBanner}
       />
+      {isNearbyActive && isOutsideNearbyCoverage(result.data) && (
+        <NearbyCoverageBanner onExploreLocality={() => setIsNearbyEnabled(false)} />
+      )}
       {/* Títulos en orden: h1 de la ruta, h2 con la cantidad y h3 por negocio. */}
       <section aria-busy={isUpdating} className="flex flex-col gap-4 sm:gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -97,12 +131,12 @@ function BusinessListClientView({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={requestLocation}
-              aria-pressed={hasLocatedResult}
+              onClick={handleToggleNearby}
+              aria-pressed={isNearbyActive}
               disabled={isRetrying || status === 'unavailable'}
               className={cx(
-                'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50',
-                hasLocatedResult
+                'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50',
+                isNearbyActive
                   ? 'border-brand bg-mint text-brand'
                   : 'border-line/35 bg-surface text-ink hover:border-brand/40 hover:bg-mint hover:text-brand',
               )}
@@ -152,7 +186,7 @@ function BusinessListClientView({
               businesses={result.data}
               selectedSlug={activeSelectedSlug}
               onSelectSlug={setSelectedSlug}
-              visitorCoords={coords}
+              visitorCoords={activeCoords}
               getDistanceLabel={getDistanceLabel}
             />
           </div>

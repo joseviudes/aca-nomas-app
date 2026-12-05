@@ -188,6 +188,61 @@ test.describe('listado', () => {
     await expectNoHorizontalScroll(page);
   });
 
+  test('apagar y reactivar "Cerca mío" oculta y restaura las distancias', async ({
+    context,
+    page,
+  }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: -28.761, longitude: -58.859 });
+    await page.goto('/');
+
+    const nearbyButton = page.getByRole('button', { name: 'Cerca mío' }).filter({ visible: true });
+    const distanceItems = page.getByText(/· (?:\d+ m|\d+,\d km)$/).filter({ visible: true });
+
+    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'true');
+    await expect(distanceItems.first()).toBeVisible();
+
+    await nearbyButton.click();
+
+    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'false');
+    await expect(distanceItems).toHaveCount(0);
+
+    await nearbyButton.click();
+
+    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'true');
+    await expect(distanceItems.first()).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  test('con ubicación lejana muestra el aviso de cobertura y "Explorar Mantilla" apaga "Cerca mío"', async ({
+    context,
+    page,
+  }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: -34.6037, longitude: -58.3816 });
+    await page.goto('/');
+
+    const nearbyButton = page.getByRole('button', { name: 'Cerca mío' }).filter({ visible: true });
+    const coverageBanner = page
+      .getByRole('complementary', { name: 'Cobertura' })
+      .filter({ visible: true });
+
+    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'true');
+    await expect(coverageBanner).toBeVisible();
+    await expect(
+      coverageBanner.getByText(
+        'Todavía no hay comercios registrados en tu zona. Estás viendo los negocios de Mantilla.',
+      ),
+    ).toBeVisible();
+
+    await coverageBanner.getByRole('button', { name: 'Explorar Mantilla' }).click();
+
+    await expect(coverageBanner).toHaveCount(0);
+    await expect(nearbyButton).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByText(/· (?:\d+ m|\d+,\d km)$/).filter({ visible: true })).toHaveCount(0);
+    await expectNoHorizontalScroll(page);
+  });
+
   test.describe('a 390 px', () => {
     test.use({ viewport: MOBILE });
 

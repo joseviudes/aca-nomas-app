@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatBusinessCategoryMeta, formatDistance } from '@/modules/businesses/domain/distance';
+import {
+  NEARBY_COVERAGE_RADIUS_METERS,
+  formatBusinessCategoryMeta,
+  formatDistance,
+  isOutsideNearbyCoverage,
+} from '@/modules/businesses/domain/distance';
 
 describe('formatDistance', () => {
   it.each([
@@ -42,5 +47,47 @@ describe('formatBusinessCategoryMeta', () => {
   it('joins category name and distance label with a middle dot', () => {
     expect(formatBusinessCategoryMeta('Panadería', '350 m')).toBe('Panadería · 350 m');
     expect(formatBusinessCategoryMeta('Farmacia', '1,4 km')).toBe('Farmacia · 1,4 km');
+  });
+});
+
+describe('isOutsideNearbyCoverage', () => {
+  it('returns false for an empty list', () => {
+    expect(isOutsideNearbyCoverage([])).toBe(false);
+  });
+
+  it('returns false when all distances are null or non-finite', () => {
+    expect(
+      isOutsideNearbyCoverage([
+        { distanceMeters: null },
+        { distanceMeters: undefined },
+        { distanceMeters: Number.NaN },
+        { distanceMeters: Number.POSITIVE_INFINITY },
+      ]),
+    ).toBe(false);
+  });
+
+  it('returns false when the closest business is within 25 km', () => {
+    expect(isOutsideNearbyCoverage([{ distanceMeters: 45_000 }, { distanceMeters: 12_500 }])).toBe(
+      false,
+    );
+  });
+
+  it('returns false when the closest business is at exactly 25 km', () => {
+    expect(
+      isOutsideNearbyCoverage([
+        { distanceMeters: NEARBY_COVERAGE_RADIUS_METERS },
+        { distanceMeters: 40_000 },
+      ]),
+    ).toBe(false);
+  });
+
+  it('returns true when the closest finite distance is strictly greater than 25 km', () => {
+    expect(
+      isOutsideNearbyCoverage([
+        { distanceMeters: null },
+        { distanceMeters: NEARBY_COVERAGE_RADIUS_METERS + 1 },
+        { distanceMeters: 800_000 },
+      ]),
+    ).toBe(true);
   });
 });
