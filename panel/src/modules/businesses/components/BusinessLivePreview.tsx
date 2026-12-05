@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Card } from '../../../shared/ui/Card';
 import { cx } from '../../../shared/ui/class-names';
 import { buildBusinessPreviewModel, type BusinessPreviewStatus } from '../domain/business-preview';
 import type { BusinessProfileFormValues, Category } from '../schemas/business-profile.schema';
@@ -18,8 +17,8 @@ function PreviewStatusBadge({ status }: { status: BusinessPreviewStatus }) {
   return (
     <span
       className={cx(
-        'caps-label inline-flex items-center rounded-full px-3 py-1 text-ink',
-        status === 'paused' ? 'border border-dashed border-ink bg-alert' : 'bg-accent',
+        'inline-flex items-center rounded-[6px] px-2 py-0.5 text-xs font-bold text-ink',
+        status === 'paused' ? 'border border-ink/25 bg-alert' : 'bg-accent',
       )}
     >
       {status === 'paused' ? 'Pausado' : 'Abierto'}
@@ -38,52 +37,49 @@ export function BusinessLivePreview({
   const model = buildBusinessPreviewModel({ values, categories, photoUrl, isPaused });
 
   return (
-    <Card
-      tone="mint"
-      as="aside"
-      aria-labelledby="business-live-preview-title"
-      className="flex flex-col gap-4"
-    >
-      <div className="flex flex-col gap-1">
-        <span className="caps-label text-brand">Vista previa</span>
-        <h2 id="business-live-preview-title" className="font-display text-2xl leading-tight">
-          Así te ven los vecinos
+    <aside aria-labelledby="business-live-preview-title" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="business-live-preview-title" className="caps-label text-muted-strong">
+          Vista previa en vivo
         </h2>
-      </div>
 
-      <div
-        role="tablist"
-        aria-label="Modo de vista previa"
-        className="inline-flex w-fit gap-1 rounded-full bg-sand p-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'card'}
-          onClick={() => setMode('card')}
-          className={cx(
-            'inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm font-bold',
-            mode === 'card' ? 'bg-brand text-paper' : 'text-ink',
-          )}
+        <div
+          role="tablist"
+          aria-label="Modo de vista previa"
+          className="inline-flex gap-1 rounded-field border border-line/20 bg-sand/70 p-1"
         >
-          Tarjeta
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'detail'}
-          onClick={() => setMode('detail')}
-          className={cx(
-            'inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm font-bold',
-            mode === 'detail' ? 'bg-brand text-paper' : 'text-ink',
-          )}
-        >
-          Ficha
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'card'}
+            onClick={() => setMode('card')}
+            className={cx(
+              'inline-flex min-h-11 cursor-pointer items-center rounded-[8px] px-3 text-xs font-semibold transition-colors',
+              mode === 'card' ? 'bg-surface text-ink shadow-card' : 'text-muted-strong',
+            )}
+          >
+            Tarjeta
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'detail'}
+            onClick={() => setMode('detail')}
+            className={cx(
+              'inline-flex min-h-11 cursor-pointer items-center rounded-[8px] px-3 text-xs font-semibold transition-colors',
+              mode === 'detail' ? 'bg-surface text-ink shadow-card' : 'text-muted-strong',
+            )}
+          >
+            Ficha
+          </button>
+        </div>
       </div>
 
       {mode === 'card' ? (
-        <div role="tabpanel" className="flex flex-col gap-3 rounded-card bg-surface p-4">
+        <div
+          role="tabpanel"
+          className="flex flex-col gap-3 rounded-card border border-line/25 bg-surface p-4 shadow-card"
+        >
           <BusinessPreviewPhoto photoUrl={model.photoUrl} businessName={model.name} variant="card">
             <div className="absolute top-3 left-3">
               <PreviewStatusBadge status={model.status} />
@@ -91,16 +87,22 @@ export function BusinessLivePreview({
           </BusinessPreviewPhoto>
 
           <div className="flex min-w-0 flex-col gap-1 break-words">
-            <h3 className="text-lg leading-tight font-bold text-ink">{model.name}</h3>
-            <p className="text-sm text-muted">{model.categoryName}</p>
-            <span aria-hidden="true" className="pt-1 text-sm font-bold text-brand">
-              Ver ficha →
-            </span>
+            <p className="text-xs font-semibold text-muted">{model.categoryName}</p>
+            <h3 className="font-display text-xl leading-tight font-bold text-ink">{model.name}</h3>
+            {model.description && <p className="text-sm text-muted">{model.description}</p>}
+          </div>
+
+          <div className="flex items-center justify-between border-t border-line/20 pt-2.5 text-xs font-semibold text-brand">
+            <span>{model.offersDelivery ? 'Hace entregas' : 'Solo en el local'}</span>
+            <span aria-hidden="true">Ver ficha →</span>
           </div>
         </div>
       ) : (
-        <div role="tabpanel" className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 rounded-card bg-sand p-4">
+        <div
+          role="tabpanel"
+          className="overflow-hidden rounded-card border border-line/25 bg-surface shadow-card"
+        >
+          <div className="bg-brand p-4 text-paper">
             <BusinessPreviewPhoto
               photoUrl={model.photoUrl}
               businessName={model.name}
@@ -111,62 +113,62 @@ export function BusinessLivePreview({
               </div>
             </BusinessPreviewPhoto>
 
-            <div className="flex min-w-0 flex-col gap-2 break-words">
-              <p className="caps-label text-brand">{model.categoryName}</p>
-              <h3 className="font-display text-2xl leading-tight text-ink">{model.name}</h3>
-              {model.description && (
-                <p className="text-sm text-muted-strong">{model.description}</p>
+            <div className="mt-3 flex min-w-0 flex-col gap-1 break-words">
+              <h3 className="font-display text-xl leading-tight font-bold">{model.name}</h3>
+              <p className="text-xs text-paper/80">{model.categoryName} · Mantilla</p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4 p-4 text-sm">
+            {model.description && <p className="text-muted">{model.description}</p>}
+
+            {model.hasPaymentOrDelivery && (
+              <div className="flex flex-col gap-2">
+                <p className="caps-label text-muted-strong">Pagos y entregas</p>
+                <ul className="flex flex-wrap gap-1.5">
+                  {model.paymentLabels.map((label) => (
+                    <li
+                      key={label}
+                      className="inline-flex items-center rounded-[6px] border border-line/35 bg-paper/60 px-2.5 py-1 text-xs font-semibold text-ink"
+                    >
+                      {label}
+                    </li>
+                  ))}
+                  {model.offersDelivery && (
+                    <li className="inline-flex items-center rounded-[6px] bg-mint px-2.5 py-1 text-xs font-bold text-brand">
+                      Hace entregas
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2 border-t border-line/20 pt-3">
+              <p className="caps-label text-muted-strong">Contacto</p>
+              {model.hasWhatsapp || model.hasInstagram ? (
+                <div className="flex flex-wrap gap-2">
+                  {model.hasWhatsapp && (
+                    <span className="inline-flex items-center rounded-field bg-brand px-3 py-2 text-xs font-semibold text-paper">
+                      Escribir por WhatsApp
+                    </span>
+                  )}
+                  {model.hasInstagram && (
+                    <span className="inline-flex items-center rounded-field border border-line/40 px-3 py-2 text-xs font-semibold text-ink">
+                      Ver Instagram
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-muted">Sin canales públicos visibles.</p>
               )}
             </div>
           </div>
-
-          <div className="flex flex-col gap-2.5 rounded-card bg-brand p-4 text-paper">
-            <p className="caps-label text-accent">Contacto</p>
-            <p className="font-display text-xl leading-tight">Hablá directo con el local</p>
-
-            {model.hasWhatsapp && (
-              <span className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-4 text-sm font-bold text-ink">
-                Escribir por WhatsApp
-              </span>
-            )}
-
-            {model.hasInstagram && (
-              <span className="inline-flex min-h-11 w-full items-center justify-center rounded-full border-2 border-paper px-4 text-sm font-bold text-paper">
-                Ver Instagram
-              </span>
-            )}
-
-            {!model.hasWhatsapp && !model.hasInstagram && (
-              <p className="text-sm text-paper">Sin canales públicos visibles.</p>
-            )}
-          </div>
-
-          {model.hasPaymentOrDelivery && (
-            <div className="flex flex-col gap-3 rounded-card bg-surface p-4">
-              <p className="font-display text-xl leading-tight text-ink">Pagos y entregas</p>
-              <ul className="flex flex-wrap gap-2">
-                {model.paymentLabels.map((label) => (
-                  <li
-                    key={label}
-                    className="inline-flex items-center rounded-full border border-ink bg-paper px-3.5 py-1.5 text-sm font-bold text-ink"
-                  >
-                    {label}
-                  </li>
-                ))}
-                {model.offersDelivery && (
-                  <li className="inline-flex items-center rounded-full bg-brand px-3.5 py-1.5 text-sm font-bold text-paper">
-                    Hace entregas
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
         </div>
       )}
 
-      <p className="text-xs text-muted-strong">
+      <p className="px-1 text-xs text-muted">
         El estado real de apertura depende de tus horarios en la sección Horarios.
       </p>
-    </Card>
+    </aside>
   );
 }

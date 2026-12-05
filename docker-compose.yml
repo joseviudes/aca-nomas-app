@@ -130,6 +130,7 @@ services:
     container_name: aca-nomas-panel
     environment:
       VITE_API_URL: http://localhost:3000/api
+      VITE_WEB_URL: http://localhost:3001
     ports:
       - '3002:3002'
     develop:

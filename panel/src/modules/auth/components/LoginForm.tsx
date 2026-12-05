@@ -73,7 +73,12 @@ export function LoginForm({ onSubmit, isSubmitting, apiError }: LoginFormProps) 
         disabled={isSubmitting}
       />
 
-      <Button variant="brand" type="submit" disabled={isSubmitting} className="w-full">
+      <Button
+        variant="brand"
+        type="submit"
+        disabled={isSubmitting}
+        className="w-full rounded-field!"
+      >
         {isSubmitting ? 'Ingresando…' : 'Ingresar'}
       </Button>
     </form>

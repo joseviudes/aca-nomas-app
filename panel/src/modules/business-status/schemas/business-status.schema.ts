@@ -19,6 +19,15 @@ export const ownerBusinessStatusSchema = z.object({
 export const ownerBusinessSummarySchema = z.object({
   slug: z.string().min(1),
   name: z.string().min(1),
+  description: z.string().nullable().optional(),
+  photoUrl: z.string().nullable().optional(),
+  offersDelivery: z.boolean().optional(),
+  category: z
+    .object({
+      slug: z.string().min(1).optional(),
+      name: z.string().min(1),
+    })
+    .optional(),
 });
 
 export const ownerBusinessListResponseSchema = z.object({

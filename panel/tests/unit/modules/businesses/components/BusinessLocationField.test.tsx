@@ -85,7 +85,8 @@ describe('BusinessLocationField', () => {
     );
 
     expect(screen.getByText('Tocá el mapa para mover el pin.')).toBeTruthy();
-    expect(screen.getByText('Ubicación marcada: 0.00000, 0.00000')).toBeTruthy();
+    expect(screen.getByText('Ubicación marcada')).toBeTruthy();
+    expect(screen.getByText('Los vecinos podrán ver cómo llegar desde el mapa.')).toBeTruthy();
     expect(lastMapProps?.center).toEqual({ lat: 0, lng: 0 });
     expect(lastMapProps?.markers).toEqual([
       {

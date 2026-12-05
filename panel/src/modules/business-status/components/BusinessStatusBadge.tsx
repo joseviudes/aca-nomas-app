@@ -4,24 +4,31 @@ import type { BusinessState } from '../schemas/business-status.schema';
 
 const BADGE_STYLES: Record<BusinessState, string> = {
   open: 'bg-accent text-ink',
-  closed: 'border border-ink bg-paper text-ink',
-  closed_today: 'border border-dashed border-ink bg-alert text-ink',
-  paused: 'border border-dashed border-ink bg-alert text-ink',
+  closed: 'border border-line/50 bg-paper text-ink',
+  closed_today: 'border border-ink/25 bg-alert text-ink',
+  paused: 'border border-ink/25 bg-alert text-ink',
 };
 
 interface BusinessStatusBadgeProps {
   state: BusinessState;
+  size?: 'default' | 'compact';
 }
 
-export function BusinessStatusBadge({ state }: BusinessStatusBadgeProps) {
+export function BusinessStatusBadge({ state, size = 'default' }: BusinessStatusBadgeProps) {
   return (
     <span
       className={cx(
-        'caps-label inline-flex items-center rounded-full px-3.5 py-1.5',
+        'inline-flex items-center font-bold',
+        size === 'compact'
+          ? 'gap-1.5 rounded-[6px] px-2 py-0.5 text-xs'
+          : 'gap-2 rounded-[8px] px-3 py-1 text-sm',
         BADGE_STYLES[state],
       )}
     >
-      {STATUS_LABELS[state]}
+      {size === 'default' && (
+        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-current opacity-80" />
+      )}
+      <span>{STATUS_LABELS[state]}</span>
     </span>
   );
 }

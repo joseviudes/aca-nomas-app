@@ -75,7 +75,12 @@ export function RegisterForm({ onSubmit, isSubmitting, apiError }: RegisterFormP
         disabled={isSubmitting}
       />
 
-      <Button variant="brand" type="submit" disabled={isSubmitting} className="w-full">
+      <Button
+        variant="brand"
+        type="submit"
+        disabled={isSubmitting}
+        className="w-full rounded-field!"
+      >
         {isSubmitting ? 'Creando cuenta…' : 'Crear mi cuenta'}
       </Button>
     </form>

@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
-import { Button } from '../../../shared/ui/Button';
-import { Card } from '../../../shared/ui/Card';
 import { cx } from '../../../shared/ui/class-names';
+import { Switch } from '../../../shared/ui/Switch';
 import { formatStatusTiming, STATUS_REASON_MESSAGES } from '../domain/status-copy';
 import type { StatusPendingAction } from '../hooks/use-business-status';
 import type { OwnerBusinessStatus } from '../schemas/business-status.schema';
@@ -31,41 +30,32 @@ export function BusinessStatusCard({
   const timing = formatStatusTiming(status, now, timeZone);
   const isBusy = pendingAction !== null;
 
-  const closedTodayLabel =
-    pendingAction === 'closed_today'
-      ? 'Actualizando…'
-      : status.closedToday
-        ? 'Deshacer «Hoy no abro»'
-        : 'Hoy no abro';
-
-  const pauseLabel =
-    pendingAction === 'pause'
-      ? 'Actualizando…'
-      : status.isPaused
-        ? 'Reactivar negocio'
-        : 'Pausar mi negocio';
-
   return (
-    <Card tone="sand" as="section" className="flex flex-col gap-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex flex-col items-start gap-2.5">
-          <h2 className="caps-label text-muted-strong">Así te ven los vecinos ahora</h2>
-          <BusinessStatusBadge state={status.state} />
-          {timing && (
-            <p className={cx('text-base text-ink', timing.emphasized && 'font-bold')}>
-              {timing.text}
-            </p>
-          )}
-          <p className="text-sm text-muted-strong">{STATUS_REASON_MESSAGES[status.reason]}</p>
+    <section
+      aria-labelledby="business-status-heading"
+      className="overflow-hidden rounded-card border border-line/25 bg-surface shadow-card"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line/20 bg-sand/45 p-5 sm:p-6">
+        <div className="flex flex-col items-start gap-2">
+          <h2 id="business-status-heading" className="caps-label text-muted-strong">
+            Así te ven los vecinos ahora
+          </h2>
 
-          {status.reason === 'no_hours' && (
-            <Link
-              to="/horarios"
-              className="inline-flex min-h-11 items-center text-sm font-bold text-brand underline"
-            >
-              Cargar horarios
-            </Link>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <BusinessStatusBadge state={status.state} />
+            {timing && (
+              <p
+                className={cx(
+                  'text-sm font-medium text-ink tabular-nums',
+                  timing.emphasized && 'font-bold',
+                )}
+              >
+                {timing.text}
+              </p>
+            )}
+          </div>
+
+          <p className="text-sm text-muted-strong">{STATUS_REASON_MESSAGES[status.reason]}</p>
 
           {status.isPaused && status.closedToday && (
             <p className="rounded-field bg-surface px-3.5 py-2.5 text-sm text-ink">
@@ -75,37 +65,67 @@ export function BusinessStatusCard({
           )}
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row lg:shrink-0 lg:flex-col">
-          <Button
-            variant={status.closedToday ? 'secondary' : 'primary'}
+        <Link
+          to="/horarios"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline underline-offset-4 transition-opacity hover:opacity-80"
+        >
+          {status.reason === 'no_hours' ? 'Cargar horarios' : 'Editar horarios'}
+        </Link>
+      </div>
+
+      <div className="divide-y divide-line/20">
+        <div className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">Hoy no abro</p>
+            <p className="mt-0.5 text-xs text-muted">
+              Cierra tu negocio solo por hoy. Mañana vuelve a tu horario normal.
+            </p>
+          </div>
+          <Switch
+            checked={status.closedToday}
+            label="Hoy no abro"
             disabled={isBusy}
-            onClick={onToggleClosedToday}
-            className={cx('w-full sm:w-auto', !status.closedToday && 'bg-alert! text-ink!')}
-          >
-            {closedTodayLabel}
-          </Button>
-          <Button
-            variant={status.isPaused ? 'brand' : 'secondary'}
+            onChange={onToggleClosedToday}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">Pausar mi negocio</p>
+            <p className="mt-0.5 text-xs text-muted">
+              Lo oculta temporalmente del listado hasta que decidas reactivarlo.
+            </p>
+          </div>
+          <Switch
+            checked={status.isPaused}
+            label="Pausar mi negocio"
             disabled={isBusy}
-            onClick={onTogglePause}
-            className="w-full sm:w-auto"
-          >
-            {pauseLabel}
-          </Button>
+            onChange={onTogglePause}
+          />
         </div>
       </div>
 
-      {actionError && (
-        <div role="alert" className="rounded-field bg-alert px-4 py-3 text-sm font-bold text-ink">
-          {actionError}
-        </div>
-      )}
+      {(actionError || actionSuccess) && (
+        <div className="flex flex-col gap-2 border-t border-line/20 px-5 py-4 sm:px-6">
+          {actionError && (
+            <div
+              role="alert"
+              className="rounded-field bg-alert px-4 py-3 text-sm font-bold text-ink"
+            >
+              {actionError}
+            </div>
+          )}
 
-      {actionSuccess && (
-        <div role="status" className="rounded-field bg-mint px-4 py-3 text-sm font-bold text-ink">
-          {actionSuccess}
+          {actionSuccess && (
+            <div
+              role="status"
+              className="rounded-field bg-mint px-4 py-3 text-sm font-bold text-ink"
+            >
+              {actionSuccess}
+            </div>
+          )}
         </div>
       )}
-    </Card>
+    </section>
   );
 }

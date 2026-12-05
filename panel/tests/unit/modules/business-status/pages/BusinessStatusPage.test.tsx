@@ -9,7 +9,16 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const ownerBusinessResponse = () =>
   json({
-    data: [{ slug: 'panaderia-la-espiga', name: 'Panadería La Espiga' }],
+    data: [
+      {
+        slug: 'panaderia-la-espiga',
+        name: 'Panadería La Espiga',
+        description: 'Pan casero y facturas recién horneadas.',
+        photoUrl: null,
+        offersDelivery: true,
+        category: { slug: 'panaderia', name: 'Panadería' },
+      },
+    ],
     page: 1,
     limit: 20,
     total: 1,
@@ -39,6 +48,7 @@ describe('BusinessStatusPage', () => {
 
     const cta = await screen.findByRole('link', { name: 'Crear mi ficha' });
     expect(cta.getAttribute('href')).toBe('/mi-ficha');
+    expect(screen.getByRole('heading', { level: 1, name: 'Tu panel' })).toBeTruthy();
   });
 
   it('renders error state and recovers when clicking Reintentar', async () => {
@@ -70,10 +80,14 @@ describe('BusinessStatusPage', () => {
 
     const hoursLink = await screen.findByRole('link', { name: 'Cargar horarios' });
     expect(hoursLink.getAttribute('href')).toBe('/horarios');
-    expect(screen.getByText('Panadería La Espiga')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Panadería La Espiga' })).toBeTruthy();
+
+    const publicLink = screen.getByRole('link', { name: 'Ver ficha pública' });
+    expect(publicLink.getAttribute('href')).toContain('/negocios/panaderia-la-espiga');
+    expect(publicLink.getAttribute('target')).toBe('_blank');
   });
 
-  it('handles simultaneous pause and closed_today and re-fetches after reactivating', async () => {
+  it('handles simultaneous pause and closed_today switches and re-fetches after reactivating', async () => {
     const pausedAndClosed: OwnerBusinessStatus = {
       state: 'paused',
       reason: 'paused',
@@ -110,18 +124,25 @@ describe('BusinessStatusPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Pausado')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Deshacer «Hoy no abro»' })).toBeTruthy();
+    const closedTodaySwitch = await screen.findByRole('switch', { name: 'Hoy no abro' });
+    const pauseSwitch = screen.getByRole('switch', { name: 'Pausar mi negocio' });
+
+    expect(screen.getAllByText('Pausado').length).toBeGreaterThanOrEqual(1);
+    expect(closedTodaySwitch.getAttribute('aria-checked')).toBe('true');
+    expect(pauseSwitch.getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText(/También marcaste «Hoy no abro»/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reactivar negocio' }));
+    fireEvent.click(pauseSwitch);
 
-    expect(await screen.findByText('Hoy no abre')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Pausar mi negocio' })).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getAllByText('Hoy no abre').length).toBeGreaterThanOrEqual(1);
+    });
+    expect(pauseSwitch.getAttribute('aria-checked')).toBe('false');
+    expect(closedTodaySwitch.getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('status').textContent).toContain('activo');
   });
 
-  it('disables both action buttons while a mutation is pending and shows alert on failure', async () => {
+  it('disables both switches while a mutation is pending and shows alert on failure', async () => {
     const openStatus: OwnerBusinessStatus = {
       state: 'open',
       reason: 'within_hours',
@@ -149,20 +170,20 @@ describe('BusinessStatusPage', () => {
 
     renderPage();
 
-    const closedTodayButton = await screen.findByRole('button', { name: 'Hoy no abro' });
-    const pauseButton = screen.getByRole('button', { name: 'Pausar mi negocio' });
+    const closedTodaySwitch = await screen.findByRole('switch', { name: 'Hoy no abro' });
+    const pauseSwitch = screen.getByRole('switch', { name: 'Pausar mi negocio' });
 
-    fireEvent.click(closedTodayButton);
+    fireEvent.click(closedTodaySwitch);
 
     await waitFor(() => {
-      expect((closedTodayButton as HTMLButtonElement).disabled).toBe(true);
-      expect((pauseButton as HTMLButtonElement).disabled).toBe(true);
+      expect((closedTodaySwitch as HTMLButtonElement).disabled).toBe(true);
+      expect((pauseSwitch as HTMLButtonElement).disabled).toBe(true);
     });
 
     rejectMutation();
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('conexión');
-    expect(screen.getByText('Abierto')).toBeTruthy();
+    expect(screen.getAllByText('Abierto').length).toBeGreaterThanOrEqual(1);
   });
 });
