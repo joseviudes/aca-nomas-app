@@ -29,7 +29,7 @@ export type BusinessLocationMapProps = {
   lng: number;
 };
 
-// Mini-mapa de solo lectura para la columna lateral de la ficha pública.
+// Mini-mapa interactivo para la columna lateral de la ficha pública.
 export function BusinessLocationMap({ slug, name, state, lat, lng }: BusinessLocationMapProps) {
   const center = useMemo(() => ({ lat, lng }), [lat, lng]);
   const markers = useMemo(
@@ -60,8 +60,8 @@ export function BusinessLocationMap({ slug, name, state, lat, lng }: BusinessLoc
         />
       </div>
       <div className="flex items-center justify-between gap-2 px-4 py-3 text-xs">
-        <span className="font-bold text-ink">Ubicación en Mantilla</span>
-        <span className="text-muted">Mantilla, Corrientes</span>
+        <span className="font-bold text-ink">Ubicación del local</span>
+        <span className="text-muted">Arrastrá o hacé zoom para ver la zona</span>
       </div>
     </section>
   );

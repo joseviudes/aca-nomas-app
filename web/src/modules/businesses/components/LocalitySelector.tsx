@@ -263,7 +263,7 @@ export function LocalitySelector({
           aria-label="Localidades"
           className="absolute top-full right-0 left-0 z-40 mt-2 rounded-card border border-line/25 bg-surface p-2 shadow-card-hover motion-safe:animate-fade-up"
         >
-          <div className="max-h-64 space-y-0.5 overflow-y-auto p-1">
+          <div className="max-h-64 space-y-0.5 overflow-y-auto p-1 [scrollbar-color:var(--color-mint)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-mint hover:[&::-webkit-scrollbar-thumb]:bg-brand/40 [&::-webkit-scrollbar-track]:bg-transparent">
             {options.length === 0 ? (
               <p className="px-3 py-4 text-center text-sm text-muted">
                 No encontramos localidades para «{trimmedQuery}».

@@ -69,7 +69,7 @@ export function HeroSearchBar({
               enterKeyHint="search"
               autoComplete="off"
               placeholder="Panadería, kiosco, farmacia…"
-              className="mt-1 min-h-11 w-full bg-transparent text-base font-medium text-ink placeholder:text-muted focus:outline-none sm:text-sm"
+              className="mt-1 min-h-11 w-full bg-transparent text-base font-medium text-ink placeholder:text-muted focus:outline-none sm:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden [&::-webkit-search-results-button]:hidden [&::-webkit-search-results-decoration]:hidden"
             />
           </div>
           {value.length > 0 && (

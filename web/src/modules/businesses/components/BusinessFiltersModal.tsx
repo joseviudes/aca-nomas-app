@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { cx } from '@/shared/ui/class-names';
 import { activeCategory } from '../domain/active-category';
 import type { Category } from '../schemas/category-list.schema';
+import { CategoryIcon } from './CategoryIcon';
 
 export type BusinessFiltersDraft = {
   category?: string;
@@ -99,7 +100,7 @@ function BusinessFiltersModalDialog({
           </button>
         </div>
 
-        <div className="max-h-[70vh] space-y-5 overflow-y-auto p-5">
+        <div className="max-h-[70vh] space-y-5 overflow-y-auto p-5 [scrollbar-color:var(--color-mint)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-mint hover:[&::-webkit-scrollbar-thumb]:bg-brand/40 [&::-webkit-scrollbar-track]:bg-transparent">
           <fieldset className="space-y-2.5">
             <legend className="text-xs font-bold tracking-wider text-muted-strong uppercase">
               Rubro
@@ -110,13 +111,14 @@ function BusinessFiltersModalDialog({
                 aria-pressed={!draftCategory}
                 onClick={() => setDraftCategory(undefined)}
                 className={cx(
-                  'col-span-2 min-h-11 cursor-pointer rounded-field border px-3 py-2 text-left text-sm transition-colors duration-150',
+                  'col-span-2 flex min-h-11 cursor-pointer items-center gap-2 rounded-field border px-3 py-2 text-left text-sm transition-colors duration-150',
                   !draftCategory
                     ? 'border-brand bg-brand font-bold text-paper'
                     : 'border-line/30 bg-paper/60 font-medium text-ink hover:border-brand/50 hover:bg-mint/50',
                 )}
               >
-                Todos los rubros
+                <CategoryIcon />
+                <span className="truncate">Todos los rubros</span>
               </button>
               {categories.map((item) => {
                 const isSelected = draftCategory === item.slug;
@@ -127,13 +129,14 @@ function BusinessFiltersModalDialog({
                     aria-pressed={isSelected}
                     onClick={() => setDraftCategory(item.slug)}
                     className={cx(
-                      'min-h-11 cursor-pointer truncate rounded-field border px-3 py-2 text-left text-sm transition-colors duration-150',
+                      'flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-field border px-3 py-2 text-left text-sm transition-colors duration-150',
                       isSelected
                         ? 'border-brand bg-brand font-bold text-paper'
                         : 'border-line/30 bg-paper/60 font-medium text-ink hover:border-brand/50 hover:bg-mint/50',
                     )}
                   >
-                    {item.name}
+                    <CategoryIcon slug={item.slug} />
+                    <span className="truncate">{item.name}</span>
                   </button>
                 );
               })}
