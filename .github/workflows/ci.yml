@@ -44,6 +44,41 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Comprueba que el contrato generado (OpenAPI, tipos y constantes) esté al día con el backend (D-57).
+  contract:
+    name: Contrato de la API (OpenAPI, tipos y constantes)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar el backend
+        working-directory: backend
+        run: npm ci
+
+      - name: Exportar el contrato
+        working-directory: backend
+        run: npm run contract:export
+
+      - name: Comprobar que el contrato está actualizado
+        run: |
+          paths=(
+            backend/openapi.json
+            web/src/shared/api/contract/
+            panel/src/shared/api/contract/
+          )
+          if ! git diff --exit-code -- "${paths[@]}" || [ -n "$(git status --porcelain -- "${paths[@]}")" ]; then
+            echo "::error::El contrato de la API está desactualizado. Corré 'npm run contract:export' en backend/ y subí los archivos generados."
+            git status --short -- "${paths[@]}"
+            exit 1
+          fi
+
   # La web y el panel tienen los mismos scripts: un solo job que corre una vez por cada app.
   frontend:
     name: ${{ matrix.app }} (lint, formato, tipos, pruebas y build)
@@ -77,4 +112,105 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3000/api
+          NEXT_PUBLIC_PANEL_URL: http://localhost:3002
           VITE_API_URL: http://localhost:3000/api
+          VITE_WEB_URL: http://localhost:3001
+
+  # Pruebas de punta a punta de la web (D-55): levanta la base, la API con el seed y la web
+  # compilada, y abre la web en Chromium con Playwright.
+  web-e2e:
+    name: Web (pruebas de punta a punta)
+    runs-on: ubuntu-latest
+    services:
+      # El mismo PostgreSQL que docker-compose.yml (D-04). En la CI escucha en 5432.
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aca_nomas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aca_nomas"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    # Valores de muestra, sin secretos: la base solo existe durante esta corrida.
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aca_nomas
+      PORT: 3000
+      CORS_ORIGINS: http://localhost:3001
+      NEXT_PUBLIC_API_URL: http://localhost:3000/api
+      NEXT_PUBLIC_PANEL_URL: http://localhost:3002
+      API_INTERNAL_URL: http://localhost:3000/api
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            web/package-lock.json
+
+      - name: Instalar la API
+        working-directory: backend
+        run: npm ci
+
+      # migrate deploy aplica las migraciones sin preguntar; el seed carga los negocios ficticios.
+      - name: Preparar la base
+        working-directory: backend
+        run: |
+          npx prisma migrate deploy
+          npm run db:seed
+
+      - name: Arrancar la API
+        working-directory: backend
+        run: |
+          npm run build
+          nohup npm start > api.log 2>&1 &
+
+      - name: Instalar la web y Chromium
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Arrancar la web
+        working-directory: web
+        run: |
+          npm run build
+          nohup npm start > web.log 2>&1 &
+
+      # Hasta 2 minutos por cada una. Si no responde, la corrida falla antes de las pruebas.
+      - name: Esperar la API y la web
+        run: |
+          for url in http://localhost:3000/api/health http://localhost:3001; do
+            for _ in $(seq 1 60); do
+              if curl -fsS -o /dev/null "$url"; then break; fi
+              sleep 2
+            done
+            if ! curl -fsS -o /dev/null "$url"; then
+              echo "::error::No responde $url"
+              exit 1
+            fi
+          done
+
+      - name: Pruebas de punta a punta
+        working-directory: web
+        run: npm run test:e2e
+
+      # Siempre, también si fallan: el reporte, las capturas para el PR y los logs de la API y la web.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: web-e2e
+          path: |
+            web/playwright-report/
+            web/test-results/
+            backend/api.log
+            web/web.log
+          retention-days: 14

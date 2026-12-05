@@ -1,0 +1,178 @@
+import { useMemo, useState } from 'react';
+import { Button } from '../../../shared/ui/Button';
+import { useOptionalOwnerBusinessContext } from '../../business-status';
+import { BusinessLivePreview } from '../components/BusinessLivePreview';
+import { BusinessPhotoField } from '../components/BusinessPhotoField';
+import { BusinessProfileForm } from '../components/BusinessProfileForm';
+import { isProfileDirty, profileToFormValues } from '../domain/business-profile-mapper';
+import { useBusinessPhoto } from '../hooks/use-business-photo';
+import { useBusinessProfile } from '../hooks/use-business-profile';
+import type { BusinessProfileFormValues } from '../schemas/business-profile.schema';
+
+const PROFILE_FORM_ID = 'business-profile-form';
+
+export function BusinessProfilePage() {
+  const ownerBusiness = useOptionalOwnerBusinessContext();
+  const {
+    status,
+    profile,
+    categories,
+    loadError,
+    isSaving,
+    saveError,
+    saveSuccess,
+    reload,
+    saveProfile,
+    clearFeedback,
+  } = useBusinessProfile();
+
+  const initialValues = useMemo(() => profileToFormValues(profile), [profile]);
+  const [draftValues, setDraftValues] = useState<BusinessProfileFormValues | null>(null);
+  const [discardSignal, setDiscardSignal] = useState(0);
+  const previewValues = draftValues ?? initialValues;
+  const isDirty = status === 'ready' && isProfileDirty(initialValues, previewValues);
+
+  const photo = useBusinessPhoto({
+    slug: profile?.slug ?? null,
+    savedPhotoUrl: profile?.photoUrl ?? null,
+  });
+
+  async function handleSaveProfile(values: BusinessProfileFormValues) {
+    const saved = await saveProfile(values);
+    if (saved) {
+      ownerBusiness?.retry();
+    }
+  }
+
+  async function handleUploadPhoto() {
+    const uploaded = await photo.uploadPhoto();
+    if (uploaded) {
+      ownerBusiness?.retry();
+    }
+  }
+
+  function handleDiscard() {
+    setDiscardSignal((count) => count + 1);
+  }
+
+  const submitLabel = isSaving
+    ? 'Guardando…'
+    : profile === null
+      ? 'Crear ficha'
+      : 'Guardar cambios';
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="sticky top-0 z-20 -mx-5 flex flex-wrap items-center justify-between gap-3 border-b border-line/20 bg-paper/95 px-5 py-3.5 backdrop-blur md:-mx-10 md:px-10">
+        <div>
+          <span className="caps-label text-muted-strong">Mi ficha</span>
+          <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink sm:text-3xl">
+              Datos de tu negocio
+            </h1>
+            {isDirty && (
+              <span className="rounded-[6px] bg-accent px-2 py-0.5 text-xs font-bold text-ink">
+                Sin guardar
+              </span>
+            )}
+          </div>
+        </div>
+
+        {status === 'ready' && (
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={handleDiscard}
+              disabled={isSaving || !isDirty}
+              className="rounded-field! border! border-line/40! bg-surface! px-3.5! text-sm! font-semibold! text-ink! hover:bg-sand/40!"
+            >
+              Descartar
+            </Button>
+            <Button
+              variant="brand"
+              type="submit"
+              form={PROFILE_FORM_ID}
+              disabled={isSaving}
+              className="rounded-field! px-4! text-sm! font-semibold!"
+            >
+              {submitLabel}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {status === 'loading' && (
+        <div
+          role="status"
+          className="rounded-card border border-line/25 bg-surface p-6 shadow-card"
+        >
+          <p className="text-muted">Cargando tu ficha…</p>
+        </div>
+      )}
+
+      {status === 'error' && (
+        <div className="flex flex-col items-start gap-4 rounded-card border border-line/25 bg-surface p-6 shadow-card">
+          <div
+            role="alert"
+            className="w-full rounded-field bg-alert px-4 py-3 text-sm font-bold text-ink"
+          >
+            {loadError ?? 'No pudimos cargar tu ficha.'}
+          </div>
+          <Button variant="brand" onClick={reload} className="rounded-field!">
+            Reintentar
+          </Button>
+        </div>
+      )}
+
+      {status === 'ready' && (
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <BusinessProfileForm
+              key={profile?.slug ?? 'new-business'}
+              formId={PROFILE_FORM_ID}
+              discardSignal={discardSignal}
+              hideActionBar
+              initialValues={initialValues}
+              categories={categories}
+              isCreating={profile === null}
+              isSaving={isSaving}
+              saveError={saveError}
+              saveSuccess={saveSuccess}
+              onSubmit={handleSaveProfile}
+              onInteraction={clearFeedback}
+              onDraftChange={setDraftValues}
+              photoSection={
+                <BusinessPhotoField
+                  businessName={previewValues.name.trim() || profile?.name || 'Tu negocio'}
+                  photoUrl={photo.photoUrl}
+                  hasPendingFile={photo.selectedFile !== null}
+                  canUpload={profile !== null}
+                  isUploading={photo.isUploading}
+                  disabled={isSaving}
+                  validationError={photo.validationError}
+                  uploadError={photo.uploadError}
+                  uploadSuccess={photo.uploadSuccess}
+                  onSelectFile={photo.selectFile}
+                  onRemovePhoto={photo.removePhoto}
+                  onUploadPhoto={() => {
+                    void handleUploadPhoto();
+                  }}
+                />
+              }
+            />
+          </div>
+
+          <div className="lg:sticky lg:top-24 lg:col-span-5">
+            <BusinessLivePreview
+              values={previewValues}
+              categories={categories}
+              photoUrl={photo.photoUrl}
+              isPaused={profile?.isPaused ?? false}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

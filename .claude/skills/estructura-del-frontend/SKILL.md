@@ -11,7 +11,7 @@ Misma idea que el backend: **carpetas por módulo, y dentro de cada módulo, cap
 
 | Capa | Hace | No hace | En el backend sería |
 |---|---|---|---|
-| `pages/` (en la web, `app/`) | Arma la pantalla: usa hooks y pasa datos a los componentes | Llamar a la API directo, reglas de negocio | `routes` + `controllers` |
+| `pages/` (en la web, con la ruta fina en `app/`, D-45) | Arma la pantalla: usa hooks y pasa datos a los componentes | Llamar a la API directo, reglas de negocio | `routes` + `controllers` |
 | `components/` | Muestra lo que recibe por props y avisa eventos (`onSubmit`, `onChange`) | Pedir datos, conocer la API | — (la vista) |
 | `hooks/` | Estado, carga, errores, qué pasa al guardar | Dibujar HTML | `services` |
 | `api/` | Las llamadas HTTP del módulo, con el `http-client`. Mientras el backend no está, devuelven los datos de ejemplo de `<módulo>.fixtures.ts` (D-40) | Estado, lógica de pantalla | `repositories` |
@@ -53,12 +53,16 @@ web/src/
 │   ├── layout.tsx
 │   ├── page.tsx             listado: usa modules/businesses
 │   └── negocios/[slug]/
-│       └── page.tsx         ficha + generateMetadata (vista previa al compartir)
+│       ├── page.tsx         ficha + generateMetadata (vista previa al compartir)
+│       └── not-found.tsx    la 404 de una ficha que no existe (D-46)
 ├── config/
 │   └── env.ts               NEXT_PUBLIC_API_URL validada con Zod
 ├── modules/
 │   └── businesses/
 │       ├── api/  components/  hooks/  schemas/  domain/
+│       ├── pages/           componentes de servidor que piden los datos y arman la
+│       │                    pantalla; la ruta de app/ los usa dentro de un <Suspense> (D-45)
+│       ├── metadata/        título y vista previa al compartir de cada pantalla (D-47)
 │       └── index.ts
 └── shared/
     ├── api/                 http-client.ts y api-error.ts (D-30)
@@ -68,7 +72,9 @@ web/src/
 
 En la web hay una decisión más por componente: **servidor o cliente**.
 
-- Los datos se piden en el servidor, en el `page.tsx`. Así la ficha llega armada y la vista previa en WhatsApp funciona (D-27).
+- Los datos se piden en el servidor, en el componente de `pages/` del módulo. Así la ficha llega armada y la vista previa en WhatsApp funciona (D-27).
+- El `page.tsx` de `app/` queda fino: lee `params` o `searchParams` dentro de un `<Suspense>` y le pasa los valores al componente de `pages/`. Con `cacheComponents`, leerlos fuera del `<Suspense>` bloquea el prerender (D-45). Ejemplos: `app/page.tsx` y `app/negocios/[slug]/page.tsx`.
+- La metadata de una pantalla (título y vista previa al compartir) va en `metadata/` del módulo, en un archivo `<pantalla>.metadata.ts` que exporta `<pantalla>Metadata`. La ruta de `app/` la llama desde `generateMetadata`. Si es fija y no depende de datos, va directo en la ruta con `export const metadata` (D-47).
 - Solo lo interactivo (filtros, mapa, botones con estado) lleva `'use client'`, y en el componente más chico posible.
 - Para cachear una respuesta, se pasan las opciones de Next al `http-client`: `http.get('/categories', { next: { revalidate: 3600 } })`.
 
@@ -98,7 +104,8 @@ En la web hay una decisión más por componente: **servidor o cliente**.
 - Van en `tests/` de cada app, replicando la ruta de `src/`, igual que el backend: `panel/tests/unit/shared/api/http-client.test.ts` prueba `panel/src/shared/api/http-client.ts`.
 - Vitest, con `npm test`. Se prueba lo que tiene lógica: `api/`, `hooks/`, `domain/`, `schemas/` y `config/env.ts`.
 - Las llamadas a la API se prueban reemplazando `fetch` con `vi.stubGlobal('fetch', ...)`: no hace falta la API prendida.
-- Los componentes se prueban cuando existan, con un entorno de navegador (jsdom y Testing Library). Los flujos completos, con Playwright (D-15).
+- En la web, los hooks y los componentes se prueban con jsdom y Testing Library (D-53). El entorno por defecto es `node`: el archivo de pruebas pide el navegador simulado con `// @vitest-environment jsdom` en su primera línea. Las esperas se prueban con `vi.useFakeTimers()` y `next/navigation` se simula con `vi.mock`. Ejemplo: `web/tests/unit/modules/businesses/hooks/use-search-field.test.ts`.
+- Los flujos completos de la web se prueban con Playwright en `web/e2e/`, fuera de `tests/`, contra la web y la API prendidas con los datos del seed (D-56). Se corren con `npm run test:e2e` y en la CI, en el job `web-e2e`. El panel todavía no las tiene.
 
 ## Un ejemplo: el login del panel
 
@@ -112,11 +119,12 @@ Si mañana cambia el endpoint, se toca solo `auth.api.ts`.
 
 ## Dónde va…
 
-El orden para armar una pantalla completa (esquema, API, hook, componentes, página, ruta y prueba) está en la skill `nueva-pantalla`.
+El orden para armar una pantalla completa (esquema, API, hook, componentes, página, ruta y prueba) está en la skill `nueva-pantalla`. Toda pantalla se arma celular primero: 390 px sin prefijo y después `sm:`, `lg:` y `xl:` (`docs/diseno.md`, sección 9).
 
-
-- ¿Una pantalla nueva? → `pages/` del módulo y su ruta en `router.tsx` (panel) o una carpeta en `app/` (web).
+- ¿Cómo se ve una pantalla? → el mockup (`docs/diseno.md`, sección 1), o `docs/mockup/` si no abre.
+- ¿Una pantalla nueva? → `pages/` del módulo y su ruta en `router.tsx` (panel) o una carpeta en `app/` (web, D-45).
 - ¿Una llamada a un endpoint? → `api/` del módulo, con `http`.
+- ¿El título o la vista previa al compartir de una pantalla de la web? → `metadata/` del módulo (D-47).
 - ¿Estado de un formulario o "cargando"? → un hook en `hooks/`.
 - ¿Un botón genérico? → `shared/ui/`. ¿Una tarjeta de negocio? → `components/` de `businesses`.
 - ¿Un color, una fuente o una sombra? → token en `shared/ui/theme.css` de las dos apps y en `docs/diseno.md`. Nunca un valor suelto en la pantalla.

@@ -11,8 +11,16 @@ type RequestOptions<T> = Omit<RequestInit, 'body' | 'headers'> & {
   schema?: z.ZodType<T>;
 };
 
+let unauthorizedListener: (() => void) | null = null;
+
+// Permite que la capa de sesión reaccione a un 401 inesperado sin acoplar el http-client al router.
+export function setUnauthorizedListener(listener: (() => void) | null): void {
+  unauthorizedListener = listener;
+}
+
 async function request<T>(path: string, options: RequestOptions<T> = {}): Promise<T> {
   const { body, headers, schema, ...init } = options;
+  const isFormData = body instanceof FormData;
 
   let response: Response;
   try {
@@ -22,10 +30,11 @@ async function request<T>(path: string, options: RequestOptions<T> = {}): Promis
       credentials: 'include',
       headers: {
         Accept: 'application/json',
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        // Con FormData el navegador genera el Content-Type con su boundary.
+        ...(body !== undefined && !isFormData && { 'Content-Type': 'application/json' }),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     });
   } catch {
     throw ApiError.network();
@@ -44,7 +53,11 @@ async function request<T>(path: string, options: RequestOptions<T> = {}): Promis
   }
 
   if (!response.ok) {
-    throw ApiError.fromResponse(response.status, data);
+    const error = ApiError.fromResponse(response.status, data);
+    if (error.status === 401 && error.code !== 'INVALID_CREDENTIALS') {
+      unauthorizedListener?.();
+    }
+    throw error;
   }
   if (!schema) return data as T;
 

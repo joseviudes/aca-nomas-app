@@ -29,6 +29,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="es" className={`${urbanist.variable} ${figtree.variable}`}>
       <body className="flex min-h-dvh flex-col">
+        {/* La web necesita JavaScript: el contenido de cada <Suspense> llega por streaming y lo
+            ubica un script de React (D-54). Sin él, el vecino sabe por qué no ve los negocios. */}
+        <noscript>
+          <p className="bg-alert px-5 py-3 text-center text-sm font-bold text-ink">
+            Para ver los negocios, activá JavaScript en tu navegador.
+          </p>
+        </noscript>
         <SiteHeader />
         <div className="flex-1">{children}</div>
         <SiteFooter />

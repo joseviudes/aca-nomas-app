@@ -11,6 +11,8 @@ Este documento muestra cómo se organiza la base de datos de AcáNomás: qué ta
 | 0.3 | 04/11/2026 | Tobias | Aplica la revisión: enums en lugar de texto libre, `photo_key` en lugar de `photo_url`, restricciones `CHECK`, comportamiento al borrar, índices, `slug` en rubros, UUID v7 y fechas de auditoría en todas las tablas |
 | 1.0 | 05/11/2026 | Tobias | El equipo aprueba el modelo: D-22 pasa a `Aceptada` |
 | 1.1 | 06/11/2026 | Tobias | La localidad del MVP pasa a ser Mantilla, Corrientes |
+| 1.2 | 30/11/2026 | Tobias | Sección 4: la contraseña tiene un máximo de 72 caracteres (D-52) y el email se guarda sin espacios alrededor, de US-12 |
+| 1.3 | 05/12/2026 | Equipo AcáNomás | Actualiza `localities` con `slug`, `province`, `latitude`, `longitude` y restricciones `CHECK` geográficas (D-70) |
 
 ## Índice
 
@@ -36,7 +38,11 @@ erDiagram
 
   localities {
     uuid id PK "UUID v7"
+    varchar slug UK "Para el filtro ?locality=mantilla"
     varchar name UK
+    varchar province "Provincia de la localidad"
+    float latitude "Latitud de referencia (-90 a 90)"
+    float longitude "Longitud de referencia (-180 a 180)"
     varchar timezone "Zona horaria IANA, por ejemplo America/Argentina/Buenos_Aires"
     timestamptz created_at
     timestamptz updated_at
@@ -105,7 +111,7 @@ erDiagram
 
 | Tabla | Qué guarda | Requisitos que cubre |
 |---|---|---|
-| `localities` | Ciudad o pueblo y su zona horaria. El MVP tiene una sola (Mantilla, Corrientes) | D-12, RN-01 |
+| `localities` | Ciudad o pueblo con su `slug`, provincia, coordenadas de referencia y zona horaria. El seed carga 4 localidades de Corrientes con Mantilla como primera (D-65, D-70) | D-12, RN-01, D-70 |
 | `categories` | Rubros con su `slug`. Lista fija cargada por seed | RF-03 |
 | `users` | Cuentas con email, contraseña con hash y rol (`owner` o `admin`) | RF-13, RF-14, D-10 |
 | `businesses` | La ficha del negocio: datos básicos, ubicación, foto, medios de pago, entregas, pausa y "hoy no abro" | RF-08, RF-16, RF-18, RF-19, RF-20, RF-24, RF-25 |
@@ -123,7 +129,8 @@ Un enum hace que la base rechace los valores inválidos (`"ownr"`, `"whatsap"`).
 **Restricciones que no se ven en el diagrama:**
 
 - `contact_channels`: la combinación (`business_id`, `type`) es única. Un negocio no repite canal.
-- `businesses.slug` y `categories.slug` son únicos. El de los negocios nunca se actualiza (RN-05).
+- `businesses.slug`, `categories.slug` y `localities.slug` son únicos. El de los negocios nunca se actualiza (RN-05).
+- `localities.latitude` (-90 a 90) y `localities.longitude` (-180 a 180) están acotadas con restricciones `CHECK` geográficas (`localities_latitude_check` y `localities_longitude_check`, D-70).
 - `opening_hours.day_of_week` solo admite valores de 1 a 7 (`CHECK`).
 - `businesses.latitude` y `businesses.longitude` van las dos o ninguna (`CHECK`).
 - `businesses.payment_methods` siempre es una lista JSON (`CHECK (jsonb_typeof(payment_methods) = 'array')`), con `[]` por defecto.
@@ -181,8 +188,8 @@ Las valida el servicio o el esquema Zod antes de guardar:
 | Regla | Dónde se valida |
 |---|---|
 | Hasta dos turnos por día y sin superposición (RF-22) | Servicio de horarios |
-| Contraseña de al menos 8 caracteres (RF-13) | Esquema Zod de registro |
-| Email en minúsculas antes de guardar o buscar, para que `Juan@mail.com` y `juan@mail.com` sean la misma cuenta (RF-13) | Esquema Zod de registro y de login |
+| Contraseña de 8 a 72 caracteres (RF-13 y D-52) | Esquema Zod de registro |
+| Email sin espacios alrededor y en minúsculas antes de guardar o buscar, para que `Juan@mail.com` y `juan@mail.com` sean la misma cuenta (RF-13) | Esquema Zod de registro y de login |
 | Descripción de hasta 80 caracteres (RF-16) | Esquema Zod, y `varchar(80)` en la base |
 | Medios de pago solo de la lista permitida, sin repetidos (RF-18) | Esquema Zod de la ficha |
 | WhatsApp en formato internacional (`5493794123456`) e Instagram sin `@` (RF-17) | Esquema Zod de contacto |

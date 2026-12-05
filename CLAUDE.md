@@ -38,13 +38,22 @@ Para levantar el proyecto (con Node o con Docker), las variables de entorno y lo
 
 Una tarea suele necesitar más de una skill. Por ejemplo, un endpoint nuevo usa `nuevo-endpoint`, y al final `git-y-pr`; una pantalla nueva usa `nueva-pantalla` y `estructura-del-frontend`. Al empezar, decí qué skills vas a usar.
 
-## Flujo de una historia
+## Flujo de una tarjeta (D-60)
 
-1. Tomar la tarjeta de "Sprint actual", asignarse y pasarla a "En curso" (`historias-en-trello`). Si tiene backend y pantalla, la toman el dueño del módulo y el de la app (D-40).
-2. Crear una rama para la historia desde `develop` actualizada (`git-y-pr`). Si son dos, trabajan en la misma rama.
-3. El primer commit del backend es el contrato; el frontend arranca con datos de ejemplo y termina conectando con la API (D-40). Las tareas del checklist, de a una, con commits chicos.
-4. Con la historia completa, abrir un solo PR contra `develop`, pasar la tarjeta a "En revisión" y pedir revisión a un compañero.
+1. Tomar la tarjeta de "Sprint actual" (agrupada por **grupo × área**: `[BE]`, `[WEB]` o `[PANEL]`), asignarse y pasarla a "En curso" (`historias-en-trello`).
+2. Crear una rama propia desde `develop` actualizada (`git-y-pr`, por ejemplo `feat/us-13-14-be-owner-session`). No se comparten ramas entre backend y frontend.
+3. El `[BE]` publica primero un PR mínimo de contrato a `develop` (`backend/openapi.json` y tipos generados, D-57). El frontend puede adelantar UI/componentes con datos de ejemplo en su rama, pero **no puede dar por terminada la tarjeta ni pasarla a `Hecho`** sin el contrato oficial en `backend/openapi.json` y la última tarea `Conectar con la API` contra el endpoint real.
+4. Con la tarjeta completa (tope ~400 líneas de código de producción, sin contar pruebas ni generados), abrir su PR contra `develop`, pasar la tarjeta a "En revisión" y pedir revisión a un compañero.
 5. Con el PR aprobado y mergeado, pasar la tarjeta a "Hecho".
+
+## Flujo de agentes (opcional)
+
+En `.claude/agents/` están disponibles tres agentes reutilizables por si alguien del equipo quiere apoyarse en ellos:
+- `planner`: arma el plan técnico contra el código real antes de implementar.
+- `reviewer`: audita commits, capas, reglas del proyecto y pruebas antes de abrir el PR.
+- `docs-sync`: revisa si corresponde actualizar `docs/` y sincronizar Trello al cerrar una tarjeta.
+
+Su uso es **opcional**. Antes de arrancar una tarea, el asistente recomienda si conviene usar este flujo (por ejemplo, en grupos grandes o con varias capas/contratos) o resolverlo directo (en arreglos puntuales o cambios chicos), y el usuario decide.
 
 ## Documentación del proyecto
 
