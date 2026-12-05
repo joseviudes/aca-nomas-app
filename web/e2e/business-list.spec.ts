@@ -318,8 +318,13 @@ test.describe('listado', () => {
 
     test('abrir el combobox "Dónde" no produce scroll horizontal', async ({ page }) => {
       await page.goto('/');
-      await whereBox(page).click();
-      await expect(page.getByRole('listbox', { name: 'Localidades' })).toBeVisible();
+      // Reintenta por si el primer clic ocurre antes de que React hidrate el combobox.
+      await expect(async () => {
+        await whereBox(page).click();
+        await expect(page.getByRole('listbox', { name: 'Localidades' })).toBeVisible({
+          timeout: 2_000,
+        });
+      }).toPass({ timeout: 15_000 });
 
       await expectNoHorizontalScroll(page);
     });
