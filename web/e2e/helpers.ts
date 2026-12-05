@@ -1,7 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 
 // Negocios del seed (backend/prisma/seed.ts) que usan las pruebas. Si cambia el seed, cambia acá.
-export const CAFE = { name: 'Café del Puerto', slug: 'cafe-del-puerto', category: 'cafeteria' };
+export const CAFE = {
+  name: 'Café de la Estación',
+  slug: 'cafe-de-la-estacion',
+  category: 'cafeteria',
+};
 export const BAKERY = { name: 'Panadería La Espiga' };
 
 export const MOBILE = { width: 390, height: 844 };

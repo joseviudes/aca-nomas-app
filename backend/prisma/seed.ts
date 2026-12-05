@@ -131,7 +131,7 @@ const BUSINESSES: SeedBusiness[] = [
     slug: 'panaderia-la-espiga',
     category: 'panaderia',
     description: 'Pan casero, facturas y tortas por encargo.',
-    coordinates: near('mantilla', 0.0008, -0.0006),
+    coordinates: near('mantilla', 0.0008, -0.0016),
     paymentMethods: ['cash', 'transfer'],
     // Caso: turno partido (mañana y tarde) y horario distinto el domingo.
     openingHours: [
@@ -139,8 +139,8 @@ const BUSINESSES: SeedBusiness[] = [
       ...shifts([7], ['07:00', '12:00']),
     ],
     contactChannels: [
-      { type: 'whatsapp', value: '+5493794000001' },
-      { type: 'instagram', value: 'laespiga.ctes' },
+      { type: 'whatsapp', value: '+5493777000001' },
+      { type: 'instagram', value: 'laespiga.mantilla' },
     ],
   },
   {
@@ -149,12 +149,12 @@ const BUSINESSES: SeedBusiness[] = [
     slug: 'almacen-don-pedro',
     category: 'almacen',
     description: 'Almacén de barrio con fiambrería y bebidas.',
-    coordinates: near('mantilla', -0.0031, -0.0052),
+    coordinates: near('mantilla', -0.0014, -0.0032),
     paymentMethods: ['cash', 'transfer', 'card', 'mercado_pago'],
     offersDelivery: true,
     // Caso: horario corrido todos los días.
     openingHours: shifts(EVERY_DAY, ['08:00', '22:00']),
-    contactChannels: [{ type: 'whatsapp', value: '+5493794000002' }],
+    contactChannels: [{ type: 'whatsapp', value: '+5493777000002' }],
   },
   {
     locality: 'mantilla',
@@ -162,13 +162,13 @@ const BUSINESSES: SeedBusiness[] = [
     slug: 'farmacia-del-centro',
     category: 'farmacia',
     description: 'Medicamentos, perfumería y obras sociales.',
-    coordinates: near('mantilla', 0.0032, 0.0003),
+    coordinates: near('mantilla', 0.0015, -0.0008),
     paymentMethods: ['cash', 'card', 'mercado_pago'],
     offersDelivery: true,
     // Caso: el sábado abre solo a la mañana y el domingo no abre.
     openingHours: [...shifts(MON_TO_FRI, ['08:00', '20:00']), ...shifts([6], ['09:00', '13:00'])],
     contactChannels: [
-      { type: 'whatsapp', value: '+5493794000003' },
+      { type: 'whatsapp', value: '+5493777000003' },
       { type: 'instagram', value: 'farmaciadelcentro' },
     ],
   },
@@ -178,13 +178,13 @@ const BUSINESSES: SeedBusiness[] = [
     slug: 'rotiseria-el-fogon',
     category: 'rotiseria',
     description: 'Empanadas, pizzas y minutas para llevar.',
-    coordinates: near('mantilla', -0.0055, 0.0029),
+    coordinates: near('mantilla', -0.0022, -0.0004),
     paymentMethods: ['cash', 'mercado_pago'],
     offersDelivery: true,
     // Caso: turno que cruza la medianoche (19:00 a 01:00) y el lunes cerrado.
     openingHours: shifts([2, 3, 4, 5, 6, 7], ['19:00', '01:00']),
     contactChannels: [
-      { type: 'whatsapp', value: '+5493794000004' },
+      { type: 'whatsapp', value: '+5493777000004' },
       { type: 'instagram', value: 'elfogon.rotiseria' },
     ],
   },
@@ -193,11 +193,11 @@ const BUSINESSES: SeedBusiness[] = [
     name: 'Kiosco La Esquina',
     slug: 'kiosco-la-esquina',
     category: 'kiosco',
-    coordinates: near('mantilla', -0.0009, -0.0089),
+    coordinates: near('mantilla', -0.0005, -0.0041),
     paymentMethods: ['cash', 'transfer'],
     // Caso: sin descripción y cierre con minutos (23:30).
     openingHours: shifts(EVERY_DAY, ['07:00', '23:30']),
-    contactChannels: [{ type: 'whatsapp', value: '+5493794000005' }],
+    contactChannels: [{ type: 'whatsapp', value: '+5493777000005' }],
   },
   {
     locality: 'mantilla',
@@ -205,7 +205,7 @@ const BUSINESSES: SeedBusiness[] = [
     slug: 'ferreteria-el-tornillo',
     category: 'ferreteria',
     description: 'Herramientas, pinturas y materiales eléctricos.',
-    coordinates: near('mantilla', -0.0083, -0.0024),
+    coordinates: near('mantilla', -0.0028, -0.0024),
     paymentMethods: ['cash', 'card'],
     // Caso: pausado por vacaciones (RN-01). Tiene horarios, pero se muestra cerrado.
     isPaused: true,
@@ -213,7 +213,7 @@ const BUSINESSES: SeedBusiness[] = [
       ...shifts(MON_TO_FRI, ['08:00', '12:30'], ['16:00', '20:00']),
       ...shifts([6], ['08:00', '12:30']),
     ],
-    contactChannels: [{ type: 'whatsapp', value: '+5493794000006' }],
+    contactChannels: [{ type: 'whatsapp', value: '+5493777000006' }],
   },
   {
     locality: 'mantilla',
@@ -221,13 +221,13 @@ const BUSINESSES: SeedBusiness[] = [
     slug: 'verduleria-los-naranjos',
     category: 'verduleria',
     description: 'Frutas y verduras frescas de productores de la zona.',
-    coordinates: near('mantilla', 0.0053, -0.0061),
+    coordinates: near('mantilla', 0.0021, -0.0036),
     paymentMethods: ['cash', 'transfer', 'mercado_pago'],
     offersDelivery: true,
     openingHours: shifts(MON_TO_SAT, ['07:30', '13:00'], ['17:00', '20:30']),
     // Caso: el WhatsApp está cargado pero oculto (RN-06): no sale en la API pública.
     contactChannels: [
-      { type: 'whatsapp', value: '+5493794000007', isPublic: false },
+      { type: 'whatsapp', value: '+5493777000007', isPublic: false },
       { type: 'instagram', value: 'losnaranjos.verdu' },
     ],
   },
@@ -237,7 +237,7 @@ const BUSINESSES: SeedBusiness[] = [
     slug: 'peluqueria-estilo',
     category: 'peluqueria',
     description: 'Cortes, color y peinados. Atención con turno.',
-    coordinates: near('mantilla', -0.0021, 0.0042),
+    coordinates: near('mantilla', -0.0011, 0.0009),
     paymentMethods: ['cash', 'transfer'],
     openingHours: shifts([2, 3, 4, 5, 6], ['09:00', '19:00']),
     // Caso: solo Instagram, sin WhatsApp.
@@ -245,11 +245,11 @@ const BUSINESSES: SeedBusiness[] = [
   },
   {
     locality: 'mantilla',
-    name: 'Café del Puerto',
-    slug: 'cafe-del-puerto',
+    name: 'Café de la Estación',
+    slug: 'cafe-de-la-estacion',
     category: 'cafeteria',
-    description: 'Café de especialidad frente a la costanera.',
-    coordinates: near('mantilla', 0.0088, -0.0029),
+    description: 'Café de especialidad y meriendas frente a la plaza de la estación.',
+    coordinates: near('mantilla', 0.0024, -0.0021),
     paymentMethods: ['cash', 'card', 'mercado_pago'],
     // Casos: cierre justo a la medianoche (00:00) de lunes a jueves, y pasada la medianoche
     // los viernes y sábados.
@@ -258,8 +258,8 @@ const BUSINESSES: SeedBusiness[] = [
       ...shifts([5, 6], ['08:00', '02:00']),
     ],
     contactChannels: [
-      { type: 'whatsapp', value: '+5493794000009' },
-      { type: 'instagram', value: 'cafedelpuerto' },
+      { type: 'whatsapp', value: '+5493777000009' },
+      { type: 'instagram', value: 'cafedelaestacion' },
     ],
   },
   {
@@ -282,7 +282,7 @@ const BUSINESSES: SeedBusiness[] = [
     slug: 'cafe-costanera-sur',
     category: 'cafeteria',
     description: 'Desayunos, pastelería artesanal y café de filtro.',
-    coordinates: near('corrientes-capital', 0.0042, -0.0061),
+    coordinates: near('corrientes-capital', -0.0083, -0.0246),
     paymentMethods: ['cash', 'card', 'mercado_pago'],
     openingHours: [...shifts(MON_TO_SAT, ['07:30', '21:00']), ...shifts([7], ['09:00', '20:00'])],
     contactChannels: [
@@ -323,7 +323,7 @@ const BUSINESSES: SeedBusiness[] = [
     slug: 'ferreteria-industrial-norte',
     category: 'ferreteria',
     description: 'Insumos de construcción, plomería y herramientas.',
-    coordinates: near('corrientes-capital', 0.0064, 0.0049),
+    coordinates: near('corrientes-capital', -0.0012, 0.0156),
     paymentMethods: ['cash', 'card', 'transfer'],
     openingHours: [
       ...shifts(MON_TO_FRI, ['08:00', '12:30'], ['16:00', '20:00']),
@@ -395,7 +395,7 @@ const BUSINESSES: SeedBusiness[] = [
     slug: 'kiosco-plaza-pedro-ferre',
     category: 'kiosco',
     description: 'Golosinas, cargas virtuales y bebidas frescas.',
-    coordinates: near('bella-vista', -0.0016, 0.0031),
+    coordinates: near('bella-vista', 0.0005, -0.0006),
     paymentMethods: ['cash', 'mercado_pago'],
     openingHours: shifts(EVERY_DAY, ['08:00', '23:00']),
     contactChannels: [{ type: 'whatsapp', value: '+5493777000019' }],
