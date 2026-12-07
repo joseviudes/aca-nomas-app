@@ -80,6 +80,10 @@ export async function BusinessListPage({
     );
   }
 
+  // La hora se lee recién acá, después de los pedidos dinámicos: con cacheComponents, leer el reloj
+  // antes de algo dinámico haría que Next la congele al prerenderizar.
+  const nowIso = new Date().toISOString();
+
   return (
     <BusinessListClient
       initialResult={result}
@@ -91,6 +95,7 @@ export async function BusinessListPage({
       category={category}
       search={search}
       openNow={openNow}
+      nowIso={nowIso}
     />
   );
 }

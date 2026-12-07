@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import { cx } from '@/shared/ui/class-names';
 import { businessDetailPath } from '../domain/business-display';
+import { statusText } from '../domain/business-status-text';
 import { formatBusinessCategoryMeta } from '../domain/distance';
 import type { BusinessListItem } from '../schemas/business-list.schema';
 import { BusinessPhoto } from './BusinessPhoto';
 import { BusinessStatusBadge } from './BusinessStatusBadge';
+
+const DEFAULT_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
 // Negocio del listado (US-01). En modo lista, tocar la tarjeta o "Ver ficha →" abre la ficha.
 // Cuando el mapa está activo (`selectOnCardClick`), tocar el cuerpo de la tarjeta enfoca ese
@@ -16,6 +19,7 @@ export function BusinessCard({
   isSelected = false,
   selectOnCardClick = false,
   onSelect,
+  now,
 }: {
   business: BusinessListItem;
   distanceLabel?: string | null;
@@ -23,9 +27,11 @@ export function BusinessCard({
   isSelected?: boolean;
   selectOnCardClick?: boolean;
   onSelect?: () => void;
+  now?: Date;
 }) {
   const canSelectFromBody = Boolean(selectOnCardClick && onSelect);
   const detailHref = businessDetailPath(business.slug);
+  const statusLine = now ? statusText(business.status, now, DEFAULT_TIME_ZONE) : null;
 
   return (
     <article
@@ -69,8 +75,28 @@ export function BusinessCard({
             {formatBusinessCategoryMeta(business.category.name, distanceLabel)}
           </p>
           <h3 className="font-display text-lg leading-snug font-bold text-ink">{business.name}</h3>
+          {statusLine && (
+            <p
+              className={cx(
+                'text-xs tabular-nums',
+                statusLine.emphasized ? 'font-bold text-ink' : 'text-muted',
+              )}
+            >
+              {statusLine.text}
+            </p>
+          )}
           {showLocality && (
             <p className="text-xs font-medium text-muted">{business.locality.name}</p>
+          )}
+          {typeof business.offersDelivery === 'boolean' && (
+            <span
+              className={cx(
+                'mt-1 w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                business.offersDelivery ? 'bg-mint text-brand' : 'bg-paper text-muted',
+              )}
+            >
+              {business.offersDelivery ? 'Hace envíos' : 'Solo en local'}
+            </span>
           )}
         </div>
       </div>
