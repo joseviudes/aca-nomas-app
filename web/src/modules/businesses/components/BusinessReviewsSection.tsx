@@ -1,0 +1,304 @@
+'use client';
+
+import Link from 'next/link';
+import { useState, type FormEvent } from 'react';
+import { useAuth } from '@/modules/auth';
+import { Button } from '@/shared/ui/Button';
+import { cx } from '@/shared/ui/class-names';
+import { formatReviewCount } from '../domain/rating-format';
+import { useBusinessReviews } from '../hooks/use-business-reviews';
+import {
+  MAX_REVIEW_COMMENT_LENGTH,
+  MAX_REVIEW_RATING,
+  MIN_REVIEW_RATING,
+} from '../schemas/review.schema';
+import { RatingBadge } from './RatingBadge';
+
+type BusinessReviewsSectionProps = {
+  slug: string;
+  initialRatingAverage: number | null;
+  initialRatingCount: number;
+};
+
+const RATING_VALUES = Array.from(
+  { length: MAX_REVIEW_RATING - MIN_REVIEW_RATING + 1 },
+  (_, index) => MIN_REVIEW_RATING + index,
+);
+
+function formatReviewDate(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('es-AR', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+// Bloque de calificaciones y reseñas en /negocios/[slug]. Las reseñas usan <ul>/<li> (nunca <article>).
+export function BusinessReviewsSection({
+  slug,
+  initialRatingAverage,
+  initialRatingCount,
+}: BusinessReviewsSectionProps) {
+  const { status: authStatus, user } = useAuth();
+  const {
+    reviews,
+    page,
+    totalPages,
+    ratingAverage,
+    ratingCount,
+    isLoading,
+    loadError,
+    isSubmitting,
+    isDeleting,
+    submitError,
+    submitSuccess,
+    hasOwnReview,
+    goToPage,
+    saveReview,
+    removeReview,
+  } = useBusinessReviews(slug, {
+    ratingAverage: initialRatingAverage,
+    ratingCount: initialRatingCount,
+  });
+
+  const [rating, setRating] = useState<number>(0);
+  const [comment, setComment] = useState('');
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  const isAuthenticated = authStatus === 'authenticated' && user !== null;
+  const loginHref = `/ingresar?siguiente=${encodeURIComponent(`/negocios/${slug}`)}`;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (rating < MIN_REVIEW_RATING || rating > MAX_REVIEW_RATING) {
+      setValidationError('Elegí una calificación de 1 a 5 estrellas.');
+      return;
+    }
+    if (comment.trim().length > MAX_REVIEW_COMMENT_LENGTH) {
+      setValidationError(
+        `El comentario no puede superar los ${MAX_REVIEW_COMMENT_LENGTH} caracteres.`,
+      );
+      return;
+    }
+
+    setValidationError(null);
+    await saveReview({
+      rating,
+      comment: comment.trim() === '' ? null : comment.trim(),
+    });
+  }
+
+  async function handleDelete() {
+    setValidationError(null);
+    const removed = await removeReview();
+    if (removed) {
+      setRating(0);
+      setComment('');
+    }
+  }
+
+  const formError = validationError ?? submitError;
+
+  return (
+    <section
+      aria-labelledby="business-reviews-heading"
+      className="flex min-w-0 flex-col gap-5 rounded-card border border-line/20 bg-surface p-5 shadow-card sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2
+          id="business-reviews-heading"
+          className="font-display text-xl font-bold tracking-tight text-ink"
+        >
+          Calificaciones
+        </h2>
+        {ratingAverage !== null && ratingCount > 0 ? (
+          <RatingBadge ratingAverage={ratingAverage} ratingCount={ratingCount} />
+        ) : (
+          <span className="text-xs font-semibold text-muted">Sin calificaciones todavía</span>
+        )}
+      </div>
+
+      {isAuthenticated ? (
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex flex-col gap-3 rounded-card border border-line/15 bg-paper p-4"
+        >
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-bold text-ink">Tu calificación</span>
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label="Elegir estrellas"
+            >
+              {RATING_VALUES.map((value) => {
+                const active = value <= rating;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => {
+                      setRating(value);
+                      setValidationError(null);
+                    }}
+                    aria-pressed={rating === value}
+                    aria-label={`${value} ${value === 1 ? 'estrella' : 'estrellas'}`}
+                    className={cx(
+                      'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-field border text-xl transition-colors duration-150',
+                      active
+                        ? 'border-brand bg-brand text-accent'
+                        : 'border-line/35 bg-surface text-muted hover:border-brand/45 hover:bg-mint hover:text-brand',
+                    )}
+                  >
+                    ★
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="review-comment" className="text-sm font-bold text-ink">
+              Comentario <span className="font-normal text-muted">(opcional)</span>
+            </label>
+            <textarea
+              id="review-comment"
+              rows={3}
+              maxLength={MAX_REVIEW_COMMENT_LENGTH}
+              value={comment}
+              onChange={(event) => setComment(event.target.value)}
+              placeholder="Contá qué te pareció la atención, los horarios o los productos…"
+              disabled={isSubmitting || isDeleting}
+              className="w-full rounded-field border border-line bg-surface px-3.5 py-2.5 text-base text-ink transition-colors duration-150 placeholder:text-muted focus:border-brand"
+            />
+            <p className="text-right text-xs text-muted tabular-nums">
+              {comment.length}/{MAX_REVIEW_COMMENT_LENGTH}
+            </p>
+          </div>
+
+          {formError && (
+            <p
+              role="alert"
+              className="rounded-field bg-alert px-3.5 py-2 text-sm font-medium text-ink"
+            >
+              {formError}
+            </p>
+          )}
+
+          {submitSuccess && (
+            <p
+              role="status"
+              className="rounded-field bg-mint px-3.5 py-2 text-sm font-semibold text-brand"
+            >
+              {submitSuccess}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Button type="submit" variant="brand" disabled={isSubmitting || isDeleting}>
+              {isSubmitting ? 'Guardando…' : 'Guardar calificación'}
+            </Button>
+            {(hasOwnReview || ratingCount > 0) && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={isSubmitting || isDeleting}
+                onClick={handleDelete}
+              >
+                {isDeleting ? 'Eliminando…' : 'Eliminar mi calificación'}
+              </Button>
+            )}
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-col items-start justify-between gap-3 rounded-card border border-line/15 bg-paper p-4 sm:flex-row sm:items-center">
+          <p className="text-sm text-muted-strong">
+            Iniciá sesión para dejar tu calificación y ayudar a otros vecinos.
+          </p>
+          <Link
+            href={loginHref}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-brand px-4 text-sm font-bold text-paper transition-opacity duration-150 hover:opacity-90"
+          >
+            Iniciar sesión para calificar
+          </Link>
+        </div>
+      )}
+
+      {isLoading ? (
+        <p className="text-sm text-muted">Cargando reseñas…</p>
+      ) : loadError ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-field bg-alert/50 p-3.5">
+          <p className="text-sm font-medium text-ink">{loadError}</p>
+          <Button type="button" variant="secondary" onClick={() => void goToPage(page)}>
+            Reintentar
+          </Button>
+        </div>
+      ) : reviews.length === 0 ? (
+        <p className="text-sm text-muted-strong">Todavía no hay reseñas para este negocio.</p>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <p className="text-xs font-semibold text-muted tabular-nums">
+            {formatReviewCount(ratingCount)}
+          </p>
+          <ul className="flex flex-col gap-3">
+            {reviews.map((review) => (
+              <li
+                key={review.id}
+                className="flex flex-col gap-1.5 rounded-field border border-line/15 bg-paper/60 p-3.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-label={`${review.rating} de 5 estrellas`}
+                      className="text-sm font-bold text-brand"
+                    >
+                      {'★'.repeat(review.rating)}
+                      <span className="text-line/50">
+                        {'★'.repeat(MAX_REVIEW_RATING - review.rating)}
+                      </span>
+                    </span>
+                    <span className="text-xs font-bold text-ink">{review.authorLabel}</span>
+                  </div>
+                  <time dateTime={review.updatedAt} className="text-xs text-muted">
+                    {formatReviewDate(review.updatedAt)}
+                  </time>
+                </div>
+                {review.comment && (
+                  <p className="text-sm leading-relaxed break-words whitespace-pre-line text-muted-strong">
+                    {review.comment}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between gap-2 border-t border-line/15 pt-3">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={page <= 1}
+                onClick={() => void goToPage(page - 1)}
+              >
+                Anterior
+              </Button>
+              <span className="text-xs font-semibold text-muted tabular-nums">
+                Página {page} de {totalPages}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={page >= totalPages}
+                onClick={() => void goToPage(page + 1)}
+              >
+                Siguiente
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

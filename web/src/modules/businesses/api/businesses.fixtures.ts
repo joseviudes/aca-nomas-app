@@ -156,6 +156,8 @@ const businessListItemsFixture: BusinessListItem[] = BUSINESSES.map(
       lng,
       distanceMeters: null,
       distanceFormatted: null,
+      ratingAverage: null,
+      ratingCount: 0,
     };
   },
 );
@@ -268,6 +270,8 @@ const businessDetailsFixture: BusinessDetail[] = [
     directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537',
     paymentMethods: ['cash', 'transfer'],
     offersDelivery: true,
+    ratingAverage: null,
+    ratingCount: 0,
   },
   {
     slug: 'kiosco-el-recreo',
@@ -300,6 +304,8 @@ const businessDetailsFixture: BusinessDetail[] = [
     directionsUrl: null,
     paymentMethods: ['cash', 'mercado_pago'],
     offersDelivery: false,
+    ratingAverage: null,
+    ratingCount: 0,
   },
   {
     slug: 'peluqueria-tijeras',
@@ -330,6 +336,8 @@ const businessDetailsFixture: BusinessDetail[] = [
     directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-28.7512,-58.6541',
     paymentMethods: ['cash', 'card'],
     offersDelivery: false,
+    ratingAverage: null,
+    ratingCount: 0,
   },
   {
     slug: 'verduleria-campo-fresco',
@@ -355,6 +363,8 @@ const businessDetailsFixture: BusinessDetail[] = [
     directionsUrl: null,
     paymentMethods: [],
     offersDelivery: false,
+    ratingAverage: null,
+    ratingCount: 0,
   },
 ];
 
