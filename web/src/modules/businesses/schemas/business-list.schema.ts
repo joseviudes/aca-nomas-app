@@ -32,6 +32,7 @@ export const businessListItemSchema = z.object({
   lng: z.number().min(-180).max(180).nullable(),
   distanceMeters: z.number().nullable(),
   distanceFormatted: z.string().nullable(),
+  offersDelivery: z.boolean().optional(),
 });
 
 export type BusinessListItem = z.infer<typeof businessListItemSchema>;

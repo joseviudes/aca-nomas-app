@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { cx } from '@/shared/ui/class-names';
 import {
   BusinessFiltersModal,
@@ -18,6 +18,7 @@ import { LocationBanner } from '../components/LocationBanner';
 import { MapViewToggle, type ListViewMode } from '../components/MapViewToggle';
 import { NearbyCoverageBanner } from '../components/NearbyCoverageBanner';
 import { PublicBusinessMap } from '../components/PublicBusinessMap';
+import { isDiscoveryMode } from '../domain/discovery-sections';
 import { formatDistance, isOutsideNearbyCoverage } from '../domain/distance';
 import { listHref } from '../domain/list-href';
 import { useLocatedBusinessList } from '../hooks/use-located-business-list';
@@ -36,6 +37,7 @@ export type BusinessListClientProps = {
   category?: string;
   search?: string;
   openNow?: boolean;
+  nowIso?: string;
 };
 
 const WIDE_LIST_GRID_CLASSES = 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3';
@@ -109,6 +111,7 @@ function BusinessListClientView({
   category,
   search,
   openNow,
+  nowIso,
   ui,
 }: BusinessListClientProps & { ui: BusinessListUiState }) {
   const router = useRouter();
@@ -197,6 +200,13 @@ function BusinessListClientView({
   };
 
   const isListBusy = isUpdating || isFiltering;
+  const shouldGroupByStatus =
+    viewMode === 'list' && isDiscoveryMode({ search, category, openNow, page });
+  const now = useMemo(() => {
+    if (!nowIso) return undefined;
+    const parsed = new Date(nowIso);
+    return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+  }, [nowIso]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -290,6 +300,8 @@ function BusinessListClientView({
               onSelectBusiness={handleSelectFromList}
               gridClassName={viewMode === 'map' ? SPLIT_LIST_GRID_CLASSES : WIDE_LIST_GRID_CLASSES}
               getDistanceLabel={getDistanceLabel}
+              groupedByStatus={shouldGroupByStatus}
+              now={now}
             />
           </div>
           <div className={cx(viewMode === 'list' ? 'hidden' : 'lg:sticky lg:top-20')}>

@@ -471,4 +471,55 @@ describe('BusinessListClient', () => {
       screen.getByRole('switch', { name: /Ordenar por «Cerca mío»/ }).getAttribute('aria-checked'),
     ).toBe('false');
   });
+
+  it('groups businesses into open and closed sections in discovery mode when both exist', () => {
+    const initialResult = businessListFixture({ page: 1, limit: 3 });
+
+    render(<BusinessListClient initialResult={initialResult} page={1} categories={categories} />);
+
+    expect(screen.getByRole('heading', { name: 'Abiertos ahora' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Cerrados en este momento' })).toBeTruthy();
+  });
+
+  it('does not group into sections when filters are active, on page > 1, or in map view', () => {
+    const initialResult = businessListFixture({ page: 1, limit: 3 });
+
+    const { rerender } = render(
+      <BusinessListClient initialResult={initialResult} page={1} categories={categories} openNow />,
+    );
+    expect(screen.queryByRole('heading', { name: 'Abiertos ahora' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Cerrados en este momento' })).toBeNull();
+
+    rerender(
+      <BusinessListClient
+        initialResult={initialResult}
+        page={1}
+        categories={categories}
+        category="almacen"
+      />,
+    );
+    expect(screen.queryByRole('heading', { name: 'Abiertos ahora' })).toBeNull();
+
+    rerender(
+      <BusinessListClient
+        initialResult={initialResult}
+        page={1}
+        categories={categories}
+        search="cafe"
+      />,
+    );
+    expect(screen.queryByRole('heading', { name: 'Abiertos ahora' })).toBeNull();
+
+    rerender(<BusinessListClient initialResult={initialResult} page={2} categories={categories} />);
+    expect(screen.queryByRole('heading', { name: 'Abiertos ahora' })).toBeNull();
+
+    // En modo descubrimiento y vista lista aparecen las secciones; al pasar a vista Mapa, vuelven a listado plano.
+    rerender(<BusinessListClient initialResult={initialResult} page={1} categories={categories} />);
+    expect(screen.getByRole('heading', { name: 'Abiertos ahora' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Cerrados en este momento' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mapa' }));
+    expect(screen.queryByRole('heading', { name: 'Abiertos ahora' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Cerrados en este momento' })).toBeNull();
+  });
 });
