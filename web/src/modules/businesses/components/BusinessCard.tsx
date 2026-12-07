@@ -38,7 +38,7 @@ export function BusinessCard({
   return (
     <article
       className={cx(
-        'flex h-full flex-col overflow-hidden rounded-card border motion-safe:transition-[transform,box-shadow,border-color] motion-safe:duration-200',
+        'relative flex h-full flex-col overflow-hidden rounded-card border motion-safe:transition-[transform,box-shadow,border-color] motion-safe:duration-200',
         isSelected
           ? 'border-2 border-brand bg-mint shadow-card'
           : 'border-line/20 bg-surface shadow-card sm:hover:-translate-y-0.5 sm:hover:border-brand/35 sm:hover:shadow-card-hover',
@@ -61,11 +61,6 @@ export function BusinessCard({
             className="absolute inset-0 z-10 rounded-t-card focus-visible:-outline-offset-2"
           />
         )}
-        <FavoriteButton
-          slug={business.slug}
-          businessName={business.name}
-          className="absolute top-3 right-3 z-20"
-        />
         <BusinessPhoto
           photoUrl={business.photoUrl}
           businessName={business.name}
@@ -140,6 +135,11 @@ export function BusinessCard({
           </button>
         )}
       </div>
+      <FavoriteButton
+        slug={business.slug}
+        businessName={business.name}
+        className="absolute top-3 right-3 z-20"
+      />
     </article>
   );
 }

@@ -19,6 +19,7 @@ export function FavoriteButton({ slug, businessName, className }: FavoriteButton
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
     event.preventDefault();
+    if (pending) return;
     void toggleFavorite(slug);
   }
 
@@ -26,13 +27,15 @@ export function FavoriteButton({ slug, businessName, className }: FavoriteButton
     <button
       type="button"
       onClick={handleClick}
-      disabled={pending}
+      onPointerDown={(event) => event.stopPropagation()}
+      aria-disabled={pending}
+      aria-busy={pending}
       aria-pressed={saved}
       aria-label={
         saved ? `Quitar ${businessName} de guardados` : `Guardar ${businessName} en favoritos`
       }
       className={cx(
-        'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border shadow-card transition-[transform,background-color,border-color,color] duration-150 motion-safe:active:scale-95 disabled:cursor-not-allowed disabled:opacity-70',
+        'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border shadow-card transition-[transform,background-color,border-color,color] duration-150 motion-safe:active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-70',
         saved
           ? 'border-brand bg-brand text-accent hover:opacity-95'
           : 'border-line/30 bg-surface/95 text-ink hover:border-brand/45 hover:bg-mint hover:text-brand',
