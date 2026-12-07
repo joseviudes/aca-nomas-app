@@ -618,6 +618,25 @@ describe('BusinessService.list', () => {
       expect(result.data.every(({ distanceFormatted }) => distanceFormatted === null)).toBe(true);
     });
 
+    it('without location, orders open businesses by weighted rating score before name', async () => {
+      const { service } = serviceWith([
+        { ...bakery, slug: 'a-low', name: 'A Low', ratingAverage: 2, ratingCount: 5 },
+        { ...bakery, slug: 'b-unrated', name: 'B Unrated', ratingAverage: null, ratingCount: 0 },
+        { ...bakery, slug: 'c-one-five', name: 'C One Five', ratingAverage: 5, ratingCount: 1 },
+        {
+          ...bakery,
+          slug: 'd-many-high',
+          name: 'D Many High',
+          ratingAverage: 4.8,
+          ratingCount: 20,
+        },
+      ]);
+
+      const result = await service.list({ page: 1, limit: 20 });
+
+      expect(slugs(result)).toEqual(['d-many-high', 'c-one-five', 'b-unrated', 'a-low']);
+    });
+
     it('un negocio sin coordenadas no tiene distancia y va después de los que sí, en su grupo', async () => {
       const noCoordinates = { ...midOpen, slug: 'a-sin-coordenadas', name: 'A sin coordenadas' };
       noCoordinates.latitude = null;

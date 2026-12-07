@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BAYESIAN_PRIOR_MEAN,
+  BAYESIAN_PRIOR_WEIGHT,
   byName,
   openFirstThenDistance,
+  weightedRatingScore,
   type SortableBusiness,
 } from '../../../src/modules/businesses/domain/business-sorting.js';
 
@@ -134,5 +137,109 @@ describe('openFirstThenDistance', () => {
 
     expect(backward).toEqual(forward);
     expect(forward).toEqual(['c', 'a', 'd', 'b', 'e']);
+  });
+});
+
+describe('weightedRatingScore', () => {
+  it('returns the Bayesian prior mean when there are no ratings or invalid count', () => {
+    expect(weightedRatingScore(null, 0)).toBe(BAYESIAN_PRIOR_MEAN);
+    expect(weightedRatingScore(undefined, undefined)).toBe(BAYESIAN_PRIOR_MEAN);
+    expect(weightedRatingScore(5, 0)).toBe(BAYESIAN_PRIOR_MEAN);
+    expect(weightedRatingScore(5, -2)).toBe(BAYESIAN_PRIOR_MEAN);
+  });
+
+  it('computes the Bayesian weighted score for rated businesses', () => {
+    expect(weightedRatingScore(4.8, 20)).toBeCloseTo(
+      (20 * 4.8 + BAYESIAN_PRIOR_WEIGHT * BAYESIAN_PRIOR_MEAN) / (20 + BAYESIAN_PRIOR_WEIGHT),
+    );
+    expect(weightedRatingScore(5, 1)).toBeCloseTo(3.75);
+    expect(weightedRatingScore(2, 5)).toBeCloseTo(2.75);
+  });
+});
+
+describe('openFirstThenDistance weighted rating ordering', () => {
+  it('ranks 20 votes at 4.8 stars above 1 vote at 5.0 stars', () => {
+    const businesses = [
+      business('one-five-star', { name: 'Alpha', ratingAverage: 5, ratingCount: 1 }),
+      business('twenty-four-eight', { name: 'Zeta', ratingAverage: 4.8, ratingCount: 20 }),
+    ];
+
+    expect(slugsSortedWith(openFirstThenDistance, businesses)).toEqual([
+      'twenty-four-eight',
+      'one-five-star',
+    ]);
+  });
+
+  it('ranks 1 vote at 5.0 stars above an unrated business (0 votes)', () => {
+    const businesses = [
+      business('unrated', { name: 'Alpha', ratingAverage: null, ratingCount: 0 }),
+      business('one-five-star', { name: 'Zeta', ratingAverage: 5, ratingCount: 1 }),
+    ];
+
+    expect(slugsSortedWith(openFirstThenDistance, businesses)).toEqual([
+      'one-five-star',
+      'unrated',
+    ]);
+  });
+
+  it('ranks an unrated business (0 votes) above a poorly rated business (5 votes at 2.0 stars)', () => {
+    const businesses = [
+      business('poorly-rated', { name: 'Alpha', ratingAverage: 2, ratingCount: 5 }),
+      business('unrated', { name: 'Zeta', ratingAverage: null, ratingCount: 0 }),
+    ];
+
+    expect(slugsSortedWith(openFirstThenDistance, businesses)).toEqual(['unrated', 'poorly-rated']);
+  });
+
+  it('keeps distance priority over weighted rating when distanceMeters is present', () => {
+    const businesses = [
+      business('far-top-rated', { distanceMeters: 800, ratingAverage: 5, ratingCount: 50 }),
+      business('near-low-rated', { distanceMeters: 150, ratingAverage: 2, ratingCount: 10 }),
+    ];
+
+    expect(slugsSortedWith(openFirstThenDistance, businesses)).toEqual([
+      'near-low-rated',
+      'far-top-rated',
+    ]);
+  });
+
+  it('uses weighted rating to break distance ties before falling back to name', () => {
+    const businesses = [
+      business('a-low', { name: 'Alpha', distanceMeters: 200, ratingAverage: 2, ratingCount: 5 }),
+      business('z-high', {
+        name: 'Zeta',
+        distanceMeters: 200,
+        ratingAverage: 4.8,
+        ratingCount: 20,
+      }),
+    ];
+
+    expect(slugsSortedWith(openFirstThenDistance, businesses)).toEqual(['z-high', 'a-low']);
+  });
+
+  it('always ranks open businesses ahead of closed ones even when closed has a higher score', () => {
+    const businesses = [
+      business('closed-top-rated', { state: 'closed', ratingAverage: 5, ratingCount: 40 }),
+      business('open-low-rated', { state: 'open', ratingAverage: 1.5, ratingCount: 10 }),
+    ];
+
+    expect(slugsSortedWith(openFirstThenDistance, businesses)).toEqual([
+      'open-low-rated',
+      'closed-top-rated',
+    ]);
+  });
+
+  it('falls back to name and slug when weighted scores are tied', () => {
+    const businesses = [
+      business('same-2', { name: 'Panadería', ratingAverage: 4.5, ratingCount: 10 }),
+      business('same-1', { name: 'Panadería', ratingAverage: 4.5, ratingCount: 10 }),
+      business('alpha', { name: 'Almacén', ratingAverage: 4.5, ratingCount: 10 }),
+    ];
+
+    expect(slugsSortedWith(openFirstThenDistance, businesses)).toEqual([
+      'alpha',
+      'same-1',
+      'same-2',
+    ]);
   });
 });
