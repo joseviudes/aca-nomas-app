@@ -1,7 +1,9 @@
 import { http } from '@/shared/api/http-client';
 import {
+  ownReviewResponseSchema,
   reviewItemSchema,
   reviewListResponseSchema,
+  type OwnReviewResponse,
   type ReviewItem,
   type ReviewListResponse,
   type UpsertReviewInput,
@@ -17,6 +19,13 @@ export function listBusinessReviews(
   });
   return http.get(`/businesses/${encodeURIComponent(slug)}/reviews?${params.toString()}`, {
     schema: reviewListResponseSchema,
+    cache: 'no-store',
+  });
+}
+
+export function getOwnBusinessReview(slug: string): Promise<OwnReviewResponse> {
+  return http.get(`/businesses/${encodeURIComponent(slug)}/reviews/me`, {
+    schema: ownReviewResponseSchema,
     cache: 'no-store',
   });
 }

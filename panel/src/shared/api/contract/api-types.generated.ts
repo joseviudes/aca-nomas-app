@@ -1985,7 +1985,68 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Obtiene la reseña propia del usuario con sesión para un negocio
+         * @description Devuelve la calificación del usuario actual para el negocio indicado, o `{ review: null }` si todavía no calificó. Si el negocio no existe, responde 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Reseña propia del usuario o null si todavía no calificó */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnReviewResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
         put?: never;
         post?: never;
         /**
@@ -2863,6 +2924,21 @@ export interface components {
              * @example 2026-11-17T13:00:00.000Z
              */
             updatedAt: string;
+        };
+        /**
+         * @example {
+         *       "review": {
+         *         "id": "0195f1c2-0000-7000-8000-000000000001",
+         *         "rating": 5,
+         *         "comment": "Excelente atención y productos frescos.",
+         *         "authorLabel": "cu***@example.com",
+         *         "createdAt": "2026-11-17T13:00:00.000Z",
+         *         "updatedAt": "2026-11-17T13:00:00.000Z"
+         *       }
+         *     }
+         */
+        OwnReviewResponse: {
+            review: components["schemas"]["ReviewItem"] | null;
         };
         /** @description Formato de todas las respuestas de error */
         ErrorResponse: {

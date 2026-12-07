@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ownReviewResponseSchema,
   reviewItemSchema,
   reviewListResponseSchema,
 } from '../../../src/modules/reviews/schemas/review.schema.js';
@@ -25,6 +26,10 @@ class InMemoryReviewRepository implements ReviewRepository {
 
   findBusinessBySlug(slug: string): Promise<ReviewBusinessRef | null> {
     return Promise.resolve(this.businesses.get(slug) ?? null);
+  }
+
+  findByBusinessAndUser(businessId: string, userId: string): Promise<ReviewEntry | null> {
+    return Promise.resolve(this.items.get(`${businessId}:${userId}`) ?? null);
   }
 
   findPageByBusinessId(
@@ -139,12 +144,16 @@ describe('ReviewService', () => {
     });
   });
 
-  it('throws 404 BUSINESS_NOT_FOUND for unknown slug across list, upsert and removeOwn', async () => {
+  it('throws 404 BUSINESS_NOT_FOUND for unknown slug across list, getOwn, upsert and removeOwn', async () => {
     const { service } = setup();
 
     await expect(
       service.listByBusinessSlug('no-existe', { page: 1, limit: 20 }),
     ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(service.getOwn('no-existe', 'customer-1')).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'BUSINESS_NOT_FOUND',
+    });
     await expect(service.upsert('no-existe', 'customer-1', { rating: 5 })).rejects.toMatchObject({
       statusCode: 404,
       code: 'BUSINESS_NOT_FOUND',
@@ -153,6 +162,22 @@ describe('ReviewService', () => {
       statusCode: 404,
       code: 'BUSINESS_NOT_FOUND',
     });
+  });
+
+  it('returns { review: null } before voting and { review } after voting in getOwn', async () => {
+    const { service } = setup();
+
+    const before = await service.getOwn('panaderia-la-espiga', 'customer-1');
+    expect(before).toEqual({ review: null });
+    expect(ownReviewResponseSchema.safeParse(before).success).toBe(true);
+
+    const created = await service.upsert('panaderia-la-espiga', 'customer-1', {
+      rating: 4,
+      comment: 'Muy rico',
+    });
+    const after = await service.getOwn('panaderia-la-espiga', 'customer-1');
+    expect(after).toEqual({ review: created });
+    expect(ownReviewResponseSchema.safeParse(after).success).toBe(true);
   });
 
   it('removes own review idempotently and updates the aggregate summary', async () => {

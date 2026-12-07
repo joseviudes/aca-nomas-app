@@ -29,6 +29,7 @@ export interface UpsertReviewInput {
 // Contrato de acceso a las reseñas de negocios. Lo implementa PrismaReviewRepository (D-06).
 export interface ReviewRepository {
   findBusinessBySlug(slug: string): Promise<ReviewBusinessRef | null>;
+  findByBusinessAndUser(businessId: string, userId: string): Promise<ReviewEntry | null>;
   findPageByBusinessId(
     businessId: string,
     pagination: { skip: number; take: number },

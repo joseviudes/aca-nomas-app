@@ -86,6 +86,25 @@ export const reviewListResponseSchema = z
     },
   });
 
+export const ownReviewResponseSchema = z
+  .object({
+    review: reviewItemSchema.nullable(),
+  })
+  .meta({
+    id: 'OwnReviewResponse',
+    example: {
+      review: {
+        id: '0195f1c2-0000-7000-8000-000000000001',
+        rating: 5,
+        comment: 'Excelente atención y productos frescos.',
+        authorLabel: 'cu***@example.com',
+        createdAt: '2026-11-17T13:00:00.000Z',
+        updatedAt: '2026-11-17T13:00:00.000Z',
+      },
+    },
+  });
+
 export type UpsertReviewBody = z.infer<typeof upsertReviewBodySchema>;
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 export type ReviewListResponse = z.infer<typeof reviewListResponseSchema>;
+export type OwnReviewResponse = z.infer<typeof ownReviewResponseSchema>;

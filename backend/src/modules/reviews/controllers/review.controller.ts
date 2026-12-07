@@ -19,6 +19,11 @@ export class ReviewController {
     res.json(await this.reviewService.listByBusinessSlug(slug, query));
   };
 
+  getOwn = async (req: Request, res: Response): Promise<void> => {
+    const { slug } = req.params as BusinessSlugParams;
+    res.json(await this.reviewService.getOwn(slug, sessionUserId(req)));
+  };
+
   upsert = async (req: Request, res: Response): Promise<void> => {
     const { slug } = req.params as BusinessSlugParams;
     const body = req.body as UpsertReviewBody;

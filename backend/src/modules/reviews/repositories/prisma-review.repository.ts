@@ -48,6 +48,16 @@ export class PrismaReviewRepository implements ReviewRepository {
     return business ?? null;
   }
 
+  async findByBusinessAndUser(businessId: string, userId: string): Promise<ReviewEntry | null> {
+    const row = await this.prisma.businessReview.findUnique({
+      where: {
+        businessId_userId: { businessId, userId },
+      },
+      select: REVIEW_SELECT,
+    });
+    return row ? toReviewEntry(row) : null;
+  }
+
   async findPageByBusinessId(
     businessId: string,
     { skip, take }: { skip: number; take: number },

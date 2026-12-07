@@ -2,7 +2,12 @@ import { ForbiddenError, NotFoundError } from '../../../shared/errors/http-error
 import { toOffset, toPage, type PaginationQuery } from '../../../shared/pagination/pagination.js';
 import type { ReviewEntry, ReviewRepository } from '../../../shared/ports/review.repository.js';
 import { toAuthorLabel } from '../domain/author-label.js';
-import type { ReviewItem, ReviewListResponse, UpsertReviewBody } from '../schemas/review.schema.js';
+import type {
+  OwnReviewResponse,
+  ReviewItem,
+  ReviewListResponse,
+  UpsertReviewBody,
+} from '../schemas/review.schema.js';
 
 function normalizeComment(comment: string | null | undefined): string | null {
   if (comment === undefined || comment === null) return null;
@@ -33,6 +38,16 @@ export class ReviewService {
       ratingAverage: page.ratingAverage,
       ratingCount: page.ratingCount,
     };
+  }
+
+  async getOwn(slug: string, userId: string): Promise<OwnReviewResponse> {
+    const business = await this.reviews.findBusinessBySlug(slug);
+    if (!business) {
+      throw new NotFoundError('No se encontró el negocio', 'BUSINESS_NOT_FOUND');
+    }
+
+    const entry = await this.reviews.findByBusinessAndUser(business.id, userId);
+    return { review: entry ? this.toItem(entry) : null };
   }
 
   async upsert(slug: string, userId: string, input: UpsertReviewBody): Promise<ReviewItem> {
