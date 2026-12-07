@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { Figtree, Urbanist } from 'next/font/google';
 import { env } from '@/config/env';
-import { AccountMenu, AuthProvider } from '@/modules/auth';
+import { AuthProvider } from '@/modules/auth';
 import { FavoritesProvider } from '@/modules/favorites';
 import { SiteFooter } from '@/shared/ui/SiteFooter';
 import { SiteHeader } from '@/shared/ui/SiteHeader';
+import { HeaderAccountMenu } from './HeaderAccountMenu';
 import './globals.css';
 
 // next/font descarga las fuentes al compilar y las sirve desde la propia web: el navegador no le
@@ -50,7 +51,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
                   >
                     Sumá tu negocio
                   </a>
-                  <AccountMenu panelRegisterUrl={`${env.NEXT_PUBLIC_PANEL_URL}/registro`} />
+                  <HeaderAccountMenu panelRegisterUrl={`${env.NEXT_PUBLIC_PANEL_URL}/registro`} />
                 </div>
               }
             />

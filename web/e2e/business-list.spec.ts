@@ -133,7 +133,7 @@ test.describe('listado', () => {
     await page.goto('/?q=zzzz&abierto=si');
 
     await expect(
-      page.getByText('No encontramos negocios abiertos ahora para «zzzz».'),
+      page.getByRole('main').getByText('No encontramos negocios abiertos ahora para «zzzz».'),
     ).toBeVisible();
 
     await page.getByRole('link', { name: 'Ver todos, aunque estén cerrados' }).click();
