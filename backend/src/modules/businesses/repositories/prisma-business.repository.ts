@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '../../../generated/prisma/client.js';
+import { toRatingSummary, type RatingSummary } from '../../../shared/domain/rating.js';
 import type {
   BusinessDetailEntry,
   BusinessListEntry,
@@ -16,33 +17,42 @@ import {
 
 // Lo que lee el listado de cada negocio.
 const LIST_SELECT = {
+  id: true,
   slug: true,
   name: true,
   photoKey: true,
   latitude: true,
   longitude: true,
+  offersDelivery: true,
   category: { select: { slug: true, name: true } },
   ...OPENING_HOURS_SELECT,
   locality: { select: { slug: true, name: true, province: true, timezone: true } },
 } as const;
 
 interface ListRow extends OpeningHoursRow {
+  id: string;
   slug: string;
   name: string;
   photoKey: string | null;
   latitude: number | null;
   longitude: number | null;
+  offersDelivery: boolean;
   category: { slug: string; name: string };
   locality: { slug: string; name: string; province: string; timezone: string };
 }
 
-function toListEntry(row: ListRow): BusinessListEntry {
+const EMPTY_RATING: RatingSummary = { ratingAverage: null, ratingCount: 0 };
+
+function toListEntry(row: ListRow, rating: RatingSummary): BusinessListEntry {
   return {
     slug: row.slug,
     name: row.name,
     photoKey: row.photoKey,
     latitude: row.latitude,
     longitude: row.longitude,
+    offersDelivery: row.offersDelivery,
+    ratingAverage: rating.ratingAverage,
+    ratingCount: rating.ratingCount,
     category: row.category,
     locality: {
       slug: row.locality.slug,
@@ -87,13 +97,30 @@ export class PrismaBusinessRepository implements BusinessRepository {
       where: await this.toWhere(filters),
       select: LIST_SELECT,
     });
-    return rows.map(toListEntry);
+    if (rows.length === 0) return [];
+
+    // Una sola agregación para todos los negocios listados, evitando N+1.
+    const aggregates = await this.prisma.businessReview.groupBy({
+      by: ['businessId'],
+      where: { businessId: { in: rows.map((row) => row.id) } },
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
+    const ratingsByBusinessId = new Map<string, RatingSummary>(
+      aggregates.map((item) => [
+        item.businessId,
+        toRatingSummary(item._avg.rating, item._count._all),
+      ]),
+    );
+
+    return rows.map((row) => toListEntry(row, ratingsByBusinessId.get(row.id) ?? EMPTY_RATING));
   }
 
   async findBySlug(slug: string): Promise<BusinessDetailEntry | null> {
     const row = await this.prisma.business.findUnique({
       where: { slug },
       select: {
+        id: true,
         slug: true,
         name: true,
         description: true,
@@ -109,6 +136,13 @@ export class PrismaBusinessRepository implements BusinessRepository {
       },
     });
     if (!row) return null;
+
+    const aggregate = await this.prisma.businessReview.aggregate({
+      where: { businessId: row.id },
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
+    const rating = toRatingSummary(aggregate._avg.rating, aggregate._count._all);
 
     return {
       slug: row.slug,
@@ -128,6 +162,8 @@ export class PrismaBusinessRepository implements BusinessRepository {
       channels: toChannelEntries(row.contactChannels),
       paymentMethods: toPaymentMethods(row.paymentMethods),
       offersDelivery: row.offersDelivery,
+      ratingAverage: rating.ratingAverage,
+      ratingCount: rating.ratingCount,
     };
   }
 

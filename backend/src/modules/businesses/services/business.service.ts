@@ -67,6 +67,8 @@ export class BusinessService implements BusinessOwnership {
       directionsUrl: contact.directionsUrl,
       paymentMethods: entry.paymentMethods,
       offersDelivery: entry.offersDelivery,
+      ratingAverage: entry.ratingAverage,
+      ratingCount: entry.ratingCount,
     };
   }
 
@@ -104,6 +106,9 @@ export class BusinessService implements BusinessOwnership {
       lng: entry.longitude,
       distanceMeters,
       distanceFormatted: distanceMeters === null ? null : formatDistance(distanceMeters),
+      offersDelivery: entry.offersDelivery,
+      ratingAverage: entry.ratingAverage,
+      ratingCount: entry.ratingCount,
     };
   }
 }

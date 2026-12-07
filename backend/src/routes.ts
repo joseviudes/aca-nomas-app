@@ -15,8 +15,12 @@ import {
 } from './modules/businesses/routes/owner-businesses.routes.js';
 import { createOwnerHoursRouter } from './modules/businesses/routes/owner-hours.routes.js';
 import { createOwnerPhotoRouter } from './modules/businesses/routes/owner-photo.routes.js';
+import type { FavoriteController } from './modules/favorites/controllers/favorite.controller.js';
+import { createFavoritesRouter } from './modules/favorites/routes/favorites.routes.js';
 import type { LocalityController } from './modules/localities/controllers/locality.controller.js';
 import { createLocalitiesRouter } from './modules/localities/routes/localities.routes.js';
+import type { ReviewController } from './modules/reviews/controllers/review.controller.js';
+import { createReviewsRouter } from './modules/reviews/routes/reviews.routes.js';
 import { createOpenApiDocument } from './openapi.js';
 
 export interface ApiRouterOptions {
@@ -29,7 +33,10 @@ export interface ApiRouterOptions {
   ownerHoursController?: OwnerHoursController;
   ownerPhotoController?: OwnerPhotoController;
   localityController?: LocalityController;
+  favoriteController?: FavoriteController;
+  reviewController?: ReviewController;
   requireAuth?: RequestHandler;
+  requireOwnerRole?: RequestHandler;
   requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
 }
@@ -43,7 +50,10 @@ export function createApiRouter({
   ownerHoursController = container.ownerHoursController,
   ownerPhotoController = container.ownerPhotoController,
   localityController = container.localityController,
+  favoriteController = container.favoriteController,
+  reviewController = container.reviewController,
   requireAuth = container.requireAuth,
+  requireOwnerRole = container.requireOwnerRole,
   requireBusinessOwner = container.requireBusinessOwner,
   loginRateLimit = container.loginRateLimit,
 }: ApiRouterOptions): Router {
@@ -57,17 +67,31 @@ export function createApiRouter({
   router.use('/businesses', createBusinessesRouter(businessController));
   router.use(
     '/businesses',
-    createOwnerBusinessesRouter(ownerBusinessController, { requireAuth, requireBusinessOwner }),
+    createOwnerBusinessesRouter(ownerBusinessController, {
+      requireAuth,
+      requireOwnerRole,
+      requireBusinessOwner,
+    }),
   );
   router.use(
     '/businesses',
-    createOwnerHoursRouter(ownerHoursController, { requireAuth, requireBusinessOwner }),
+    createOwnerHoursRouter(ownerHoursController, {
+      requireAuth,
+      requireOwnerRole,
+      requireBusinessOwner,
+    }),
   );
   router.use(
     '/businesses',
-    createOwnerPhotoRouter(ownerPhotoController, { requireAuth, requireBusinessOwner }),
+    createOwnerPhotoRouter(ownerPhotoController, {
+      requireAuth,
+      requireOwnerRole,
+      requireBusinessOwner,
+    }),
   );
-  router.use('/me', createMeRouter(ownerBusinessController, { requireAuth }));
+  router.use('/businesses', createReviewsRouter(reviewController, { requireAuth }));
+  router.use('/me', createMeRouter(ownerBusinessController, { requireAuth, requireOwnerRole }));
+  router.use('/favorites', createFavoritesRouter(favoriteController, { requireAuth }));
   router.use('/categories', createCategoriesRouter(container.categoryController));
   router.use('/localities', createLocalitiesRouter(localityController));
 

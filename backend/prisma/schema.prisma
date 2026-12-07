@@ -13,6 +13,7 @@ datasource db {
 enum UserRole {
   owner
   admin
+  customer
 
   @@map("user_role")
 }
@@ -52,14 +53,16 @@ model Category {
 }
 
 model User {
-  id           String     @id @default(uuid(7)) @db.Uuid
+  id           String           @id @default(uuid(7)) @db.Uuid
   // Siempre en minúsculas: lo normaliza el esquema Zod antes de guardar.
-  email        String     @unique
-  passwordHash String     @map("password_hash")
+  email        String           @unique
+  passwordHash String           @map("password_hash")
   role         UserRole
-  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
   businesses   Business[]
+  favorites    Favorite[]
+  reviews      BusinessReview[]
 
   @@map("users")
 }
@@ -90,6 +93,8 @@ model Business {
   category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   openingHours    OpeningHour[]
   contactChannels ContactChannel[]
+  favorites       Favorite[]
+  reviews         BusinessReview[]
 
   @@index([localityId])
   @@index([categoryId])
@@ -128,4 +133,34 @@ model ContactChannel {
   // Un negocio no repite canal. Este índice único también sirve para buscar por business_id.
   @@unique([businessId, type])
   @@map("contact_channels")
+}
+
+model Favorite {
+  userId     String   @map("user_id") @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@id([userId, businessId])
+  @@index([businessId])
+  @@map("favorites")
+}
+
+model BusinessReview {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  // Restricción CHECK (1..5) escrita a mano en la migración.
+  rating     Int      @db.SmallInt
+  comment    String?  @db.VarChar(500)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, userId])
+  @@index([businessId, createdAt])
+  @@index([userId])
+  @@map("business_reviews")
 }

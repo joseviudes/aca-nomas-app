@@ -129,6 +129,9 @@ export class InMemoryBusinessStore
           timezone: TIMEZONE,
           latitude: business.latitude,
           longitude: business.longitude,
+          offersDelivery: business.offersDelivery,
+          ratingAverage: null,
+          ratingCount: 0,
         }))
         .filter(
           (entry) =>
@@ -157,6 +160,8 @@ export class InMemoryBusinessStore
       channels: business.channels.map((channel) => ({ ...channel })),
       paymentMethods: [...business.paymentMethods],
       offersDelivery: business.offersDelivery,
+      ratingAverage: null,
+      ratingCount: 0,
     });
   }
 

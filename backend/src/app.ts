@@ -9,7 +9,9 @@ import type { BusinessController } from './modules/businesses/controllers/busine
 import type { OwnerBusinessController } from './modules/businesses/controllers/owner-business.controller.js';
 import type { OwnerHoursController } from './modules/businesses/controllers/owner-hours.controller.js';
 import type { OwnerPhotoController } from './modules/businesses/controllers/owner-photo.controller.js';
+import type { FavoriteController } from './modules/favorites/controllers/favorite.controller.js';
 import type { LocalityController } from './modules/localities/controllers/locality.controller.js';
+import type { ReviewController } from './modules/reviews/controllers/review.controller.js';
 import { createApiRouter } from './routes.js';
 import { createCors } from './shared/middlewares/cors.js';
 import { errorHandler } from './shared/middlewares/error-handler.js';
@@ -26,9 +28,12 @@ export interface AppOptions {
   ownerHoursController?: OwnerHoursController;
   ownerPhotoController?: OwnerPhotoController;
   localityController?: LocalityController;
+  favoriteController?: FavoriteController;
+  reviewController?: ReviewController;
   // Carpeta de fotos del driver local (D-14): se sirve en /uploads. Con Supabase no se pasa.
   localUploads?: { directory: string } | undefined;
   requireAuth?: RequestHandler;
+  requireOwnerRole?: RequestHandler;
   requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
 }
@@ -41,8 +46,11 @@ export function createApp({
   ownerHoursController,
   ownerPhotoController,
   localityController,
+  favoriteController,
+  reviewController,
   localUploads,
   requireAuth,
+  requireOwnerRole,
   requireBusinessOwner,
   loginRateLimit,
 }: AppOptions = {}): Express {
@@ -87,7 +95,10 @@ export function createApp({
       ownerHoursController,
       ownerPhotoController,
       localityController,
+      favoriteController,
+      reviewController,
       requireAuth,
+      requireOwnerRole,
       requireBusinessOwner,
       loginRateLimit,
     }),

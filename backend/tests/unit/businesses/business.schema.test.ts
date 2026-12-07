@@ -213,6 +213,9 @@ const openBusiness: BusinessListItem = {
   lng: null,
   distanceMeters: null,
   distanceFormatted: null,
+  offersDelivery: false,
+  ratingAverage: null,
+  ratingCount: 0,
 };
 
 const listOf = (...data: unknown[]) => ({ data, page: 1, limit: 20, total: data.length });
@@ -336,6 +339,8 @@ describe('businessDetailSchema', () => {
       directionsUrl: null,
       paymentMethods: [],
       offersDelivery: false,
+      ratingAverage: null,
+      ratingCount: 0,
     };
 
     expect(businessDetailSchema.parse(detail)).toEqual(detail);

@@ -22,14 +22,21 @@ import { CategoryService } from './modules/businesses/services/category.service.
 import { OwnerBusinessService } from './modules/businesses/services/owner-business.service.js';
 import { OwnerHoursService } from './modules/businesses/services/owner-hours.service.js';
 import { OwnerPhotoService } from './modules/businesses/services/owner-photo.service.js';
+import { FavoriteController } from './modules/favorites/controllers/favorite.controller.js';
+import { PrismaFavoriteRepository } from './modules/favorites/repositories/prisma-favorite.repository.js';
+import { FavoriteService } from './modules/favorites/services/favorite.service.js';
 import { LocalityController } from './modules/localities/controllers/locality.controller.js';
 import { PrismaLocalityRepository } from './modules/localities/repositories/prisma-locality.repository.js';
 import { LocalityService } from './modules/localities/services/locality.service.js';
 import { OpeningHoursService } from './modules/opening-hours/services/opening-hours.service.js';
+import { ReviewController } from './modules/reviews/controllers/review.controller.js';
+import { PrismaReviewRepository } from './modules/reviews/repositories/prisma-review.repository.js';
+import { ReviewService } from './modules/reviews/services/review.service.js';
 import { SessionCookie } from './shared/http/session-cookie.js';
 import { createLoginRateLimit } from './shared/middlewares/login-rate-limit.js';
 import { createRequireAuth } from './shared/middlewares/require-auth.js';
 import { createRequireBusinessOwner } from './shared/middlewares/require-business-owner.js';
+import { createRequireRole } from './shared/middlewares/require-role.js';
 
 // Login: 10 intentos fallidos por IP cada 15 minutos (D-10).
 const LOGIN_RATE_LIMIT = { windowMs: 15 * 60 * 1000, maxFailedAttempts: 10 };
@@ -78,12 +85,21 @@ const categoryRepository = new PrismaCategoryRepository(prisma);
 const categoryService = new CategoryService(categoryRepository);
 const localityRepository = new PrismaLocalityRepository(prisma);
 const localityService = new LocalityService(localityRepository);
+const favoriteRepository = new PrismaFavoriteRepository(prisma);
+const favoriteService = new FavoriteService(
+  favoriteRepository,
+  openingHoursService,
+  storageService,
+);
+const reviewRepository = new PrismaReviewRepository(prisma);
+const reviewService = new ReviewService(reviewRepository);
 
 export const container = {
   authController: new AuthController(authService, sessionCookie),
-  // Para las rutas del panel (US-14): requireAuth primero y, si el negocio va en la ruta,
-  // requireBusinessOwner después.
+  // Para las rutas del panel (US-14): requireAuth primero, requireOwnerRole después y, si el
+  // negocio va en la ruta, requireBusinessOwner al final.
   requireAuth: createRequireAuth(sessionCookie, tokenService),
+  requireOwnerRole: createRequireRole('owner', 'admin'),
   requireBusinessOwner: createRequireBusinessOwner(businessService),
   loginRateLimit: createLoginRateLimit(LOGIN_RATE_LIMIT),
   businessController: new BusinessController(businessService),
@@ -92,6 +108,8 @@ export const container = {
   ownerPhotoController: new OwnerPhotoController(ownerPhotoService),
   categoryController: new CategoryController(categoryService),
   localityController: new LocalityController(localityService),
+  favoriteController: new FavoriteController(favoriteService),
+  reviewController: new ReviewController(reviewService),
 };
 
 // Con el driver local, la API sirve la carpeta de fotos (app.ts); con Supabase no hay nada que servir.

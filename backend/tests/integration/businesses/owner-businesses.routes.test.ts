@@ -38,7 +38,8 @@ async function startApi() {
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
 
-  const asUser = (id: string) => `session=${tokens.sign({ id, role: 'owner' })}`;
+  const asUser = (id: string, role: 'owner' | 'admin' | 'customer' = 'owner') =>
+    `session=${tokens.sign({ id, role })}`;
   const send = (method: string, path: string, options: { cookie?: string; body?: unknown } = {}) =>
     fetch(`${baseUrl}${path}`, {
       method,
@@ -225,6 +226,18 @@ describe('POST /api/businesses', () => {
 
     expect(response.status).toBe(400);
     expect(body.error.code).toBe('INVALID_JSON');
+  });
+
+  it('responde 403 FORBIDDEN si la sesión pertenece a un customer', async () => {
+    const response = await api.send('POST', '/businesses', {
+      cookie: api.asUser('customer-1', 'customer'),
+      body: bakery,
+    });
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(403);
+    expect(body.error.code).toBe('FORBIDDEN');
+    expect(api.store.businesses).toHaveLength(0);
   });
 });
 
@@ -600,6 +613,43 @@ describe('GET /api/me/businesses', () => {
     });
 
     expect(response.status).toBe(400);
+  });
+
+  it('responde 403 FORBIDDEN si la sesión pertenece a un customer', async () => {
+    const response = await api.send('GET', '/me/businesses', {
+      cookie: api.asUser('customer-1', 'customer'),
+    });
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(403);
+    expect(body.error.code).toBe('FORBIDDEN');
+  });
+});
+
+describe('control de rol en rutas de dueño', () => {
+  it('bloquea con 403 a un customer en PATCH, horarios y foto', async () => {
+    const api = await startApi();
+    try {
+      api.store.seed({ ownerId: 'user-1', slug: 'panaderia-la-espiga' });
+      const customerCookie = api.asUser('customer-1', 'customer');
+
+      const patch = await api.send('PATCH', '/businesses/panaderia-la-espiga', {
+        cookie: customerCookie,
+        body: { name: 'Otro' },
+      });
+      const hours = await api.send('GET', '/businesses/panaderia-la-espiga/status', {
+        cookie: customerCookie,
+      });
+      const photo = await api.send('PUT', '/businesses/panaderia-la-espiga/photo', {
+        cookie: customerCookie,
+      });
+
+      expect(patch.status).toBe(403);
+      expect(hours.status).toBe(403);
+      expect(photo.status).toBe(403);
+    } finally {
+      await api.close();
+    }
   });
 });
 

@@ -78,7 +78,7 @@ describe('POST /api/auth/register', () => {
 
   afterEach(() => api.close());
 
-  it('crea la cuenta de dueño (201) y devuelve solo id y email en minúsculas', async () => {
+  it('crea la cuenta de dueño (201) por defecto y devuelve id, email en minúsculas y role', async () => {
     const response = await api.register({
       email: '  Duena@Ejemplo.com  ',
       password: account.password,
@@ -86,8 +86,36 @@ describe('POST /api/auth/register', () => {
     const body = (await response.json()) as Record<string, unknown>;
 
     expect(response.status).toBe(201);
-    expect(body).toEqual({ id: expect.any(String), email: account.email });
+    expect(body).toEqual({ id: expect.any(String), email: account.email, role: 'owner' });
     expect(body).not.toHaveProperty('passwordHash');
+  });
+
+  it('crea una cuenta customer (201) cuando se envía role customer', async () => {
+    const response = await api.register({
+      email: 'cliente@ejemplo.com',
+      password: account.password,
+      role: 'customer',
+    });
+    const body = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(201);
+    expect(body).toEqual({
+      id: expect.any(String),
+      email: 'cliente@ejemplo.com',
+      role: 'customer',
+    });
+  });
+
+  it('rechaza con 400 VALIDATION_ERROR el registro con role admin', async () => {
+    const response = await api.register({
+      email: 'admin@ejemplo.com',
+      password: account.password,
+      role: 'admin',
+    });
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(400);
+    expect(body.error.code).toBe('VALIDATION_ERROR');
   });
 
   it('responde 400 VALIDATION_ERROR cuando los datos no son válidos', async () => {

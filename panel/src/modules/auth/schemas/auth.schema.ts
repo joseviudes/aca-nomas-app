@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
+  USER_ROLES,
 } from '../../../shared/api/contract/api-constants.generated';
 
 const normalizedEmailSchema = z
@@ -45,7 +46,7 @@ export const registerResponseSchema = z.object({
 export const sessionUserSchema = z.object({
   id: z.string(),
   email: z.email(),
-  role: z.enum(['owner', 'admin']),
+  role: z.enum(USER_ROLES),
 });
 
 export type RegisterFormValues = z.infer<typeof registerFormSchema>;

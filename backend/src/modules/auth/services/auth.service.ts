@@ -37,10 +37,11 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
-    const user = await this.users.create({ email: input.email, passwordHash, role: 'owner' });
+    const role = input.role ?? 'owner';
+    const user = await this.users.create({ email: input.email, passwordHash, role });
 
     // Solo sale lo que promete el contrato: nunca el hash.
-    return { id: user.id, email: user.email };
+    return { id: user.id, email: user.email, role: user.role };
   }
 
   async login(input: LoginBody): Promise<LoginResult> {

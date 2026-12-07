@@ -103,6 +103,9 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         '401': errorResponse('No hay sesión o venció (UNAUTHORIZED)', {
           error: { code: 'UNAUTHORIZED', message: 'Necesitás iniciar sesión', details: [] },
         }),
+        '403': errorResponse('La cuenta no tiene rol de dueño ni administrador (FORBIDDEN)', {
+          error: { code: 'FORBIDDEN', message: 'No tenés permiso para esta acción', details: [] },
+        }),
         '409': errorResponse('El dueño ya tiene un negocio (BUSINESS_ALREADY_EXISTS)', {
           error: {
             code: 'BUSINESS_ALREADY_EXISTS',
@@ -133,6 +136,9 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         '400': errorResponse('page o limit no son válidos (VALIDATION_ERROR)'),
         '401': errorResponse('No hay sesión o venció (UNAUTHORIZED)', {
           error: { code: 'UNAUTHORIZED', message: 'Necesitás iniciar sesión', details: [] },
+        }),
+        '403': errorResponse('La cuenta no tiene rol de dueño ni administrador (FORBIDDEN)', {
+          error: { code: 'FORBIDDEN', message: 'No tenés permiso para esta acción', details: [] },
         }),
       },
     },

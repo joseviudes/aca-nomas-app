@@ -1,0 +1,107 @@
+import type { PrismaClient } from '../../../generated/prisma/client.js';
+import { toRatingSummary } from '../../../shared/domain/rating.js';
+import type {
+  ReviewBusinessRef,
+  ReviewEntry,
+  ReviewPage,
+  ReviewRepository,
+  UpsertReviewInput,
+} from '../../../shared/ports/review.repository.js';
+
+const REVIEW_SELECT = {
+  id: true,
+  rating: true,
+  comment: true,
+  createdAt: true,
+  updatedAt: true,
+  user: { select: { email: true } },
+} as const;
+
+interface ReviewRow {
+  id: string;
+  rating: number;
+  comment: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  user: { email: string };
+}
+
+function toReviewEntry(row: ReviewRow): ReviewEntry {
+  return {
+    id: row.id,
+    rating: row.rating,
+    comment: row.comment,
+    authorEmail: row.user.email,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+export class PrismaReviewRepository implements ReviewRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async findBusinessBySlug(slug: string): Promise<ReviewBusinessRef | null> {
+    const business = await this.prisma.business.findUnique({
+      where: { slug },
+      select: { id: true, ownerId: true },
+    });
+    return business ?? null;
+  }
+
+  async findPageByBusinessId(
+    businessId: string,
+    { skip, take }: { skip: number; take: number },
+  ): Promise<ReviewPage> {
+    const [rows, aggregate] = await Promise.all([
+      this.prisma.businessReview.findMany({
+        where: { businessId },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take,
+        select: REVIEW_SELECT,
+      }),
+      this.prisma.businessReview.aggregate({
+        where: { businessId },
+        _avg: { rating: true },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const summary = toRatingSummary(aggregate._avg.rating, aggregate._count._all);
+    return {
+      items: rows.map(toReviewEntry),
+      total: summary.ratingCount,
+      ratingAverage: summary.ratingAverage,
+      ratingCount: summary.ratingCount,
+    };
+  }
+
+  async upsert(input: UpsertReviewInput): Promise<ReviewEntry> {
+    const row = await this.prisma.businessReview.upsert({
+      where: {
+        businessId_userId: {
+          businessId: input.businessId,
+          userId: input.userId,
+        },
+      },
+      create: {
+        businessId: input.businessId,
+        userId: input.userId,
+        rating: input.rating,
+        comment: input.comment,
+      },
+      update: {
+        rating: input.rating,
+        comment: input.comment,
+      },
+      select: REVIEW_SELECT,
+    });
+    return toReviewEntry(row);
+  }
+
+  async remove(businessId: string, userId: string): Promise<void> {
+    await this.prisma.businessReview.deleteMany({
+      where: { businessId, userId },
+    });
+  }
+}
