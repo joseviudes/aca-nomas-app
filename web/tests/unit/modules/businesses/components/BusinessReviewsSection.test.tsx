@@ -14,11 +14,13 @@ vi.mock('@/modules/auth', () => ({
 }));
 
 const listReviewsMock = vi.fn();
+const getOwnReviewMock = vi.fn();
 const upsertReviewMock = vi.fn();
 const deleteReviewMock = vi.fn();
 
 vi.mock('@/modules/businesses/api/reviews.api', () => ({
   listBusinessReviews: (...args: unknown[]) => listReviewsMock(...args),
+  getOwnBusinessReview: (...args: unknown[]) => getOwnReviewMock(...args),
   upsertBusinessReview: (...args: unknown[]) => upsertReviewMock(...args),
   deleteOwnBusinessReview: (...args: unknown[]) => deleteReviewMock(...args),
 }));
@@ -26,8 +28,10 @@ vi.mock('@/modules/businesses/api/reviews.api', () => ({
 beforeEach(() => {
   authState = { status: 'guest', user: null };
   listReviewsMock.mockReset();
+  getOwnReviewMock.mockReset();
   upsertReviewMock.mockReset();
   deleteReviewMock.mockReset();
+  getOwnReviewMock.mockResolvedValue({ review: null });
 });
 
 afterEach(() => {
@@ -73,9 +77,68 @@ describe('BusinessReviewsSection', () => {
       expect(screen.getByText('Pan recién horneado.')).toBeTruthy();
     });
 
+    expect(getOwnReviewMock).not.toHaveBeenCalled();
     expect(container.querySelector('ul')).not.toBeNull();
     expect(container.querySelectorAll('li')).toHaveLength(1);
     expect(container.querySelector('article')).toBeNull();
+  });
+
+  it('preloads own review stars, comment, and delete button for authenticated users', async () => {
+    authState = {
+      status: 'authenticated',
+      user: { id: 'u1', email: 'vecino@ejemplo.com', role: 'customer' },
+    };
+    listReviewsMock.mockResolvedValue({
+      data: [],
+      page: 1,
+      limit: 10,
+      total: 1,
+      ratingAverage: 4,
+      ratingCount: 1,
+    });
+    getOwnReviewMock.mockResolvedValue({
+      review: {
+        id: 'rev-own',
+        rating: 4,
+        comment: 'Excelente pan casero.',
+        authorLabel: 've***@ejemplo.com',
+        createdAt: '2026-11-17T13:00:00.000Z',
+        updatedAt: '2026-11-17T13:00:00.000Z',
+      },
+    });
+    deleteReviewMock.mockResolvedValue(undefined);
+
+    render(
+      <BusinessReviewsSection
+        slug="panaderia-la-espiga"
+        initialRatingAverage={4}
+        initialRatingCount={1}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(getOwnReviewMock).toHaveBeenCalledWith('panaderia-la-espiga');
+      expect(screen.getByText('Tu calificación actual')).toBeTruthy();
+    });
+
+    expect(screen.getByRole('button', { name: '4 estrellas' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByLabelText<HTMLTextAreaElement>(/Comentario/i).value).toBe(
+      'Excelente pan casero.',
+    );
+
+    const deleteButton = screen.getByRole('button', { name: 'Eliminar mi calificación' });
+    fireEvent.click(deleteButton);
+
+    await waitFor(() => {
+      expect(deleteReviewMock).toHaveBeenCalledWith('panaderia-la-espiga');
+      expect(screen.queryByRole('button', { name: 'Eliminar mi calificación' })).toBeNull();
+    });
+    expect(screen.getByRole('button', { name: '4 estrellas' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    expect(screen.getByLabelText<HTMLTextAreaElement>(/Comentario/i).value).toBe('');
   });
 
   it('submits a rating and comment for authenticated users', async () => {
@@ -125,6 +188,7 @@ describe('BusinessReviewsSection', () => {
       });
     });
     expect(screen.getByRole('status').textContent).toBe('Guardamos tu calificación.');
+    expect(screen.getByRole('button', { name: 'Eliminar mi calificación' })).toBeTruthy();
   });
 
   it('shows a clear message when the owner tries to review their own business', async () => {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '@/shared/api/api-error';
 import {
   deleteOwnBusinessReview,
+  getOwnBusinessReview,
   listBusinessReviews,
   upsertBusinessReview,
 } from '../api/reviews.api';
@@ -17,7 +18,17 @@ type InitialSummary = {
   ratingCount: number;
 };
 
-export function useBusinessReviews(slug: string, initialSummary?: InitialSummary) {
+type LoadedOwnReview = {
+  userId: string;
+  slug: string;
+  review: ReviewItem | null;
+};
+
+export function useBusinessReviews(
+  slug: string,
+  initialSummary?: InitialSummary,
+  userId: string | null = null,
+) {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(initialSummary?.ratingCount ?? 0);
@@ -31,7 +42,7 @@ export function useBusinessReviews(slug: string, initialSummary?: InitialSummary
   const [isDeleting, setIsDeleting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
-  const [hasOwnReview, setHasOwnReview] = useState(false);
+  const [ownReviewState, setOwnReviewState] = useState<LoadedOwnReview | null>(null);
 
   const fetchReviews = useCallback(
     async (targetPage: number) => {
@@ -92,14 +103,44 @@ export function useBusinessReviews(slug: string, initialSummary?: InitialSummary
     };
   }, [slug]);
 
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+
+    // Pre-carga la calificación previa del usuario; ante cualquier error (incluido 401), la ficha sigue usable.
+    getOwnBusinessReview(slug)
+      .then((response) => {
+        if (!cancelled) {
+          setOwnReviewState({ userId, slug, review: response.review });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setOwnReviewState({ userId, slug, review: null });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, userId]);
+
+  const ownReview =
+    userId !== null && ownReviewState?.userId === userId && ownReviewState.slug === slug
+      ? ownReviewState.review
+      : null;
+  const hasOwnReview = ownReview !== null;
+
   const saveReview = useCallback(
     async (input: UpsertReviewInput): Promise<boolean> => {
       setIsSubmitting(true);
       setSubmitError(null);
       setSubmitSuccess(null);
       try {
-        await upsertBusinessReview(slug, input);
-        setHasOwnReview(true);
+        const saved = await upsertBusinessReview(slug, input);
+        if (userId) {
+          setOwnReviewState({ userId, slug, review: saved });
+        }
         setSubmitSuccess('Guardamos tu calificación.');
         await fetchReviews(1);
         return true;
@@ -111,7 +152,7 @@ export function useBusinessReviews(slug: string, initialSummary?: InitialSummary
         setIsSubmitting(false);
       }
     },
-    [fetchReviews, slug],
+    [fetchReviews, slug, userId],
   );
 
   const removeReview = useCallback(async (): Promise<boolean> => {
@@ -120,7 +161,9 @@ export function useBusinessReviews(slug: string, initialSummary?: InitialSummary
     setSubmitSuccess(null);
     try {
       await deleteOwnBusinessReview(slug);
-      setHasOwnReview(false);
+      if (userId) {
+        setOwnReviewState({ userId, slug, review: null });
+      }
       setSubmitSuccess('Eliminamos tu calificación.');
       await fetchReviews(1);
       return true;
@@ -131,7 +174,7 @@ export function useBusinessReviews(slug: string, initialSummary?: InitialSummary
     } finally {
       setIsDeleting(false);
     }
-  }, [fetchReviews, slug]);
+  }, [fetchReviews, slug, userId]);
 
   const totalPages = Math.max(1, Math.ceil(total / REVIEWS_PER_PAGE));
 
@@ -148,6 +191,7 @@ export function useBusinessReviews(slug: string, initialSummary?: InitialSummary
     isDeleting,
     submitError,
     submitSuccess,
+    ownReview,
     hasOwnReview,
     goToPage: fetchReviews,
     saveReview,

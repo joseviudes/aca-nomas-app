@@ -3,6 +3,7 @@ import { errorResponse } from '../../../shared/openapi/common.schemas.js';
 import { paginationQuerySchema } from '../../../shared/pagination/pagination.js';
 import { businessSlugParamsSchema } from '../../businesses/schemas/business.schema.js';
 import {
+  ownReviewResponseSchema,
   reviewItemSchema,
   reviewListResponseSchema,
   upsertReviewBodySchema,
@@ -66,6 +67,23 @@ export const reviewsPaths: ZodOpenApiPathsObject = {
     },
   },
   '/businesses/{slug}/reviews/me': {
+    get: {
+      tags,
+      summary: 'Obtiene la reseña propia del usuario con sesión para un negocio',
+      description:
+        'Devuelve la calificación del usuario actual para el negocio indicado, o `{ review: null }` ' +
+        'si todavía no calificó. Si el negocio no existe, responde 404.',
+      security,
+      requestParams: { path: businessSlugParamsSchema },
+      responses: {
+        '200': {
+          description: 'Reseña propia del usuario o null si todavía no calificó',
+          content: { 'application/json': { schema: ownReviewResponseSchema } },
+        },
+        '401': unauthorized,
+        '404': businessNotFound,
+      },
+    },
     delete: {
       tags,
       summary: 'Elimina la reseña propia del usuario en un negocio',

@@ -22,6 +22,13 @@ export function createReviewsRouter(
     controller.list,
   );
 
+  router.get(
+    '/:slug/reviews/me',
+    requireAuth,
+    validate({ params: businessSlugParamsSchema }),
+    controller.getOwn,
+  );
+
   router.put(
     '/:slug/reviews',
     requireAuth,

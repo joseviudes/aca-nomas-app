@@ -1958,6 +1958,74 @@
       }
     },
     "/businesses/{slug}/reviews/me": {
+      "get": {
+        "tags": [
+          "Reseñas"
+        ],
+        "summary": "Obtiene la reseña propia del usuario con sesión para un negocio",
+        "description": "Devuelve la calificación del usuario actual para el negocio indicado, o `{ review: null }` si todavía no calificó. Si el negocio no existe, responde 404.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reseña propia del usuario o null si todavía no calificó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnReviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Reseñas"
@@ -3937,6 +4005,35 @@
           "updatedAt"
         ],
         "additionalProperties": false
+      },
+      "OwnReviewResponse": {
+        "type": "object",
+        "properties": {
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "review"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "review": {
+            "id": "0195f1c2-0000-7000-8000-000000000001",
+            "rating": 5,
+            "comment": "Excelente atención y productos frescos.",
+            "authorLabel": "cu***@example.com",
+            "createdAt": "2026-11-17T13:00:00.000Z",
+            "updatedAt": "2026-11-17T13:00:00.000Z"
+          }
+        }
       },
       "ErrorResponse": {
         "type": "object",

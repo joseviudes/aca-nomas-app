@@ -39,6 +39,11 @@ export const upsertReviewInputSchema = z.object({
     .optional(),
 });
 
+export const ownReviewResponseSchema = z.object({
+  review: reviewItemSchema.nullable(),
+});
+
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 export type ReviewListResponse = z.infer<typeof reviewListResponseSchema>;
 export type UpsertReviewInput = z.infer<typeof upsertReviewInputSchema>;
+export type OwnReviewResponse = z.infer<typeof ownReviewResponseSchema>;

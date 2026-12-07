@@ -5,6 +5,7 @@ import { createApp } from '../../../src/app.js';
 import { JwtTokenService } from '../../../src/infrastructure/auth/jwt-token.service.js';
 import { ReviewController } from '../../../src/modules/reviews/controllers/review.controller.js';
 import {
+  ownReviewResponseSchema,
   reviewItemSchema,
   reviewListResponseSchema,
 } from '../../../src/modules/reviews/schemas/review.schema.js';
@@ -37,6 +38,10 @@ class InMemoryReviewRepository implements ReviewRepository {
 
   findBusinessBySlug(slug: string): Promise<ReviewBusinessRef | null> {
     return Promise.resolve(this.businesses.get(slug) ?? null);
+  }
+
+  findByBusinessAndUser(businessId: string, userId: string): Promise<ReviewEntry | null> {
+    return Promise.resolve(this.items.get(`${businessId}:${userId}`) ?? null);
   }
 
   findPageByBusinessId(
@@ -158,6 +163,33 @@ describe('/api/businesses/:slug/reviews routes', () => {
     expect(parsed.ratingCount).toBe(1);
     expect(parsed.data[0]?.authorLabel).toBe('cu***@example.com');
     expect(text).not.toContain('customer1@example.com');
+  });
+
+  it('returns 401 without session, 404 for unknown slug, null before voting, and the own review after voting on GET /reviews/me', async () => {
+    expect((await api.send('GET', '/businesses/panaderia-la-espiga/reviews/me')).status).toBe(401);
+
+    const cookie = api.asUser('customer-1');
+    const missingBusiness = await api.send('GET', '/businesses/no-existe/reviews/me', { cookie });
+    expect(missingBusiness.status).toBe(404);
+    expect(((await missingBusiness.json()) as ErrorBody).error.code).toBe('BUSINESS_NOT_FOUND');
+
+    const beforeRes = await api.send('GET', '/businesses/panaderia-la-espiga/reviews/me', {
+      cookie,
+    });
+    expect(beforeRes.status).toBe(200);
+    expect(ownReviewResponseSchema.parse(await beforeRes.json())).toEqual({ review: null });
+
+    const putRes = await api.send('PUT', '/businesses/panaderia-la-espiga/reviews', {
+      cookie,
+      body: { rating: 4, comment: 'Excelente' },
+    });
+    const saved = reviewItemSchema.parse(await putRes.json());
+
+    const afterRes = await api.send('GET', '/businesses/panaderia-la-espiga/reviews/me', {
+      cookie,
+    });
+    expect(afterRes.status).toBe(200);
+    expect(ownReviewResponseSchema.parse(await afterRes.json())).toEqual({ review: saved });
   });
 
   it('requires auth for PUT and DELETE, supports upsert, and deletes idempotently', async () => {

@@ -20,6 +20,11 @@ type BusinessReviewsSectionProps = {
   initialRatingCount: number;
 };
 
+type ReviewDraft = {
+  rating: number;
+  comment: string;
+};
+
 const RATING_VALUES = Array.from(
   { length: MAX_REVIEW_RATING - MIN_REVIEW_RATING + 1 },
   (_, index) => MIN_REVIEW_RATING + index,
@@ -42,6 +47,9 @@ export function BusinessReviewsSection({
   initialRatingCount,
 }: BusinessReviewsSectionProps) {
   const { status: authStatus, user } = useAuth();
+  const isAuthenticated = authStatus === 'authenticated' && user !== null;
+  const userId = isAuthenticated ? user.id : null;
+
   const {
     reviews,
     page,
@@ -54,20 +62,26 @@ export function BusinessReviewsSection({
     isDeleting,
     submitError,
     submitSuccess,
+    ownReview,
     hasOwnReview,
     goToPage,
     saveReview,
     removeReview,
-  } = useBusinessReviews(slug, {
-    ratingAverage: initialRatingAverage,
-    ratingCount: initialRatingCount,
-  });
+  } = useBusinessReviews(
+    slug,
+    {
+      ratingAverage: initialRatingAverage,
+      ratingCount: initialRatingCount,
+    },
+    userId,
+  );
 
-  const [rating, setRating] = useState<number>(0);
-  const [comment, setComment] = useState('');
+  // Borrador local solo cuando el usuario edita; si es null, refleja la calificación pre-cargada.
+  const [draft, setDraft] = useState<ReviewDraft | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const isAuthenticated = authStatus === 'authenticated' && user !== null;
+  const rating = draft ? draft.rating : (ownReview?.rating ?? 0);
+  const comment = draft ? draft.comment : (ownReview?.comment ?? '');
   const loginHref = `/ingresar?siguiente=${encodeURIComponent(`/negocios/${slug}`)}`;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -84,18 +98,20 @@ export function BusinessReviewsSection({
     }
 
     setValidationError(null);
-    await saveReview({
+    const saved = await saveReview({
       rating,
       comment: comment.trim() === '' ? null : comment.trim(),
     });
+    if (saved) {
+      setDraft(null);
+    }
   }
 
   async function handleDelete() {
     setValidationError(null);
     const removed = await removeReview();
     if (removed) {
-      setRating(0);
-      setComment('');
+      setDraft(null);
     }
   }
 
@@ -127,7 +143,9 @@ export function BusinessReviewsSection({
           className="flex flex-col gap-3 rounded-card border border-line/15 bg-paper p-4"
         >
           <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-bold text-ink">Tu calificación</span>
+            <span className="text-sm font-bold text-ink">
+              {hasOwnReview ? 'Tu calificación actual' : 'Tu calificación'}
+            </span>
             <div
               className="flex flex-wrap items-center gap-1.5"
               role="group"
@@ -140,7 +158,7 @@ export function BusinessReviewsSection({
                     key={value}
                     type="button"
                     onClick={() => {
-                      setRating(value);
+                      setDraft({ rating: value, comment });
                       setValidationError(null);
                     }}
                     aria-pressed={rating === value}
@@ -168,7 +186,7 @@ export function BusinessReviewsSection({
               rows={3}
               maxLength={MAX_REVIEW_COMMENT_LENGTH}
               value={comment}
-              onChange={(event) => setComment(event.target.value)}
+              onChange={(event) => setDraft({ rating, comment: event.target.value })}
               placeholder="Contá qué te pareció la atención, los horarios o los productos…"
               disabled={isSubmitting || isDeleting}
               className="w-full rounded-field border border-line bg-surface px-3.5 py-2.5 text-base text-ink transition-colors duration-150 placeholder:text-muted focus:border-brand"
@@ -200,7 +218,7 @@ export function BusinessReviewsSection({
             <Button type="submit" variant="brand" disabled={isSubmitting || isDeleting}>
               {isSubmitting ? 'Guardando…' : 'Guardar calificación'}
             </Button>
-            {(hasOwnReview || ratingCount > 0) && (
+            {hasOwnReview && (
               <Button
                 type="button"
                 variant="secondary"

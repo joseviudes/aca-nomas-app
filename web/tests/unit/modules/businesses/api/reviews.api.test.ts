@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   deleteOwnBusinessReview,
+  getOwnBusinessReview,
   listBusinessReviews,
   upsertBusinessReview,
 } from '@/modules/businesses/api/reviews.api';
@@ -85,6 +86,24 @@ describe('reviews.api', () => {
     const error = await upsertBusinessReview('mi-negocio', { rating: 5 }).catch((e) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 403, code: 'CANNOT_REVIEW_OWN_BUSINESS' });
+  });
+
+  it('fetches the own review via GET /businesses/:slug/reviews/me without cache', async () => {
+    const fetchMock = mockFetch(json({ review: sampleReview }));
+
+    await expect(getOwnBusinessReview('panaderia-la-espiga')).resolves.toEqual({
+      review: sampleReview,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/businesses/panaderia-la-espiga/reviews/me`,
+      expect.objectContaining({ method: 'GET', cache: 'no-store' }),
+    );
+  });
+
+  it('accepts null when the authenticated user has no prior review', async () => {
+    mockFetch(json({ review: null }));
+
+    await expect(getOwnBusinessReview('panaderia-la-espiga')).resolves.toEqual({ review: null });
   });
 
   it('deletes own review via DELETE /businesses/:slug/reviews/me', async () => {
