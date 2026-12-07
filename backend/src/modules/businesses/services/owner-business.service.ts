@@ -27,6 +27,7 @@ function toOwnerBusiness(entry: OwnerBusinessEntry, storage: StorageService): Ow
     name: entry.name,
     description: entry.description,
     category: entry.category,
+    locality: entry.locality,
     // La base guarda la clave y el almacenamiento arma la URL según el entorno (D-14).
     photoUrl: entry.photoKey === null ? null : storage.getUrl(entry.photoKey),
     channels: { whatsapp: channelOf('whatsapp'), instagram: channelOf('instagram') },
@@ -35,6 +36,8 @@ function toOwnerBusiness(entry: OwnerBusinessEntry, storage: StorageService): Ow
     isPaused: entry.isPaused,
     lat: entry.latitude,
     lng: entry.longitude,
+    ratingAverage: entry.ratingAverage,
+    ratingCount: entry.ratingCount,
   };
 }
 
@@ -62,7 +65,10 @@ export class OwnerBusinessService {
     }
 
     const categoryId = await this.resolveCategoryId(body.categorySlug);
-    const localityId = await this.repository.findDefaultLocalityId();
+    const localityId =
+      body.localitySlug !== undefined
+        ? await this.resolveLocalityId(body.localitySlug)
+        : await this.repository.findDefaultLocalityId();
     if (localityId === null) {
       // No es un error del cliente: falta cargar la localidad (el seed la crea). Sale como 500 y
       // el detalle queda en el log.
@@ -104,6 +110,9 @@ export class OwnerBusinessService {
     if (body.categorySlug !== undefined) {
       changes.categoryId = await this.resolveCategoryId(body.categorySlug);
     }
+    if (body.localitySlug !== undefined) {
+      changes.localityId = await this.resolveLocalityId(body.localitySlug);
+    }
     if (body.channels !== undefined) {
       changes.channels = {};
       for (const type of CHANNEL_TYPES) {
@@ -122,5 +131,15 @@ export class OwnerBusinessService {
       throw new ValidationError([{ path: 'body.categorySlug', message: 'No existe ese rubro' }]);
     }
     return categoryId;
+  }
+
+  private async resolveLocalityId(localitySlug: string): Promise<string> {
+    const localityId = await this.repository.findLocalityIdBySlug(localitySlug);
+    if (localityId === null) {
+      throw new ValidationError([
+        { path: 'body.localitySlug', message: 'No existe esa localidad' },
+      ]);
+    }
+    return localityId;
   }
 }

@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { cx } from '../../../shared/ui/class-names';
 import { buildBusinessPreviewModel, type BusinessPreviewStatus } from '../domain/business-preview';
-import type { BusinessProfileFormValues, Category } from '../schemas/business-profile.schema';
+import type {
+  BusinessProfileFormValues,
+  Category,
+  LocalityOption,
+} from '../schemas/business-profile.schema';
 import { BusinessPreviewPhoto } from './BusinessPreviewPhoto';
 
 export type BusinessLivePreviewProps = {
   values: BusinessProfileFormValues;
   categories: readonly Category[];
+  localities?: readonly Pick<LocalityOption, 'slug' | 'name'>[];
   photoUrl: string | null;
   isPaused: boolean;
 };
@@ -30,11 +35,12 @@ function PreviewStatusBadge({ status }: { status: BusinessPreviewStatus }) {
 export function BusinessLivePreview({
   values,
   categories,
+  localities = [],
   photoUrl,
   isPaused,
 }: BusinessLivePreviewProps) {
   const [mode, setMode] = useState<PreviewMode>('card');
-  const model = buildBusinessPreviewModel({ values, categories, photoUrl, isPaused });
+  const model = buildBusinessPreviewModel({ values, categories, localities, photoUrl, isPaused });
 
   return (
     <aside aria-labelledby="business-live-preview-title" className="flex flex-col gap-3">
@@ -121,7 +127,11 @@ export function BusinessLivePreview({
 
             <div className="mt-3 flex min-w-0 flex-col gap-1 break-words">
               <h3 className="font-display text-xl leading-tight font-bold">{model.name}</h3>
-              <p className="text-xs text-paper/80">{model.categoryName} · Mantilla</p>
+              <p className="text-xs text-paper/80">
+                {model.localityName
+                  ? `${model.categoryName} · ${model.localityName}`
+                  : model.categoryName}
+              </p>
             </div>
           </div>
 

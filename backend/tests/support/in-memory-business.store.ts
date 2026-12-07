@@ -36,6 +36,8 @@ interface StoredBusiness extends NewBusiness {
   // Las dos o ninguna, como el check de la base. Se cargan con seed() o con update (US-18).
   latitude: number | null;
   longitude: number | null;
+  ratingAverage: number | null;
+  ratingCount: number;
 }
 
 // Una sola "base" en memoria para las pruebas de la ficha del dueño: la que escribe el panel es la
@@ -49,6 +51,7 @@ export class InMemoryBusinessStore
   ];
   readonly localities = [
     { id: 'loc-mantilla', slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
+    { id: 'loc-goya', slug: 'goya', name: 'Goya', province: 'Corrientes' },
   ];
   // null simula una base sin localidades.
   localityId: string | null = 'loc-mantilla';
@@ -70,6 +73,8 @@ export class InMemoryBusinessStore
       photoKey: null,
       latitude: null,
       longitude: null,
+      ratingAverage: null,
+      ratingCount: 0,
       ...business,
     });
   }
@@ -99,12 +104,15 @@ export class InMemoryBusinessStore
       description: business.description,
       photoKey: business.photoKey,
       category: this.categoryOf(business.categoryId),
+      locality: this.localityOf(business.localityId),
       channels: business.channels.map((channel) => ({ ...channel })),
       paymentMethods: [...business.paymentMethods],
       offersDelivery: business.offersDelivery,
       isPaused: business.isPaused,
       latitude: business.latitude,
       longitude: business.longitude,
+      ratingAverage: business.ratingAverage,
+      ratingCount: business.ratingCount,
     };
   }
 
@@ -189,6 +197,10 @@ export class InMemoryBusinessStore
     return Promise.resolve(this.categories.find((category) => category.slug === slug)?.id ?? null);
   }
 
+  findLocalityIdBySlug(slug: string): Promise<string | null> {
+    return Promise.resolve(this.localities.find((locality) => locality.slug === slug)?.id ?? null);
+  }
+
   findDefaultLocalityId(): Promise<string | null> {
     return Promise.resolve(this.localityId);
   }
@@ -202,6 +214,8 @@ export class InMemoryBusinessStore
       photoKey: null,
       latitude: null,
       longitude: null,
+      ratingAverage: null,
+      ratingCount: 0,
     };
     this.businesses.push(business);
     return Promise.resolve(this.toOwnerEntry(business));
@@ -213,6 +227,7 @@ export class InMemoryBusinessStore
 
     if (changes.name !== undefined) business.name = changes.name;
     if (changes.categoryId !== undefined) business.categoryId = changes.categoryId;
+    if (changes.localityId !== undefined) business.localityId = changes.localityId;
     if (changes.description !== undefined) business.description = changes.description;
     if (changes.paymentMethods !== undefined) {
       business.paymentMethods = changes.paymentMethods as PaymentMethod[];

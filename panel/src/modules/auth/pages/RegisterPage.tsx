@@ -1,10 +1,16 @@
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { AuthSplitLayout } from '../components/AuthSplitLayout';
 import { RegisterForm } from '../components/RegisterForm';
+import { useSession } from '../hooks/session-context';
 import { useRegister } from '../hooks/use-register';
 
 export function RegisterPage() {
+  const { status } = useSession();
   const { isSubmitting, apiError, registeredUser, submitRegister } = useRegister();
+
+  if (status === 'authenticated') {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <AuthSplitLayout

@@ -247,4 +247,58 @@ describe('panel authentication flows', () => {
     await screen.findByRole('heading', { name: 'Tu panel' });
     expect(attempts).toBe(2);
   });
+
+  it('blocks customer accounts on protected routes without fetching /me/businesses and allows logging out', async () => {
+    const customerUser = {
+      ...sessionUserFixture,
+      email: 'vecino@ejemplo.com',
+      role: 'customer' as const,
+    };
+    const fetchMock = vi.fn((input: string | URL) => {
+      const url = String(input);
+      if (url.endsWith('/auth/me')) return Promise.resolve(json(customerUser, 200));
+      if (url.endsWith('/auth/logout')) return Promise.resolve(new Response(null, { status: 204 }));
+      return Promise.resolve(json({}, 403));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const router = renderPanelAt('/');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Esta cuenta es de vecino' }),
+    ).toBeTruthy();
+    expect(screen.getByText('vecino@ejemplo.com')).toBeTruthy();
+
+    const webLink = screen.getByRole('link', { name: 'Volver a la web pública' });
+    expect(webLink.getAttribute('href')).toBe('http://localhost:3001');
+
+    expect(screen.queryByRole('heading', { name: 'Tu panel' })).toBeNull();
+    expect(fetchMock.mock.calls.some(([input]) => String(input).endsWith('/me/businesses'))).toBe(
+      false,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión para ingresar como dueño' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/ingresar');
+    });
+  });
+
+  it('redirects an already authenticated user from /registro to /', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/me/businesses')) return Promise.resolve(emptyOwnerBusinessesResponse());
+        return Promise.resolve(json(sessionUserFixture, 200));
+      }),
+    );
+
+    const router = renderPanelAt('/registro');
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+    expect(await screen.findByRole('heading', { name: 'Tu panel' })).toBeTruthy();
+  });
 });

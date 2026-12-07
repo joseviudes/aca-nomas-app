@@ -28,6 +28,15 @@ export const ownerBusinessSummarySchema = z.object({
       name: z.string().min(1),
     })
     .optional(),
+  locality: z
+    .object({
+      slug: z.string().min(1),
+      name: z.string().min(1),
+      province: z.string().min(1),
+    })
+    .optional(),
+  ratingAverage: z.number().nullable().optional(),
+  ratingCount: z.number().int().min(0).optional(),
 });
 
 export const ownerBusinessListResponseSchema = z.object({

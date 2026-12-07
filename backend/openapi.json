@@ -2152,6 +2152,12 @@
             "description": "Slug de un rubro de GET /api/categories",
             "example": "panaderia"
           },
+          "localitySlug": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Slug de una localidad de GET /api/localities",
+            "example": "mantilla"
+          },
           "description": {
             "description": "Hasta 80 caracteres (RF-16). null o vacía la deja sin descripción",
             "example": "Pan casero, facturas y tortas por encargo.",
@@ -2257,6 +2263,12 @@
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
             "description": "Slug de un rubro de GET /api/categories",
             "example": "panaderia"
+          },
+          "localitySlug": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Slug de una localidad de GET /api/localities",
+            "example": "mantilla"
           },
           "description": {
             "description": "Hasta 80 caracteres (RF-16). null o vacía la deja sin descripción",
@@ -2932,6 +2944,26 @@
             ],
             "additionalProperties": false
           },
+          "locality": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "province": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name",
+              "province"
+            ],
+            "additionalProperties": false
+          },
           "photoUrl": {
             "anyOf": [
               {
@@ -3014,6 +3046,25 @@
                 "type": "null"
               }
             ]
+          },
+          "ratingAverage": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Promedio de calificaciones redondeado a 1 decimal, o null si no tiene reseñas"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Cantidad total de calificaciones recibidas"
           }
         },
         "required": [
@@ -3021,13 +3072,16 @@
           "name",
           "description",
           "category",
+          "locality",
           "photoUrl",
           "channels",
           "paymentMethods",
           "offersDelivery",
           "isPaused",
           "lat",
-          "lng"
+          "lng",
+          "ratingAverage",
+          "ratingCount"
         ],
         "additionalProperties": false,
         "example": {
@@ -3037,6 +3091,11 @@
           "category": {
             "slug": "panaderia",
             "name": "Panadería"
+          },
+          "locality": {
+            "slug": "mantilla",
+            "name": "Mantilla",
+            "province": "Corrientes"
           },
           "photoUrl": null,
           "channels": {
@@ -3056,7 +3115,9 @@
           "offersDelivery": true,
           "isPaused": false,
           "lat": -28.7506,
-          "lng": -58.6537
+          "lng": -58.6537,
+          "ratingAverage": 4.5,
+          "ratingCount": 2
         }
       },
       "OwnerContactChannel": {

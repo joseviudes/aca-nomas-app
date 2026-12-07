@@ -72,6 +72,22 @@ describe('BusinessLocationField', () => {
     expect(onChange).toHaveBeenCalledWith({ lat: -28.75061234, lng: -58.65371234 });
   });
 
+  it('centers on provided defaultCenter when there is no business location yet', () => {
+    const bellaVistaCenter = { lat: -28.5082, lng: -59.0445 };
+    render(
+      <BusinessLocationField
+        lat={null}
+        lng={null}
+        defaultCenter={bellaVistaCenter}
+        businessName="Panadería La Espiga"
+        canEdit={true}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(lastMapProps?.center).toEqual(bellaVistaCenter);
+  });
+
   it('renders marker, formatted coordinates, and allows clearing location including (0, 0)', () => {
     const onChange = vi.fn();
     render(

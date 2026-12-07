@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { env } from '../../../config/env';
 import { Button } from '../../../shared/ui/Button';
 import {
+  CheckIcon,
   ChevronRightIcon,
   ClockIcon,
+  CopyIcon,
   ExternalLinkIcon,
   StoreIcon,
 } from '../../../shared/ui/PanelIcons';
@@ -49,6 +51,14 @@ function ListingPreviewThumbnail({
   );
 }
 
+const COPY_FEEDBACK_MS = 2000;
+
+function formatRatingSummary(average: number, count: number): string {
+  const formattedAverage = average.toFixed(1).replace('.', ',');
+  const countLabel = count === 1 ? '1 calificación' : `${count} calificaciones`;
+  return `${formattedAverage} · ${countLabel}`;
+}
+
 function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
   const {
     viewState,
@@ -62,9 +72,47 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
     retry,
   } = state;
 
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const publicBusinessUrl = snapshot
     ? `${env.VITE_WEB_URL}/negocios/${encodeURIComponent(snapshot.business.slug)}`
     : null;
+
+  async function handleCopyPublicLink() {
+    if (!publicBusinessUrl || !navigator.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(publicBusinessUrl);
+      setCopiedLink(true);
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedLink(false);
+        copyTimerRef.current = null;
+      }, COPY_FEEDBACK_MS);
+    } catch {
+      // Si el navegador bloquea el portapapeles, no rompemos la vista.
+    }
+  }
+
+  const localityName = snapshot?.business.locality?.name ?? null;
+  const cardMetaParts = [
+    localityName,
+    snapshot?.business.offersDelivery ? 'Entregas a domicilio' : null,
+  ].filter((part): part is string => Boolean(part));
+
+  const ratingCount = snapshot?.business.ratingCount ?? 0;
+  const ratingAverage = snapshot?.business.ratingAverage ?? null;
+  const hasRating = ratingCount > 0 && ratingAverage !== null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -80,15 +128,30 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
         </div>
 
         {publicBusinessUrl && (
-          <a
-            href={publicBusinessUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-field border border-line/40 bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand"
-          >
-            <span>Ver ficha pública</span>
-            <ExternalLinkIcon />
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopyPublicLink()}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-field border border-line/40 bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand"
+            >
+              {copiedLink ? <CheckIcon className="text-brand" /> : <CopyIcon />}
+              <span>{copiedLink ? 'Enlace copiado' : 'Copiar enlace'}</span>
+            </button>
+            {copiedLink && (
+              <span role="status" className="sr-only">
+                Enlace copiado
+              </span>
+            )}
+            <a
+              href={publicBusinessUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-field border border-line/40 bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand"
+            >
+              <span>Ver ficha pública</span>
+              <ExternalLinkIcon />
+            </a>
+          </div>
         )}
       </div>
 
@@ -175,9 +238,20 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
                     </p>
                   )}
 
-                  <p className="mt-2 text-xs font-medium text-muted-strong">
-                    Mantilla{snapshot.business.offersDelivery ? ' · Entregas a domicilio' : ''}
-                  </p>
+                  {cardMetaParts.length > 0 && (
+                    <p className="mt-2 text-xs font-medium text-muted-strong">
+                      {cardMetaParts.join(' · ')}
+                    </p>
+                  )}
+
+                  {hasRating && (
+                    <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-ink">
+                      <span aria-hidden="true" className="text-brand">
+                        ★
+                      </span>
+                      <span>{formatRatingSummary(ratingAverage, ratingCount)}</span>
+                    </p>
+                  )}
                 </div>
               </div>
 

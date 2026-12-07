@@ -2144,6 +2144,11 @@ export interface components {
              */
             categorySlug: string;
             /**
+             * @description Slug de una localidad de GET /api/localities
+             * @example mantilla
+             */
+            localitySlug?: string;
+            /**
              * @description Hasta 80 caracteres (RF-16). null o vacía la deja sin descripción
              * @example Pan casero, facturas y tortas por encargo.
              */
@@ -2181,6 +2186,11 @@ export interface components {
              * @example panaderia
              */
             categorySlug?: string;
+            /**
+             * @description Slug de una localidad de GET /api/localities
+             * @example mantilla
+             */
+            localitySlug?: string;
             /**
              * @description Hasta 80 caracteres (RF-16). null o vacía la deja sin descripción
              * @example Pan casero, facturas y tortas por encargo.
@@ -2478,6 +2488,11 @@ export interface components {
          *         "slug": "panaderia",
          *         "name": "Panadería"
          *       },
+         *       "locality": {
+         *         "slug": "mantilla",
+         *         "name": "Mantilla",
+         *         "province": "Corrientes"
+         *       },
          *       "photoUrl": null,
          *       "channels": {
          *         "whatsapp": {
@@ -2496,7 +2511,9 @@ export interface components {
          *       "offersDelivery": true,
          *       "isPaused": false,
          *       "lat": -28.7506,
-         *       "lng": -58.6537
+         *       "lng": -58.6537,
+         *       "ratingAverage": 4.5,
+         *       "ratingCount": 2
          *     }
          */
         OwnerBusiness: {
@@ -2508,6 +2525,11 @@ export interface components {
                 slug: string;
                 name: string;
             };
+            locality: {
+                slug: string;
+                name: string;
+                province: string;
+            };
             photoUrl: string | null;
             channels: {
                 whatsapp: components["schemas"]["OwnerContactChannel"] | null;
@@ -2518,6 +2540,10 @@ export interface components {
             isPaused: boolean;
             lat: number | null;
             lng: number | null;
+            /** @description Promedio de calificaciones redondeado a 1 decimal, o null si no tiene reseñas */
+            ratingAverage: number | null;
+            /** @description Cantidad total de calificaciones recibidas */
+            ratingCount: number;
         };
         OwnerContactChannel: {
             value: string;

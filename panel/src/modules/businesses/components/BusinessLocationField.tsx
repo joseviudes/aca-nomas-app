@@ -1,11 +1,17 @@
 import { cx } from '../../../shared/ui/class-names';
 import { LeafletMap } from '../../../shared/ui/LeafletMap';
 import { CheckIcon } from '../../../shared/ui/PanelIcons';
-import { DEFAULT_MAP_ZOOM, MANTILLA_CENTER, hasCoordinates } from '../domain/business-location';
+import {
+  DEFAULT_MAP_ZOOM,
+  MANTILLA_CENTER,
+  hasCoordinates,
+  type MapPoint,
+} from '../domain/business-location';
 
 export type BusinessLocationFieldProps = {
   lat: number | null;
   lng: number | null;
+  defaultCenter?: MapPoint;
   businessName: string;
   canEdit: boolean;
   disabled?: boolean;
@@ -16,6 +22,7 @@ export type BusinessLocationFieldProps = {
 export function BusinessLocationField({
   lat,
   lng,
+  defaultCenter = MANTILLA_CENTER,
   businessName,
   canEdit,
   disabled = false,
@@ -69,7 +76,7 @@ export function BusinessLocationField({
             )}
           >
             <LeafletMap
-              center={location ?? MANTILLA_CENTER}
+              center={location ?? defaultCenter}
               zoom={DEFAULT_MAP_ZOOM}
               markers={
                 location

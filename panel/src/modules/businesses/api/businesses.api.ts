@@ -2,10 +2,12 @@ import { MAX_PAGE_SIZE } from '../../../shared/api/contract/api-constants.genera
 import { http } from '../../../shared/api/http-client';
 import {
   categoryListResponseSchema,
+  localityListResponseSchema,
   ownerBusinessListResponseSchema,
   ownerBusinessSchema,
   type Category,
   type CreateBusinessBody,
+  type LocalityOption,
   type OwnerBusiness,
   type UpdateBusinessBody,
 } from '../schemas/business-profile.schema';
@@ -13,6 +15,13 @@ import {
 export async function listCategories(): Promise<Category[]> {
   const response = await http.get(`/categories?page=1&limit=${MAX_PAGE_SIZE}`, {
     schema: categoryListResponseSchema,
+  });
+  return response.data;
+}
+
+export async function listLocalities(): Promise<LocalityOption[]> {
+  const response = await http.get(`/localities?page=1&limit=${MAX_PAGE_SIZE}`, {
+    schema: localityListResponseSchema,
   });
   return response.data;
 }
@@ -41,6 +50,7 @@ export interface BusinessProfileAdapter {
   createBusiness: (body: CreateBusinessBody) => Promise<OwnerBusiness>;
   updateBusiness: (slug: string, body: UpdateBusinessBody) => Promise<OwnerBusiness>;
   listCategories: () => Promise<Category[]>;
+  listLocalities: () => Promise<LocalityOption[]>;
 }
 
 export const defaultBusinessProfileAdapter: BusinessProfileAdapter = {
@@ -48,4 +58,5 @@ export const defaultBusinessProfileAdapter: BusinessProfileAdapter = {
   createBusiness,
   updateBusiness,
   listCategories,
+  listLocalities,
 };

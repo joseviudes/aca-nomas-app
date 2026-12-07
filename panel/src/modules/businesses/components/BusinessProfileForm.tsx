@@ -8,11 +8,13 @@ import {
   businessProfileFormSchema,
   type BusinessProfileFormValues,
   type Category,
+  type LocalityOption,
   type PaymentMethod,
 } from '../schemas/business-profile.schema';
 import { BusinessLocationField } from './BusinessLocationField';
 
-type FormField = 'name' | 'categorySlug' | 'description' | 'whatsapp' | 'instagram' | 'lat';
+type FormField =
+  'name' | 'categorySlug' | 'localitySlug' | 'description' | 'whatsapp' | 'instagram' | 'lat';
 type FieldErrors = Partial<Record<FormField, string>>;
 
 export type BusinessProfileFormProps = {
@@ -21,6 +23,7 @@ export type BusinessProfileFormProps = {
   hideActionBar?: boolean;
   initialValues: BusinessProfileFormValues;
   categories: Category[];
+  localities?: readonly LocalityOption[];
   isCreating: boolean;
   isSaving: boolean;
   saveError: string | null;
@@ -34,6 +37,7 @@ export type BusinessProfileFormProps = {
 const VALIDATED_FIELDS = new Set<string>([
   'name',
   'categorySlug',
+  'localitySlug',
   'description',
   'whatsapp',
   'instagram',
@@ -46,6 +50,7 @@ export function BusinessProfileForm({
   hideActionBar = false,
   initialValues,
   categories,
+  localities = [],
   isCreating,
   isSaving,
   saveError,
@@ -128,6 +133,10 @@ export function BusinessProfileForm({
   const descriptionCount = values.description.length;
   const isDescriptionOverLimit = descriptionCount > MAX_DESCRIPTION_LENGTH;
   const submitLabel = isSaving ? 'Guardando…' : isCreating ? 'Crear ficha' : 'Guardar cambios';
+  const selectedLocality = localities.find((locality) => locality.slug === values.localitySlug);
+  const localityCenter = selectedLocality
+    ? { lat: selectedLocality.lat, lng: selectedLocality.lng }
+    : undefined;
 
   return (
     <form id={formId} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
@@ -195,6 +204,40 @@ export function BusinessProfileForm({
                 </p>
               )}
             </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="business-locality" className="text-sm font-bold">
+              Localidad
+            </label>
+            <select
+              id="business-locality"
+              name="localitySlug"
+              value={values.localitySlug}
+              onChange={(event) => updateField('localitySlug', event.target.value)}
+              disabled={isSaving}
+              aria-invalid={fieldErrors.localitySlug ? true : undefined}
+              aria-describedby={fieldErrors.localitySlug ? 'business-locality-error' : undefined}
+              className={cx(
+                'h-12 w-full rounded-field border bg-surface px-4 text-base text-ink',
+                fieldErrors.localitySlug ? 'border-2 border-ink' : 'border-line',
+              )}
+            >
+              <option value="">Elegí una localidad</option>
+              {localities.map((locality) => (
+                <option key={locality.slug} value={locality.slug}>
+                  {locality.name}, {locality.province}
+                </option>
+              ))}
+            </select>
+            {fieldErrors.localitySlug && (
+              <p
+                id="business-locality-error"
+                className="rounded-field bg-alert px-3 py-2 text-sm text-ink"
+              >
+                {fieldErrors.localitySlug}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -368,6 +411,7 @@ export function BusinessProfileForm({
         <BusinessLocationField
           lat={values.lat}
           lng={values.lng}
+          defaultCenter={localityCenter}
           businessName={values.name.trim() || 'Tu negocio'}
           canEdit={!isCreating}
           disabled={isSaving}

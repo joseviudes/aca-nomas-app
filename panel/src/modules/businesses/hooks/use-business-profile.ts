@@ -9,6 +9,7 @@ import {
 import type {
   BusinessProfileFormValues,
   Category,
+  LocalityOption,
   OwnerBusiness,
 } from '../schemas/business-profile.schema';
 
@@ -20,6 +21,7 @@ export function useBusinessProfile(
   const [status, setStatus] = useState<BusinessProfileStatus>('loading');
   const [profile, setProfile] = useState<OwnerBusiness | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [localities, setLocalities] = useState<LocalityOption[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -32,11 +34,12 @@ export function useBusinessProfile(
     isMountedRef.current = true;
     const requestId = ++requestIdRef.current;
 
-    Promise.all([adapter.getMyBusiness(), adapter.listCategories()])
-      .then(([loadedProfile, loadedCategories]) => {
+    Promise.all([adapter.getMyBusiness(), adapter.listCategories(), adapter.listLocalities()])
+      .then(([loadedProfile, loadedCategories, loadedLocalities]) => {
         if (!isMountedRef.current || requestId !== requestIdRef.current) return;
         setProfile(loadedProfile);
         setCategories(loadedCategories);
+        setLocalities(loadedLocalities);
         setLoadError(null);
         setStatus('ready');
       })
@@ -58,11 +61,12 @@ export function useBusinessProfile(
     setSaveError(null);
     setSaveSuccess(null);
 
-    Promise.all([adapter.getMyBusiness(), adapter.listCategories()])
-      .then(([loadedProfile, loadedCategories]) => {
+    Promise.all([adapter.getMyBusiness(), adapter.listCategories(), adapter.listLocalities()])
+      .then(([loadedProfile, loadedCategories, loadedLocalities]) => {
         if (!isMountedRef.current || requestId !== requestIdRef.current) return;
         setProfile(loadedProfile);
         setCategories(loadedCategories);
+        setLocalities(loadedLocalities);
         setLoadError(null);
         setStatus('ready');
       })
@@ -123,6 +127,7 @@ export function useBusinessProfile(
     status,
     profile,
     categories,
+    localities,
     loadError,
     isSaving,
     saveError,

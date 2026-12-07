@@ -24,6 +24,7 @@ export const PAYMENT_METHOD_OPTIONS: readonly PaymentMethodOption[] = [
 export const EMPTY_BUSINESS_FORM: BusinessProfileFormValues = {
   name: '',
   categorySlug: '',
+  localitySlug: '',
   description: '',
   whatsapp: '',
   whatsappPublic: true,
@@ -58,14 +59,18 @@ function arePaymentMethodsEqual(
   return nextMethods.every((method) => currentSet.has(method));
 }
 
-export function profileToFormValues(profile: OwnerBusiness | null): BusinessProfileFormValues {
+export function profileToFormValues(
+  profile: OwnerBusiness | null,
+  defaultLocalitySlug = '',
+): BusinessProfileFormValues {
   if (!profile) {
-    return { ...EMPTY_BUSINESS_FORM, paymentMethods: [] };
+    return { ...EMPTY_BUSINESS_FORM, localitySlug: defaultLocalitySlug, paymentMethods: [] };
   }
 
   return {
     name: profile.name,
     categorySlug: profile.category.slug,
+    localitySlug: profile.locality.slug,
     description: profile.description ?? '',
     whatsapp: profile.channels.whatsapp?.value ?? '',
     whatsappPublic: profile.channels.whatsapp?.isPublic ?? true,
@@ -94,6 +99,7 @@ export function formValuesToCreateBody(values: BusinessProfileFormValues): Creat
   return {
     name: values.name.trim(),
     categorySlug: values.categorySlug.trim(),
+    localitySlug: values.localitySlug.trim(),
     description: description.length > 0 ? description : null,
     ...(Object.keys(channels).length > 0 ? { channels } : {}),
     paymentMethods: [...new Set(values.paymentMethods)],
@@ -115,6 +121,11 @@ export function formValuesToUpdateBody(
   const categorySlug = values.categorySlug.trim();
   if (categorySlug !== current.category.slug) {
     patch.categorySlug = categorySlug;
+  }
+
+  const localitySlug = values.localitySlug.trim();
+  if (localitySlug !== current.locality.slug) {
+    patch.localitySlug = localitySlug;
   }
 
   const trimmedDescription = values.description.trim();
@@ -167,6 +178,7 @@ export function isProfileDirty(
 ): boolean {
   if (initial.name.trim() !== draft.name.trim()) return true;
   if (initial.categorySlug.trim() !== draft.categorySlug.trim()) return true;
+  if (initial.localitySlug.trim() !== draft.localitySlug.trim()) return true;
   if (initial.description.trim() !== draft.description.trim()) return true;
   if (normalizeWhatsapp(initial.whatsapp) !== normalizeWhatsapp(draft.whatsapp)) return true;
   if (initial.whatsappPublic !== draft.whatsappPublic) return true;

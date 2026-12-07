@@ -14,7 +14,7 @@ export type AuthSplitLayoutProps = {
 const HIGHLIGHTS = [
   'Estado abierto/cerrado automático',
   'Contacto directo por WhatsApp',
-  'Gratis para comercios de Mantilla',
+  'Gratis para comercios locales',
 ] as const;
 
 export function AuthSplitLayout({ activeTab, title, subtitle, children }: AuthSplitLayoutProps) {
