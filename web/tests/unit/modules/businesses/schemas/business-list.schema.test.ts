@@ -21,6 +21,8 @@ const openApiExample = {
       lng: -58.6531,
       distanceMeters: null,
       distanceFormatted: null,
+      ratingAverage: null,
+      ratingCount: 0,
     },
     {
       slug: 'kiosco-la-esquina',
@@ -33,6 +35,8 @@ const openApiExample = {
       lng: null,
       distanceMeters: null,
       distanceFormatted: null,
+      ratingAverage: null,
+      ratingCount: 0,
     },
   ],
   page: 3,

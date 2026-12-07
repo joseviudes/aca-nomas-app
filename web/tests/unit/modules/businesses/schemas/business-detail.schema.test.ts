@@ -39,6 +39,8 @@ const swaggerExample = {
   directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537',
   paymentMethods: ['cash', 'transfer'],
   offersDelivery: true,
+  ratingAverage: null,
+  ratingCount: 0,
 };
 
 function withSchedule(schedule: Partial<typeof swaggerExample.schedule>) {

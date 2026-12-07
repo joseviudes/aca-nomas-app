@@ -1,9 +1,11 @@
+import { FavoriteButton } from '@/modules/favorites';
 import { cx } from '@/shared/ui/class-names';
 import { statusText } from '../domain/business-status-text';
 import type { BusinessDetail as BusinessDetailData } from '../schemas/business-detail.schema';
 import { BusinessPaymentTags } from './BusinessPaymentTags';
 import { BusinessPhoto } from './BusinessPhoto';
 import { BusinessStatusBadge } from './BusinessStatusBadge';
+import { RatingBadge } from './RatingBadge';
 import { WeeklySchedule } from './WeeklySchedule';
 
 type BusinessDetailProps = {
@@ -31,12 +33,20 @@ export function BusinessDetailHeader({ business, now }: BusinessDetailProps) {
         <div className="absolute top-3.5 left-3.5">
           <BusinessStatusBadge state={business.status.state} />
         </div>
+        <FavoriteButton
+          slug={business.slug}
+          businessName={business.name}
+          className="absolute top-3.5 right-3.5 z-10"
+        />
       </BusinessPhoto>
 
       <div className="flex min-w-0 flex-col gap-2 p-5 break-words sm:p-6">
-        <p className="self-start rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-brand uppercase">
-          {business.category.name} · {business.locality.name}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="self-start rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-brand uppercase">
+            {business.category.name} · {business.locality.name}
+          </p>
+          <RatingBadge ratingAverage={business.ratingAverage} ratingCount={business.ratingCount} />
+        </div>
         <h1 className="font-display text-3xl leading-tight font-bold text-balance md:text-4xl">
           {business.name}
         </h1>

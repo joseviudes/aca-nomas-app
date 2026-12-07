@@ -67,6 +67,8 @@ export const businessDetailSchema = z.object({
   directionsUrl: z.url().nullable(),
   paymentMethods: z.array(paymentMethodSchema),
   offersDelivery: z.boolean(),
+  ratingAverage: z.number().nullable().default(null),
+  ratingCount: z.number().int().min(0).default(0),
 });
 
 export type BusinessDetail = z.infer<typeof businessDetailSchema>;

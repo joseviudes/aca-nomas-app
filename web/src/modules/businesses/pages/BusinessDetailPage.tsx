@@ -5,6 +5,7 @@ import { BusinessContactCard } from '../components/BusinessContactCard';
 import { BusinessDetailBody, BusinessDetailHeader } from '../components/BusinessDetail';
 import { BusinessDetailError } from '../components/BusinessDetailError';
 import { BusinessLocationMap } from '../components/BusinessLocationMap';
+import { BusinessReviewsSection } from '../components/BusinessReviewsSection';
 import { businessDetailPath } from '../domain/business-display';
 import { parseDirectionsCoords } from '../domain/map-bounds';
 
@@ -58,6 +59,14 @@ export async function BusinessDetailPage({ slug }: { slug: string }) {
           />
         </div>
       )}
+
+      <div className="order-5 lg:col-start-1 lg:row-start-3">
+        <BusinessReviewsSection
+          slug={business.slug}
+          initialRatingAverage={business.ratingAverage}
+          initialRatingCount={business.ratingCount}
+        />
+      </div>
     </article>
   );
 }

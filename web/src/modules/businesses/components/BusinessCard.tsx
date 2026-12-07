@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { FavoriteButton } from '@/modules/favorites';
 import { cx } from '@/shared/ui/class-names';
 import { businessDetailPath } from '../domain/business-display';
 import { statusText } from '../domain/business-status-text';
@@ -6,6 +7,7 @@ import { formatBusinessCategoryMeta } from '../domain/distance';
 import type { BusinessListItem } from '../schemas/business-list.schema';
 import { BusinessPhoto } from './BusinessPhoto';
 import { BusinessStatusBadge } from './BusinessStatusBadge';
+import { RatingBadge } from './RatingBadge';
 
 const DEFAULT_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
@@ -59,6 +61,11 @@ export function BusinessCard({
             className="absolute inset-0 z-10 rounded-t-card focus-visible:-outline-offset-2"
           />
         )}
+        <FavoriteButton
+          slug={business.slug}
+          businessName={business.name}
+          className="absolute top-3 right-3 z-20"
+        />
         <BusinessPhoto
           photoUrl={business.photoUrl}
           businessName={business.name}
@@ -75,6 +82,11 @@ export function BusinessCard({
             {formatBusinessCategoryMeta(business.category.name, distanceLabel)}
           </p>
           <h3 className="font-display text-lg leading-snug font-bold text-ink">{business.name}</h3>
+          <RatingBadge
+            ratingAverage={business.ratingAverage}
+            ratingCount={business.ratingCount}
+            className="mt-0.5"
+          />
           {statusLine && (
             <p
               className={cx(

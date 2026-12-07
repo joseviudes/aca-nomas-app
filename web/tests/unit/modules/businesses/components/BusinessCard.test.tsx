@@ -135,4 +135,26 @@ describe('BusinessCard', () => {
     expect(screen.queryByText('Hace envíos')).toBeNull();
     expect(screen.queryByText('Solo en local')).toBeNull();
   });
+
+  it('shows RatingBadge only when ratingAverage is set and ratingCount is greater than 0', () => {
+    const { rerender } = render(
+      <BusinessCard business={{ ...baseBusiness, ratingAverage: 4.8, ratingCount: 3 }} />,
+    );
+    expect(screen.getByText('4,8')).toBeTruthy();
+    expect(screen.getByText('(3)')).toBeTruthy();
+
+    rerender(<BusinessCard business={{ ...baseBusiness, ratingAverage: null, ratingCount: 0 }} />);
+    expect(screen.queryByText('4,8')).toBeNull();
+    expect(screen.queryByText('(3)')).toBeNull();
+  });
+
+  it('renders FavoriteButton as a sibling outside any link or button', () => {
+    render(<BusinessCard business={baseBusiness} />);
+
+    const favButton = screen.getByRole('button', {
+      name: `Guardar ${baseBusiness.name} en favoritos`,
+    });
+    expect(favButton.closest('a')).toBeNull();
+    expect(favButton.parentElement?.closest('button')).toBeNull();
+  });
 });
