@@ -7,10 +7,11 @@ import { useAuth } from '../hooks/auth-context';
 
 type AccountMenuProps = {
   panelRegisterUrl?: string;
+  savedCount?: number;
 };
 
 // Menú desplegable de cuenta en el encabezado (estilo Airbnb en móvil: hamburguesa + usuario).
-export function AccountMenu({ panelRegisterUrl }: AccountMenuProps) {
+export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) {
   const { status, user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -136,9 +137,14 @@ export function AccountMenu({ panelRegisterUrl }: AccountMenuProps) {
                 href="/guardados"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center rounded-field px-3 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-mint hover:text-brand"
+                className="flex min-h-11 items-center justify-between gap-2 rounded-field px-3 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-mint hover:text-brand"
               >
-                Mis guardados
+                <span>Mis guardados</span>
+                {typeof savedCount === 'number' && savedCount > 0 && (
+                  <span className="rounded-full bg-mint px-2 py-0.5 text-xs font-bold text-brand tabular-nums">
+                    {savedCount}
+                  </span>
+                )}
               </Link>
               <button
                 type="button"

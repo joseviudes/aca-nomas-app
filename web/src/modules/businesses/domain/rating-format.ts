@@ -41,6 +41,6 @@ export function getReviewErrorMessage(code: string | null): string {
     case 'NETWORK_ERROR':
       return 'No se pudo conectar con el servidor. Verificá tu conexión e intentá de nuevo.';
     default:
-      return 'No pudimos guardar tu calificación en este momento. Intentá de nuevo.';
+      return 'No pudimos actualizar tu calificación en este momento. Intentá de nuevo.';
   }
 }
