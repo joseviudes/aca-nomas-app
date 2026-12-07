@@ -50,6 +50,7 @@ describe('OwnerBusinessService.create', () => {
       name: 'Panadería La Espiga',
       description: 'Pan casero y facturas.',
       category: { slug: 'panaderia', name: 'Panadería' },
+      locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
       photoUrl: null,
       channels: {
         whatsapp: { value: '+5493794123456', isPublic: true },
@@ -61,8 +62,41 @@ describe('OwnerBusinessService.create', () => {
       // La ubicación se marca después, al editar (US-18).
       lat: null,
       lng: null,
+      ratingAverage: null,
+      ratingCount: 0,
     });
     expect(ownerBusinessSchema.safeParse(business).success).toBe(true);
+  });
+
+  it('creates a business in the requested localitySlug and rejects unknown localitySlug', async () => {
+    const business = await service.create(OWNER, create({ ...bakery, localitySlug: 'goya' }));
+
+    expect(business.locality).toEqual({ slug: 'goya', name: 'Goya', province: 'Corrientes' });
+
+    const invalid = service.create(
+      'user-2',
+      create({ ...bakery, localitySlug: 'localidad-inexistente' }),
+    );
+    await expect(invalid).rejects.toBeInstanceOf(ValidationError);
+    await expect(invalid).rejects.toMatchObject({
+      details: [{ path: 'body.localitySlug', message: 'No existe esa localidad' }],
+    });
+  });
+
+  it('updates localitySlug and rejects unknown localitySlug on update', async () => {
+    store.seed({ ownerId: OWNER, slug: 'panaderia-la-espiga', ratingAverage: 4.5, ratingCount: 2 });
+
+    const updated = await service.update('panaderia-la-espiga', edit({ localitySlug: 'goya' }));
+
+    expect(updated.locality).toEqual({ slug: 'goya', name: 'Goya', province: 'Corrientes' });
+    expect(updated.ratingAverage).toBe(4.5);
+    expect(updated.ratingCount).toBe(2);
+
+    const invalid = service.update('panaderia-la-espiga', edit({ localitySlug: 'no-existe' }));
+    await expect(invalid).rejects.toBeInstanceOf(ValidationError);
+    await expect(invalid).rejects.toMatchObject({
+      details: [{ path: 'body.localitySlug', message: 'No existe esa localidad' }],
+    });
   });
 
   it('lo asigna al dueño de la sesión y a la localidad del MVP, no a lo que mande el cliente', async () => {

@@ -9,6 +9,7 @@ export interface OwnerBusinessEntry {
   description: string | null;
   photoKey: string | null;
   category: { slug: string; name: string };
+  locality: { slug: string; name: string; province: string };
   channels: ContactChannelEntry[];
   paymentMethods: PaymentMethod[];
   offersDelivery: boolean;
@@ -16,6 +17,8 @@ export interface OwnerBusinessEntry {
   // Las dos o ninguna (US-18): la base lo exige con un check.
   latitude: number | null;
   longitude: number | null;
+  ratingAverage: number | null;
+  ratingCount: number;
 }
 
 // Lo que hace falta para guardar un negocio nuevo. El slug ya viene resuelto (RN-05).
@@ -35,6 +38,7 @@ export interface NewBusiness {
 export interface BusinessChanges {
   name?: string | undefined;
   categoryId?: string | undefined;
+  localityId?: string | undefined;
   // null deja el negocio sin descripción.
   description?: string | null | undefined;
   // Por canal: null lo borra, un valor lo crea o lo reemplaza. Un canal ausente queda como está.
@@ -53,6 +57,8 @@ export interface OwnerBusinessRepository {
   findSlugsStartingWith(prefix: string): Promise<string[]>;
   // null si ningún rubro tiene ese slug.
   findCategoryIdBySlug(slug: string): Promise<string | null>;
+  // null si ninguna localidad tiene ese slug.
+  findLocalityIdBySlug(slug: string): Promise<string | null>;
   // El MVP tiene una sola localidad (D-20): la más antigua. null si no hay ninguna.
   findDefaultLocalityId(): Promise<string | null>;
   create(data: NewBusiness): Promise<OwnerBusinessEntry>;

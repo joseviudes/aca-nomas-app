@@ -14,6 +14,7 @@ import {
 const validForm = {
   name: 'Panadería La Espiga',
   categorySlug: 'panaderia',
+  localitySlug: 'mantilla',
   description: 'Pan casero y facturas.',
   whatsapp: '+5493794123456',
   whatsappPublic: true,
@@ -50,6 +51,7 @@ describe('business-profile.schema', () => {
       name: 'Panadería La Espiga',
       description: null,
       category: { slug: 'panaderia', name: 'Panadería' },
+      locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
       photoUrl: null,
       channels: {
         whatsapp: { value: '+5493794123456', isPublic: false },
@@ -60,6 +62,8 @@ describe('business-profile.schema', () => {
       isPaused: false,
       lat: null,
       lng: null,
+      ratingAverage: null,
+      ratingCount: 0,
     });
 
     expect(business.description).toBeNull();
@@ -123,9 +127,13 @@ describe('business-profile.schema', () => {
     expect(longResult.success).toBe(false);
   });
 
-  it('rejects empty categorySlug', () => {
-    const result = businessProfileFormSchema.safeParse({ ...validForm, categorySlug: '' });
-    expect(result.success).toBe(false);
+  it('rejects empty categorySlug and localitySlug', () => {
+    expect(businessProfileFormSchema.safeParse({ ...validForm, categorySlug: '' }).success).toBe(
+      false,
+    );
+    expect(businessProfileFormSchema.safeParse({ ...validForm, localitySlug: '' }).success).toBe(
+      false,
+    );
   });
 
   it('enforces MAX_DESCRIPTION_LENGTH from the contract', () => {

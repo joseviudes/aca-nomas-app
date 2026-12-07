@@ -26,6 +26,8 @@ import {
   categoryListResponseSchema,
   categorySchema,
   createBusinessBodySchema,
+  localityListResponseSchema,
+  localityOptionSchema,
   ownerBusinessListResponseSchema,
   ownerBusinessSchema,
   ownerContactChannelSchema,
@@ -34,6 +36,8 @@ import {
   type Category,
   type CategoryListResponse,
   type CreateBusinessBody,
+  type LocalityListResponse,
+  type LocalityOption,
   type OwnerBusiness,
   type OwnerBusinessListResponse,
   type OwnerContactChannel,
@@ -76,6 +80,8 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
   it('covers business Category and owner business schemas from the contract', () => {
     expectTypeOf<ApiSchemas['Category']>().toExtend<Category>();
     expectTypeOf<ApiSchemas['CategoryListResponse']>().toExtend<CategoryListResponse>();
+    expectTypeOf<ApiSchemas['Locality']>().toExtend<LocalityOption>();
+    expectTypeOf<ApiSchemas['LocalityListResponse']>().toExtend<LocalityListResponse>();
     expectTypeOf<ApiSchemas['OwnerContactChannel']>().toExtend<OwnerContactChannel>();
     expectTypeOf<ApiSchemas['OwnerBusiness']>().toExtend<OwnerBusiness>();
     expectTypeOf<ApiSchemas['OwnerBusinessListResponse']>().toExtend<OwnerBusinessListResponse>();
@@ -120,6 +126,7 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
     const base = {
       name: 'Panadería La Espiga',
       categorySlug: 'panaderia',
+      localitySlug: 'mantilla',
       description: '',
       whatsapp: '',
       whatsappPublic: true,
@@ -268,6 +275,17 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
     expect(parsed.data.length).toBeGreaterThan(0);
     for (const item of parsed.data) {
       expect(item).toMatchObject(categorySchema.parse(item));
+    }
+  });
+
+  it('LocalityListResponse example passes localityListResponseSchema and localityOptionSchema', () => {
+    const example = document.components?.schemas?.LocalityListResponse?.example;
+    const parsed = localityListResponseSchema.parse(example);
+
+    expect(example).toMatchObject(parsed);
+    expect(parsed.data.length).toBeGreaterThan(0);
+    for (const item of parsed.data) {
+      expect(item).toMatchObject(localityOptionSchema.parse(item));
     }
   });
 

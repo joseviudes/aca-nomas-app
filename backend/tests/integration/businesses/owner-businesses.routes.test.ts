@@ -99,6 +99,7 @@ describe('POST /api/businesses', () => {
       name: 'Panadería La Espiga',
       description: 'Pan casero y facturas.',
       category: { slug: 'panaderia', name: 'Panadería' },
+      locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
       photoUrl: null,
       channels: { whatsapp: { value: '+543794123456', isPublic: true }, instagram: null },
       paymentMethods: ['cash', 'transfer'],
@@ -107,6 +108,8 @@ describe('POST /api/businesses', () => {
       // La ubicación se marca después, al editar (US-18).
       lat: null,
       lng: null,
+      ratingAverage: null,
+      ratingCount: 0,
     });
     expect(api.store.bySlug('panaderia-la-espiga')?.ownerId).toBe('user-1');
   });
@@ -592,6 +595,7 @@ describe('GET /api/me/businesses', () => {
           name: 'Panadería La Espiga',
           description: 'Pan casero.',
           category: { slug: 'panaderia', name: 'Panadería' },
+          locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
           photoUrl: null,
           channels: { whatsapp: null, instagram: { value: 'laespiga', isPublic: false } },
           paymentMethods: ['cash'],
@@ -599,12 +603,50 @@ describe('GET /api/me/businesses', () => {
           isPaused: false,
           lat: null,
           lng: null,
+          ratingAverage: null,
+          ratingCount: 0,
         },
       ],
       page: 1,
       limit: 20,
       total: 1,
     });
+  });
+
+  it('creates and updates localitySlug and returns 400 when localitySlug does not exist', async () => {
+    const cookie = api.asUser('user-1');
+
+    const created = await api.send('POST', '/businesses', {
+      cookie,
+      body: { ...bakery, localitySlug: 'goya' },
+    });
+    expect(created.status).toBe(201);
+    expect(await created.json()).toMatchObject({
+      slug: 'panaderia-la-espiga',
+      locality: { slug: 'goya', name: 'Goya', province: 'Corrientes' },
+      ratingAverage: null,
+      ratingCount: 0,
+    });
+
+    const updated = await api.send('PATCH', '/businesses/panaderia-la-espiga', {
+      cookie,
+      body: { localitySlug: 'mantilla' },
+    });
+    expect(updated.status).toBe(200);
+    expect(await updated.json()).toMatchObject({
+      locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
+    });
+
+    const invalid = await api.send('PATCH', '/businesses/panaderia-la-espiga', {
+      cookie,
+      body: { localitySlug: 'no-existe' },
+    });
+    const error = (await invalid.json()) as ErrorBody;
+    expect(invalid.status).toBe(400);
+    expect(error.error.code).toBe('VALIDATION_ERROR');
+    expect(error.error.details).toEqual([
+      { path: 'body.localitySlug', message: 'No existe esa localidad' },
+    ]);
   });
 
   it('responde 400 con un limit fuera de rango', async () => {

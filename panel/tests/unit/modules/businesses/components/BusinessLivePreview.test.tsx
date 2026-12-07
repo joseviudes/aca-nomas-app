@@ -5,6 +5,7 @@ import { BusinessLivePreview } from '../../../../../src/modules/businesses/compo
 import type {
   BusinessProfileFormValues,
   Category,
+  LocalityOption,
 } from '../../../../../src/modules/businesses/schemas/business-profile.schema';
 
 const CATEGORIES: Category[] = [
@@ -12,9 +13,20 @@ const CATEGORIES: Category[] = [
   { slug: 'almacen', name: 'Almacén' },
 ];
 
+const LOCALITIES: LocalityOption[] = [
+  {
+    slug: 'bella-vista',
+    name: 'Bella Vista',
+    province: 'Corrientes',
+    lat: -28.5082,
+    lng: -59.0445,
+  },
+];
+
 const BASE_VALUES: BusinessProfileFormValues = {
   name: 'Panadería La Espiga',
   categorySlug: 'panaderia',
+  localitySlug: 'bella-vista',
   description: 'Pan casero y facturas recién horneadas.',
   whatsapp: '+5493794123456',
   whatsappPublic: true,
@@ -36,6 +48,7 @@ describe('BusinessLivePreview', () => {
       <BusinessLivePreview
         values={BASE_VALUES}
         categories={CATEGORIES}
+        localities={LOCALITIES}
         photoUrl="https://cdn.example.com/panaderia.jpg"
         isPaused={false}
       />,
@@ -63,6 +76,8 @@ describe('BusinessLivePreview', () => {
         'Así ven tu página completa cuando tocan tu negocio para ver horarios y contacto.',
       ),
     ).toBeTruthy();
+    expect(screen.getByText('Panadería · Bella Vista')).toBeTruthy();
+    expect(screen.queryByText(/Mantilla/)).toBeNull();
     expect(screen.getByText('Pan casero y facturas recién horneadas.')).toBeTruthy();
     expect(screen.getByText('Escribir por WhatsApp')).toBeTruthy();
     // Instagram está oculto (RN-06).

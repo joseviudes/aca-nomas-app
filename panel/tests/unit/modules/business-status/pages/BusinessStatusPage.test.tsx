@@ -7,7 +7,7 @@ import type { OwnerBusinessStatus } from '../../../../../src/modules/business-st
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-const ownerBusinessResponse = () =>
+const ownerBusinessResponse = (overrides: Record<string, unknown> = {}) =>
   json({
     data: [
       {
@@ -17,6 +17,10 @@ const ownerBusinessResponse = () =>
         photoUrl: null,
         offersDelivery: true,
         category: { slug: 'panaderia', name: 'Panadería' },
+        locality: { slug: 'bella-vista', name: 'Bella Vista', province: 'Corrientes' },
+        ratingAverage: 4.8,
+        ratingCount: 3,
+        ...overrides,
       },
     ],
     page: 1,
@@ -202,5 +206,87 @@ describe('BusinessStatusPage', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('conexión');
     expect(screen.getByText('Abierto ahora')).toBeTruthy();
+  });
+
+  it('displays dynamic locality, formatted rating summary, and copies public link with accessible feedback', async () => {
+    const openStatus: OwnerBusinessStatus = {
+      state: 'open',
+      reason: 'within_hours',
+      closesAt: null,
+      nextOpeningAt: null,
+      isPaused: false,
+      closedToday: false,
+    };
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/me/businesses')) return Promise.resolve(ownerBusinessResponse());
+        if (url.endsWith('/status')) return Promise.resolve(json(openStatus));
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText('Bella Vista · Entregas a domicilio')).toBeTruthy();
+    expect(screen.queryByText(/Mantilla/)).toBeNull();
+    expect(screen.getByText('4,8 · 3 calificaciones')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }));
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith('http://localhost:3001/negocios/panaderia-la-espiga');
+      expect(screen.getByRole('button', { name: 'Enlace copiado' })).toBeTruthy();
+      expect(screen.getByRole('status').textContent).toBe('Enlace copiado');
+    });
+  });
+
+  it('hides rating summary when business has no ratings and tolerates clipboard rejection', async () => {
+    const openStatus: OwnerBusinessStatus = {
+      state: 'open',
+      reason: 'within_hours',
+      closesAt: null,
+      nextOpeningAt: null,
+      isPaused: false,
+      closedToday: false,
+    };
+
+    const writeText = vi.fn().mockRejectedValue(new Error('Permission denied'));
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/me/businesses')) {
+          return Promise.resolve(ownerBusinessResponse({ ratingAverage: null, ratingCount: 0 }));
+        }
+        if (url.endsWith('/status')) return Promise.resolve(json(openStatus));
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+
+    renderPage();
+
+    const copyButton = await screen.findByRole('button', { name: 'Copiar enlace' });
+    expect(screen.queryByText(/calificaci/)).toBeNull();
+
+    fireEvent.click(copyButton);
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByRole('button', { name: 'Copiar enlace' })).toBeTruthy();
   });
 });

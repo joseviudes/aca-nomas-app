@@ -5,10 +5,12 @@ import {
   createBusiness,
   getMyBusiness,
   listCategories,
+  listLocalities,
   updateBusiness,
 } from '../../../../../src/modules/businesses/api/businesses.api';
 import type {
   Category,
+  LocalityOption,
   OwnerBusiness,
 } from '../../../../../src/modules/businesses/schemas/business-profile.schema';
 
@@ -17,11 +19,29 @@ const CATEGORIES_FIXTURE: Category[] = [
   { slug: 'panaderia', name: 'Panadería' },
 ];
 
+const LOCALITIES_FIXTURE: LocalityOption[] = [
+  {
+    slug: 'mantilla',
+    name: 'Mantilla',
+    province: 'Corrientes',
+    lat: -28.7514,
+    lng: -58.6531,
+  },
+  {
+    slug: 'bella-vista',
+    name: 'Bella Vista',
+    province: 'Corrientes',
+    lat: -28.5082,
+    lng: -59.0445,
+  },
+];
+
 const OWNER_BUSINESS_FIXTURE: OwnerBusiness = {
   slug: 'panaderia-la-espiga',
   name: 'Panadería La Espiga',
   description: 'Pan casero, facturas y tortas por encargo.',
   category: { slug: 'panaderia', name: 'Panadería' },
+  locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
   photoUrl: null,
   channels: {
     whatsapp: { value: '+5493794123456', isPublic: true },
@@ -32,6 +52,8 @@ const OWNER_BUSINESS_FIXTURE: OwnerBusiness = {
   isPaused: false,
   lat: -28.7506,
   lng: -58.6537,
+  ratingAverage: 4.5,
+  ratingCount: 2,
 };
 
 afterEach(() => {
@@ -59,6 +81,30 @@ describe('businesses.api', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toContain(`/categories?page=1&limit=${MAX_PAGE_SIZE}`);
+    expect(init.method).toBe('GET');
+    expect(init.credentials).toBe('include');
+  });
+
+  it('fetches localities from GET /localities with MAX_PAGE_SIZE and credentials included', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: LOCALITIES_FIXTURE,
+          page: 1,
+          limit: MAX_PAGE_SIZE,
+          total: LOCALITIES_FIXTURE.length,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const localities = await listLocalities();
+
+    expect(localities).toEqual(LOCALITIES_FIXTURE);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain(`/localities?page=1&limit=${MAX_PAGE_SIZE}`);
     expect(init.method).toBe('GET');
     expect(init.credentials).toBe('include');
   });

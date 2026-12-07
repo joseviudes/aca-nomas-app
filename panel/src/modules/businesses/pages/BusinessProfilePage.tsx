@@ -17,6 +17,7 @@ export function BusinessProfilePage() {
     status,
     profile,
     categories,
+    localities,
     loadError,
     isSaving,
     saveError,
@@ -26,7 +27,11 @@ export function BusinessProfilePage() {
     clearFeedback,
   } = useBusinessProfile();
 
-  const initialValues = useMemo(() => profileToFormValues(profile), [profile]);
+  const defaultLocalitySlug = localities[0]?.slug ?? '';
+  const initialValues = useMemo(
+    () => profileToFormValues(profile, defaultLocalitySlug),
+    [profile, defaultLocalitySlug],
+  );
   const [draftValues, setDraftValues] = useState<BusinessProfileFormValues | null>(null);
   const [discardSignal, setDiscardSignal] = useState(0);
   const previewValues = draftValues ?? initialValues;
@@ -135,6 +140,7 @@ export function BusinessProfilePage() {
               hideActionBar
               initialValues={initialValues}
               categories={categories}
+              localities={localities}
               isCreating={profile === null}
               isSaving={isSaving}
               saveError={saveError}
@@ -167,6 +173,7 @@ export function BusinessProfilePage() {
             <BusinessLivePreview
               values={previewValues}
               categories={categories}
+              localities={localities}
               photoUrl={photo.photoUrl}
               isPaused={profile?.isPaused ?? false}
             />

@@ -14,6 +14,7 @@ const BASE_PROFILE: OwnerBusiness = {
   slug: 'panaderia-la-espiga',
   name: 'Panadería La Espiga',
   category: { slug: 'panaderia', name: 'Panadería' },
+  locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
   description: 'Pan casero y facturas.',
   photoUrl: null,
   channels: {
@@ -25,6 +26,8 @@ const BASE_PROFILE: OwnerBusiness = {
   isPaused: false,
   lat: -28.7506,
   lng: -58.6537,
+  ratingAverage: 4.5,
+  ratingCount: 2,
 };
 
 describe('business-profile-mapper', () => {
@@ -37,10 +40,10 @@ describe('business-profile-mapper', () => {
     ]);
   });
 
-  it('returns an independent copy of EMPTY_BUSINESS_FORM when profile is null', () => {
-    const formValues = profileToFormValues(null);
+  it('returns an independent copy of EMPTY_BUSINESS_FORM when profile is null and applies defaultLocalitySlug', () => {
+    const formValues = profileToFormValues(null, 'bella-vista');
 
-    expect(formValues).toEqual(EMPTY_BUSINESS_FORM);
+    expect(formValues).toEqual({ ...EMPTY_BUSINESS_FORM, localitySlug: 'bella-vista' });
     expect(formValues).not.toBe(EMPTY_BUSINESS_FORM);
     expect(formValues.paymentMethods).not.toBe(EMPTY_BUSINESS_FORM.paymentMethods);
   });
@@ -58,6 +61,7 @@ describe('business-profile-mapper', () => {
     expect(profileToFormValues(profile)).toEqual({
       name: 'Panadería La Espiga',
       categorySlug: 'panaderia',
+      localitySlug: 'mantilla',
       description: '',
       whatsapp: '+5493794123456',
       whatsappPublic: false,
@@ -81,6 +85,7 @@ describe('business-profile-mapper', () => {
     const body = formValuesToCreateBody({
       name: '  Kiosco Sur  ',
       categorySlug: ' kiosco ',
+      localitySlug: ' bella-vista ',
       description: '   ',
       whatsapp: ' +54 9 (379) 412-3456 ',
       whatsappPublic: false,
@@ -95,6 +100,7 @@ describe('business-profile-mapper', () => {
     expect(body).toEqual({
       name: 'Kiosco Sur',
       categorySlug: 'kiosco',
+      localitySlug: 'bella-vista',
       description: null,
       channels: {
         whatsapp: { value: '+5493794123456', isPublic: false },
@@ -110,6 +116,7 @@ describe('business-profile-mapper', () => {
     const body = formValuesToCreateBody({
       name: 'Kiosco Sur',
       categorySlug: 'kiosco',
+      localitySlug: 'mantilla',
       description: 'Abierto todos los días',
       whatsapp: '',
       whatsappPublic: true,
@@ -124,6 +131,7 @@ describe('business-profile-mapper', () => {
     expect(body).toEqual({
       name: 'Kiosco Sur',
       categorySlug: 'kiosco',
+      localitySlug: 'mantilla',
       description: 'Abierto todos los días',
       paymentMethods: [],
       offersDelivery: false,
@@ -137,6 +145,7 @@ describe('business-profile-mapper', () => {
     const body = formValuesToCreateBody({
       name: 'Café Centro',
       categorySlug: 'cafeteria',
+      localitySlug: 'mantilla',
       description: 'Café de especialidad',
       whatsapp: '+5493794000111',
       whatsappPublic: true,
@@ -160,6 +169,7 @@ describe('business-profile-mapper', () => {
       {
         name: 'Panadería La Espiga',
         categorySlug: 'panaderia',
+        localitySlug: 'bella-vista',
         description: '',
         whatsapp: '+5493794123456',
         whatsappPublic: true,
@@ -174,6 +184,7 @@ describe('business-profile-mapper', () => {
     );
 
     expect(patch).toEqual({
+      localitySlug: 'bella-vista',
       description: null,
       channels: {
         instagram: null,
@@ -238,6 +249,7 @@ describe('business-profile-mapper', () => {
     ).toBe(false);
 
     expect(isProfileDirty(initial, { ...initial, name: 'Otro nombre' })).toBe(true);
+    expect(isProfileDirty(initial, { ...initial, localitySlug: 'bella-vista' })).toBe(true);
     expect(isProfileDirty(initial, { ...initial, offersDelivery: false })).toBe(true);
     expect(isProfileDirty(initial, { ...initial, paymentMethods: ['cash'] })).toBe(true);
     expect(isProfileDirty(initial, { ...initial, lat: 0, lng: 0 })).toBe(true);

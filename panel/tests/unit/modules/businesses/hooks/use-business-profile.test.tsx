@@ -7,6 +7,7 @@ import { useBusinessProfile } from '../../../../../src/modules/businesses/hooks/
 import type {
   BusinessProfileFormValues,
   Category,
+  LocalityOption,
   OwnerBusiness,
 } from '../../../../../src/modules/businesses/schemas/business-profile.schema';
 
@@ -15,11 +16,29 @@ const CATEGORIES_FIXTURE: Category[] = [
   { slug: 'panaderia', name: 'Panadería' },
 ];
 
+const LOCALITIES_FIXTURE: LocalityOption[] = [
+  {
+    slug: 'mantilla',
+    name: 'Mantilla',
+    province: 'Corrientes',
+    lat: -28.7514,
+    lng: -58.6531,
+  },
+  {
+    slug: 'bella-vista',
+    name: 'Bella Vista',
+    province: 'Corrientes',
+    lat: -28.5082,
+    lng: -59.0445,
+  },
+];
+
 const OWNER_BUSINESS_FIXTURE: OwnerBusiness = {
   slug: 'panaderia-la-espiga',
   name: 'Panadería La Espiga',
   description: 'Pan casero, facturas y tortas por encargo.',
   category: { slug: 'panaderia', name: 'Panadería' },
+  locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
   photoUrl: null,
   channels: {
     whatsapp: { value: '+5493794123456', isPublic: true },
@@ -30,6 +49,8 @@ const OWNER_BUSINESS_FIXTURE: OwnerBusiness = {
   isPaused: false,
   lat: -28.7506,
   lng: -58.6537,
+  ratingAverage: 4.5,
+  ratingCount: 2,
 };
 
 function createMockAdapter(
@@ -40,6 +61,7 @@ function createMockAdapter(
     createBusiness: vi.fn().mockResolvedValue(OWNER_BUSINESS_FIXTURE),
     updateBusiness: vi.fn().mockResolvedValue(OWNER_BUSINESS_FIXTURE),
     listCategories: vi.fn().mockResolvedValue(CATEGORIES_FIXTURE),
+    listLocalities: vi.fn().mockResolvedValue(LOCALITIES_FIXTURE),
     ...overrides,
   };
 }
@@ -47,6 +69,7 @@ function createMockAdapter(
 const formValues: BusinessProfileFormValues = {
   name: 'Panadería La Espiga',
   categorySlug: 'panaderia',
+  localitySlug: 'mantilla',
   description: 'Facturas recién horneadas.',
   whatsapp: '+5493794123456',
   whatsappPublic: true,
@@ -71,6 +94,7 @@ describe('useBusinessProfile', () => {
 
     expect(result.current.profile).toEqual(OWNER_BUSINESS_FIXTURE);
     expect(result.current.categories).toEqual(CATEGORIES_FIXTURE);
+    expect(result.current.localities).toEqual(LOCALITIES_FIXTURE);
     expect(result.current.loadError).toBeNull();
   });
 
@@ -149,6 +173,7 @@ describe('useBusinessProfile', () => {
       saved = await result.current.saveProfile({
         name: OWNER_BUSINESS_FIXTURE.name,
         categorySlug: OWNER_BUSINESS_FIXTURE.category.slug,
+        localitySlug: OWNER_BUSINESS_FIXTURE.locality.slug,
         description: OWNER_BUSINESS_FIXTURE.description ?? '',
         whatsapp: OWNER_BUSINESS_FIXTURE.channels.whatsapp?.value ?? '',
         whatsappPublic: OWNER_BUSINESS_FIXTURE.channels.whatsapp?.isPublic ?? true,
@@ -185,6 +210,7 @@ describe('useBusinessProfile', () => {
     expect(createBusiness).toHaveBeenCalledWith({
       name: 'Panadería La Espiga',
       categorySlug: 'panaderia',
+      localitySlug: 'mantilla',
       description: 'Facturas recién horneadas.',
       channels: {
         whatsapp: { value: '+5493794123456', isPublic: true },

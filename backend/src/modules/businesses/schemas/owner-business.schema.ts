@@ -3,11 +3,18 @@ import {
   INSTAGRAM_PATTERN_SOURCE,
   MAX_DESCRIPTION_LENGTH,
   MAX_NAME_LENGTH,
+  MAX_REVIEW_RATING,
+  MIN_REVIEW_RATING,
   SLUG_PATTERN_SOURCE,
   WHATSAPP_PATTERN_SOURCE,
 } from '../../../shared/contract/constants.js';
 import { MAX_PAGE_SIZE } from '../../../shared/pagination/pagination.js';
-import { latitudeSchema, longitudeSchema, paymentMethodsSchema } from './business.schema.js';
+import {
+  latitudeSchema,
+  localityRefSchema,
+  longitudeSchema,
+  paymentMethodsSchema,
+} from './business.schema.js';
 
 // Ficha del dueño (US-15, US-16 y US-17): el cuerpo para crearla y editarla, y lo que devuelve el
 // panel. Es lo que ve el dueño, con los canales ocultos incluidos: la ficha pública es
@@ -35,6 +42,12 @@ const categorySlugSchema = z
   .string()
   .regex(new RegExp(SLUG_PATTERN_SOURCE), { message: 'Tiene que ser el slug de un rubro' })
   .meta({ description: 'Slug de un rubro de GET /api/categories', example: 'panaderia' });
+
+const localitySlugSchema = z
+  .string()
+  .trim()
+  .min(1, { message: 'Tiene que ser el slug de una localidad' })
+  .meta({ description: 'Slug de una localidad de GET /api/localities', example: 'mantilla' });
 
 // "+54 9 379 412-3456" → "+5493794123456". Se sacan los espacios, guiones y paréntesis antes de
 // validar, para que el panel no tenga que limpiar lo que escribe el dueño (D-65).
@@ -87,6 +100,7 @@ export const createBusinessBodySchema = z
   .object({
     name: nameSchema,
     categorySlug: categorySlugSchema,
+    localitySlug: localitySlugSchema.optional(),
     description: descriptionSchema.optional(),
     channels: channelsInputSchema.optional(),
     paymentMethods: paymentMethodsSchema.default([]),
@@ -124,6 +138,7 @@ export const updateBusinessBodySchema = z
   .object({
     name: nameSchema.optional(),
     categorySlug: categorySlugSchema.optional(),
+    localitySlug: localitySlugSchema.optional(),
     description: descriptionSchema.optional(),
     channels: channelsInputSchema.optional(),
     paymentMethods: paymentMethodsSchema.optional(),
@@ -157,6 +172,7 @@ export const ownerBusinessSchema = z
     name: z.string(),
     description: z.string().max(MAX_DESCRIPTION_LENGTH).nullable(),
     category: z.object({ slug: z.string(), name: z.string() }),
+    locality: localityRefSchema,
     // Hasta US-19 no hay almacenamiento, así que viene siempre en null (D-14).
     photoUrl: z.url().nullable(),
     channels: z.object({
@@ -169,6 +185,14 @@ export const ownerBusinessSchema = z
     // US-18: para que el selector del panel muestre el pin actual. null si todavía no lo marcó.
     lat: latitudeSchema.nullable(),
     lng: longitudeSchema.nullable(),
+    ratingAverage: z.number().min(MIN_REVIEW_RATING).max(MAX_REVIEW_RATING).nullable().meta({
+      description: 'Promedio de calificaciones redondeado a 1 decimal, o null si no tiene reseñas',
+    }),
+    ratingCount: z
+      .number()
+      .int()
+      .min(0)
+      .meta({ description: 'Cantidad total de calificaciones recibidas' }),
   })
   .meta({
     id: 'OwnerBusiness',
@@ -177,6 +201,7 @@ export const ownerBusinessSchema = z
       name: 'Panadería La Espiga',
       description: 'Pan casero, facturas y tortas por encargo.',
       category: { slug: 'panaderia', name: 'Panadería' },
+      locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
       photoUrl: null,
       channels: {
         whatsapp: { value: '+5493794123456', isPublic: true },
@@ -188,6 +213,8 @@ export const ownerBusinessSchema = z
       isPaused: false,
       lat: -28.7506,
       lng: -58.6537,
+      ratingAverage: 4.5,
+      ratingCount: 2,
     },
   });
 
