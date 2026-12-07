@@ -7,6 +7,7 @@ export const MAX_DESCRIPTION_LENGTH = 80 as const;
 export const MAX_NAME_LENGTH = 100 as const;
 export const MIN_PASSWORD_LENGTH = 8 as const;
 export const MAX_PASSWORD_LENGTH = 72 as const;
+export const MAX_USER_NAME_LENGTH = 80 as const;
 export const USER_ROLES = ["owner","admin","customer"] as const;
 export const REGISTERABLE_ROLES = ["owner","customer"] as const;
 export const MIN_REVIEW_RATING = 1 as const;

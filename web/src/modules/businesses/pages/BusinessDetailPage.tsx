@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { ApiError } from '@/shared/api/api-error';
 import { getBusiness } from '../api/businesses.api';
 import { BusinessContactCard } from '../components/BusinessContactCard';
@@ -27,9 +28,8 @@ export async function BusinessDetailPage({ slug }: { slug: string }) {
     return <BusinessDetailError code={error.code} retryHref={businessDetailPath(slug)} />;
   }
 
-  // La hora se lee recién acá, después del pedido sin caché: con cacheComponents, leer el reloj
-  // antes de algo dinámico haría que Next la congele al prerenderizar. Va por parámetro a los
-  // componentes para que el texto de estado salga de una sola hora, la del servidor.
+  // Declaramos conexión dinámica antes de leer el reloj para satisfacer cacheComponents en dev y prod.
+  await connection();
   const now = new Date();
   const coords = parseDirectionsCoords(business.directionsUrl);
 

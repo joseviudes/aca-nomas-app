@@ -14,7 +14,7 @@ const REVIEW_SELECT = {
   comment: true,
   createdAt: true,
   updatedAt: true,
-  user: { select: { email: true } },
+  user: { select: { name: true } },
 } as const;
 
 interface ReviewRow {
@@ -23,7 +23,7 @@ interface ReviewRow {
   comment: string | null;
   createdAt: Date;
   updatedAt: Date;
-  user: { email: string };
+  user: { name: string | null };
 }
 
 function toReviewEntry(row: ReviewRow): ReviewEntry {
@@ -31,7 +31,7 @@ function toReviewEntry(row: ReviewRow): ReviewEntry {
     id: row.id,
     rating: row.rating,
     comment: row.comment,
-    authorEmail: row.user.email,
+    authorName: row.user.name,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

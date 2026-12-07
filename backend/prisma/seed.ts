@@ -413,13 +413,13 @@ const BUSINESSES: SeedBusiness[] = [
   },
 ];
 
-const CUSTOMER_EMAILS = [
-  'customer1@example.com',
-  'customer2@example.com',
-  'customer3@example.com',
+const SEED_CUSTOMERS = [
+  { email: 'customer1@example.com', name: 'Lucía Gómez' },
+  { email: 'customer2@example.com', name: 'Martín Pereyra' },
+  { email: 'customer3@example.com', name: 'Sofía Benítez' },
 ] as const;
 
-type CustomerEmail = (typeof CUSTOMER_EMAILS)[number];
+type CustomerEmail = (typeof SEED_CUSTOMERS)[number]['email'];
 
 interface SeedReview {
   businessSlug: string;
@@ -526,11 +526,16 @@ async function main(): Promise<void> {
       });
 
       const customerIds = new Map<CustomerEmail, string>();
-      for (const email of CUSTOMER_EMAILS) {
+      for (const customer of SEED_CUSTOMERS) {
         const created = await tx.user.create({
-          data: { email, passwordHash, role: 'customer' },
+          data: {
+            email: customer.email,
+            name: customer.name,
+            passwordHash,
+            role: 'customer',
+          },
         });
-        customerIds.set(email, created.id);
+        customerIds.set(customer.email, created.id);
       }
 
       const businessIds = new Map<string, string>();
@@ -590,12 +595,12 @@ async function main(): Promise<void> {
     { timeout: 30_000 },
   );
 
-  const totalUsers = BUSINESSES.length + CUSTOMER_EMAILS.length + 1;
+  const totalUsers = BUSINESSES.length + SEED_CUSTOMERS.length + 1;
   console.log(
     `Seed listo: ${LOCALITIES.length} localidades, ${CATEGORIES.length} rubros, ${BUSINESSES.length} negocios, ${totalUsers} usuarios, ${REVIEWS.length} reseñas y ${CUSTOMER1_FAVORITES.length} favoritos.`,
   );
   console.log(
-    `Cuentas: admin@example.com, owner1..owner${BUSINESSES.length}@example.com y customer1..customer${CUSTOMER_EMAILS.length}@example.com, contraseña "${SEED_PASSWORD}".`,
+    `Cuentas: admin@example.com, owner1..owner${BUSINESSES.length}@example.com y customer1..customer${SEED_CUSTOMERS.length}@example.com, contraseña "${SEED_PASSWORD}".`,
   );
 }
 

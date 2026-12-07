@@ -10,5 +10,6 @@ export const registerOwnerFixture: RegisterResponse = {
 export const sessionUserFixture: SessionUser = {
   id: 'b3f1c2d4-0000-4000-8000-000000000000',
   email: 'duena@ejemplo.com',
+  name: null,
   role: 'owner',
 };

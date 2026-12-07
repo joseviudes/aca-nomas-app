@@ -33,7 +33,7 @@ class InMemoryReviewRepository implements ReviewRepository {
 
   constructor(
     private readonly businesses: ReadonlyMap<string, ReviewBusinessRef>,
-    private readonly userEmails: ReadonlyMap<string, string>,
+    private readonly userNames: ReadonlyMap<string, string | null>,
   ) {}
 
   findBusinessBySlug(slug: string): Promise<ReviewBusinessRef | null> {
@@ -75,7 +75,7 @@ class InMemoryReviewRepository implements ReviewRepository {
           userId: input.userId,
           rating: input.rating,
           comment: input.comment,
-          authorEmail: this.userEmails.get(input.userId) ?? 'user@example.com',
+          authorName: this.userNames.get(input.userId) ?? null,
           createdAt: now,
           updatedAt: now,
         };
@@ -93,9 +93,9 @@ async function startApi() {
   const repository = new InMemoryReviewRepository(
     new Map([['panaderia-la-espiga', { id: 'biz-1', ownerId: 'owner-1' }]]),
     new Map([
-      ['customer-1', 'customer1@example.com'],
-      ['customer-2', 'customer2@example.com'],
-      ['owner-1', 'owner1@example.com'],
+      ['customer-1', 'Lucía Gómez'],
+      ['customer-2', null],
+      ['owner-1', 'Dueño Uno'],
     ]),
   );
   const tokens = new JwtTokenService(SECRET, 60);
@@ -137,7 +137,7 @@ describe('/api/businesses/:slug/reviews routes', () => {
 
   afterEach(() => api.close());
 
-  it('lists reviews publicly without authentication and anonymizes author emails', async () => {
+  it('lists reviews publicly without authentication showing user name or Vecino without exposing emails', async () => {
     const emptyResponse = await api.send('GET', '/businesses/panaderia-la-espiga/reviews');
     expect(emptyResponse.status).toBe(200);
     expect(reviewListResponseSchema.parse(await emptyResponse.json())).toEqual({
@@ -153,16 +153,20 @@ describe('/api/businesses/:slug/reviews routes', () => {
       cookie: api.asUser('customer-1'),
       body: { rating: 5, comment: 'Excelente pan.' },
     });
+    await api.send('PUT', '/businesses/panaderia-la-espiga/reviews', {
+      cookie: api.asUser('customer-2'),
+      body: { rating: 4, comment: 'Muy bueno.' },
+    });
 
     const publicResponse = await api.send('GET', '/businesses/panaderia-la-espiga/reviews');
     const text = await publicResponse.text();
     const parsed = reviewListResponseSchema.parse(JSON.parse(text));
 
     expect(publicResponse.status).toBe(200);
-    expect(parsed.ratingAverage).toBe(5);
-    expect(parsed.ratingCount).toBe(1);
-    expect(parsed.data[0]?.authorLabel).toBe('cu***@example.com');
-    expect(text).not.toContain('customer1@example.com');
+    expect(parsed.ratingAverage).toBe(4.5);
+    expect(parsed.ratingCount).toBe(2);
+    expect(parsed.data.map((item) => item.authorLabel)).toEqual(['Vecino', 'Lucía Gómez']);
+    expect(text).not.toContain('@');
   });
 
   it('returns 401 without session, 404 for unknown slug, null before voting, and the own review after voting on GET /reviews/me', async () => {

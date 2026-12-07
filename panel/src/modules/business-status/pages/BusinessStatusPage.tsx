@@ -244,13 +244,20 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
                     </p>
                   )}
 
-                  {hasRating && (
-                    <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-ink">
+                  {hasRating && publicBusinessUrl && (
+                    <a
+                      href={`${publicBusinessUrl}#calificaciones`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Ver calificaciones en tu ficha pública"
+                      className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-ink hover:underline"
+                    >
                       <span aria-hidden="true" className="text-brand">
                         ★
                       </span>
                       <span>{formatRatingSummary(ratingAverage, ratingCount)}</span>
-                    </p>
+                      <span className="sr-only"> — Ver calificaciones en tu ficha pública</span>
+                    </a>
                   )}
                 </div>
               </div>

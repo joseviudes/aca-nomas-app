@@ -20,6 +20,9 @@ export const MAX_NAME_LENGTH = 100;
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 72;
 
+// Tope del nombre visible de una cuenta de usuario.
+export const MAX_USER_NAME_LENGTH = 80;
+
 // Roles de usuario en la plataforma. `admin` nunca se puede elegir desde el registro público.
 export const USER_ROLES = ['owner', 'admin', 'customer'] as const;
 export type UserRole = (typeof USER_ROLES)[number];

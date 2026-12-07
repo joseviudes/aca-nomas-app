@@ -238,7 +238,14 @@ describe('BusinessStatusPage', () => {
 
     expect(await screen.findByText('Bella Vista · Entregas a domicilio')).toBeTruthy();
     expect(screen.queryByText(/Mantilla/)).toBeNull();
-    expect(screen.getByText('4,8 · 3 calificaciones')).toBeTruthy();
+
+    const ratingsLink = screen.getByRole('link', { name: /4,8 · 3 calificaciones/ });
+    expect(ratingsLink.getAttribute('href')).toBe(
+      'http://localhost:3001/negocios/panaderia-la-espiga#calificaciones',
+    );
+    expect(ratingsLink.getAttribute('target')).toBe('_blank');
+    expect(ratingsLink.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(ratingsLink.getAttribute('title')).toBe('Ver calificaciones en tu ficha pública');
 
     fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }));
 

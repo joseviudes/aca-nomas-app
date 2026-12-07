@@ -2104,6 +2104,19 @@
             "maxLength": 72,
             "example": "una-clave-segura"
           },
+          "name": {
+            "description": "Nombre visible del usuario (opcional, hasta 80 caracteres)",
+            "example": "Lucía Gómez",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "role": {
             "example": "owner",
             "description": "Rol de la cuenta: owner (por defecto) o customer. Nunca admin",
@@ -2574,6 +2587,13 @@
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "example": "duena@ejemplo.com"
           },
+          "name": {
+            "example": "Lucía Gómez",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "role": {
             "type": "string",
             "enum": [
@@ -2587,6 +2607,7 @@
         "required": [
           "id",
           "email",
+          "name",
           "role"
         ],
         "additionalProperties": false
@@ -2604,6 +2625,13 @@
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "example": "duena@ejemplo.com"
           },
+          "name": {
+            "example": "Lucía Gómez",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "role": {
             "type": "string",
             "enum": [
@@ -2617,6 +2645,7 @@
         "required": [
           "id",
           "email",
+          "name",
           "role"
         ],
         "additionalProperties": false
@@ -4002,7 +4031,7 @@
               "id": "0195f1c2-0000-7000-8000-000000000001",
               "rating": 5,
               "comment": "Excelente pan casero y muy buena atención.",
-              "authorLabel": "cu***@example.com",
+              "authorLabel": "Lucía Gómez",
               "createdAt": "2026-11-17T13:00:00.000Z",
               "updatedAt": "2026-11-17T13:00:00.000Z"
             }
@@ -4041,8 +4070,8 @@
           },
           "authorLabel": {
             "type": "string",
-            "description": "Identificador anonimizado del autor (sin exponer su email completo)",
-            "example": "cu***@example.com"
+            "description": "Nombre visible del autor, o \"Vecino\" si no cargó nombre",
+            "example": "Lucía Gómez"
           },
           "createdAt": {
             "type": "string",
@@ -4090,7 +4119,7 @@
             "id": "0195f1c2-0000-7000-8000-000000000001",
             "rating": 5,
             "comment": "Excelente atención y productos frescos.",
-            "authorLabel": "cu***@example.com",
+            "authorLabel": "Lucía Gómez",
             "createdAt": "2026-11-17T13:00:00.000Z",
             "updatedAt": "2026-11-17T13:00:00.000Z"
           }

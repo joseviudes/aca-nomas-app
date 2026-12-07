@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import { ApiError } from '@/shared/api/api-error';
 import { listBusinesses } from '../api/businesses.api';
 import { listCategories } from '../api/categories.api';
@@ -80,8 +81,8 @@ export async function BusinessListPage({
     );
   }
 
-  // La hora se lee recién acá, después de los pedidos dinámicos: con cacheComponents, leer el reloj
-  // antes de algo dinámico haría que Next la congele al prerenderizar.
+  // Declaramos conexión dinámica antes de leer el reloj para satisfacer cacheComponents en dev y prod.
+  await connection();
   const nowIso = new Date().toISOString();
 
   return (
