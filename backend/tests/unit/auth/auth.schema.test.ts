@@ -25,18 +25,44 @@ describe('registerBodySchema', () => {
       }).success,
     ).toBe(false);
   });
+
+  it('acepta role owner o customer y rechaza admin', () => {
+    expect(
+      registerBodySchema.parse({
+        email: 'cliente@ejemplo.com',
+        password: 'una-clave-segura',
+        role: 'customer',
+      }).role,
+    ).toBe('customer');
+    expect(
+      registerBodySchema.parse({
+        email: 'duena@ejemplo.com',
+        password: 'una-clave-segura',
+        role: 'owner',
+      }).role,
+    ).toBe('owner');
+    expect(
+      registerBodySchema.safeParse({
+        email: 'admin@ejemplo.com',
+        password: 'una-clave-segura',
+        role: 'admin',
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe('registerResponseSchema', () => {
-  it('valida la respuesta pública con id y email', () => {
+  it('valida la respuesta pública con id, email y role', () => {
     expect(
       registerResponseSchema.parse({
         id: 'user-1',
         email: 'duena@ejemplo.com',
+        role: 'owner',
       }),
     ).toEqual({
       id: 'user-1',
       email: 'duena@ejemplo.com',
+      role: 'owner',
     });
   });
 });

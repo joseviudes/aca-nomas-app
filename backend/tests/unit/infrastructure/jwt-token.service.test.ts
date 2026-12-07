@@ -11,6 +11,10 @@ describe('JwtTokenService', () => {
 
   it('lee el usuario de un token que él mismo firmó', () => {
     expect(service.verify(service.sign(user))).toEqual(user);
+    expect(service.verify(service.sign({ id: 'customer-1', role: 'customer' }))).toEqual({
+      id: 'customer-1',
+      role: 'customer',
+    });
   });
 
   it('el token lleva solo el id, el rol y las fechas de emisión y vencimiento', () => {

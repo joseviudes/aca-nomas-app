@@ -92,6 +92,9 @@ const bakery: BusinessListEntry = {
   timezone: TIMEZONE,
   latitude: null,
   longitude: null,
+  offersDelivery: false,
+  ratingAverage: 4.5,
+  ratingCount: 2,
 };
 
 const hardware: BusinessListEntry = {
@@ -104,6 +107,9 @@ const hardware: BusinessListEntry = {
   timezone: TIMEZONE,
   latitude: null,
   longitude: null,
+  offersDelivery: true,
+  ratingAverage: null,
+  ratingCount: 0,
 };
 
 // El nombre lleva el número con dos cifras para que el orden por nombre sea el de la numeración.
@@ -136,6 +142,9 @@ describe('BusinessService.list', () => {
         // Sin lat y lng del visitante no hay distancia (US-06).
         distanceMeters: null,
         distanceFormatted: null,
+        offersDelivery: false,
+        ratingAverage: 4.5,
+        ratingCount: 2,
       },
     ]);
   });
@@ -745,6 +754,8 @@ describe('BusinessService.getBySlug', () => {
     channels: [],
     paymentMethods: [],
     offersDelivery: false,
+    ratingAverage: 4.5,
+    ratingCount: 2,
   };
 
   function serviceWithDetails(details: BusinessDetailEntry[]) {
@@ -773,6 +784,8 @@ describe('BusinessService.getBySlug', () => {
       directionsUrl: null,
       paymentMethods: [],
       offersDelivery: false,
+      ratingAverage: 4.5,
+      ratingCount: 2,
     });
     expect(businessDetailSchema.safeParse(detail).success).toBe(true);
   });

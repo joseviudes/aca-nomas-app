@@ -12,7 +12,10 @@ export const authPaths: ZodOpenApiPathsObject = {
   '/auth/register': {
     post: {
       tags: ['Autenticación'],
-      summary: 'Crea la cuenta de un dueño',
+      summary: 'Crea una cuenta de dueño o cliente',
+      description:
+        'Permite registrar una cuenta con rol owner (por defecto si no se envía role) o customer. ' +
+        'El rol admin no se puede elegir desde el registro público y responde 400.',
       requestBody: {
         content: { 'application/json': { schema: registerBodySchema } },
       },

@@ -16,6 +16,9 @@ export interface BusinessListEntry {
   // US-06: posición del negocio, para la distancia. La base los guarda juntos (D-22): los dos o ninguno.
   latitude: number | null;
   longitude: number | null;
+  offersDelivery: boolean;
+  ratingAverage: number | null;
+  ratingCount: number;
 }
 
 // Un canal de contacto como está guardado, con su interruptor de visibilidad (RN-06). Decidir cuáles
@@ -48,6 +51,8 @@ export interface BusinessDetailEntry {
   // US-17
   paymentMethods: PaymentMethod[];
   offersDelivery: boolean;
+  ratingAverage: number | null;
+  ratingCount: number;
 }
 
 // Los filtros que el repositorio resuelve en la base. El estado "abierto ahora" no está acá: no se

@@ -1,4 +1,6 @@
-export type UserRole = 'owner' | 'admin';
+import type { UserRole } from '../contract/constants.js';
+
+export type { UserRole };
 
 export interface UserRecord {
   id: string;

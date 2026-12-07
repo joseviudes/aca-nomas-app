@@ -4,7 +4,9 @@ import {
   CHANNEL_TYPES,
   LOCAL_TIME_PATTERN_SOURCE,
   MAX_DESCRIPTION_LENGTH,
+  MAX_REVIEW_RATING,
   MAX_SEARCH_LENGTH,
+  MIN_REVIEW_RATING,
   PAYMENT_METHODS,
   SLUG_PATTERN_SOURCE,
 } from '../../../shared/contract/constants.js';
@@ -81,6 +83,15 @@ export const businessListItemSchema = z
       description:
         'La misma distancia lista para mostrar: "350 m" por debajo de 1 km y "1,2 km" desde 1 km. null cuando distanceMeters es null',
     }),
+    offersDelivery: z.boolean().meta({ description: 'Si hace entregas a domicilio' }),
+    ratingAverage: z.number().min(MIN_REVIEW_RATING).max(MAX_REVIEW_RATING).nullable().meta({
+      description: 'Promedio de calificaciones redondeado a 1 decimal, o null si no tiene reseñas',
+    }),
+    ratingCount: z
+      .number()
+      .int()
+      .min(0)
+      .meta({ description: 'Cantidad total de calificaciones recibidas' }),
   })
   .meta({ id: 'BusinessListItem' });
 
@@ -186,6 +197,9 @@ export const businessListResponseSchema = z
           lng: -58.6555,
           distanceMeters: null,
           distanceFormatted: null,
+          offersDelivery: false,
+          ratingAverage: null,
+          ratingCount: 0,
         },
         {
           slug: 'kiosco-la-esquina',
@@ -198,6 +212,9 @@ export const businessListResponseSchema = z
           lng: -58.662,
           distanceMeters: null,
           distanceFormatted: null,
+          offersDelivery: true,
+          ratingAverage: 4.5,
+          ratingCount: 2,
         },
       ],
       page: 3,
@@ -302,6 +319,14 @@ export const businessDetailSchema = z
       description: 'Medios de pago que acepta (US-17). Vacía si no cargó ninguno',
     }),
     offersDelivery: z.boolean().meta({ description: 'Si hace entregas a domicilio (US-17)' }),
+    ratingAverage: z.number().min(MIN_REVIEW_RATING).max(MAX_REVIEW_RATING).nullable().meta({
+      description: 'Promedio de calificaciones redondeado a 1 decimal, o null si no tiene reseñas',
+    }),
+    ratingCount: z
+      .number()
+      .int()
+      .min(0)
+      .meta({ description: 'Cantidad total de calificaciones recibidas' }),
   })
   .meta({
     id: 'BusinessDetail',
@@ -343,6 +368,8 @@ export const businessDetailSchema = z
       directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-28.7506,-58.6537',
       paymentMethods: ['cash', 'transfer'],
       offersDelivery: true,
+      ratingAverage: 4.5,
+      ratingCount: 2,
     },
   });
 

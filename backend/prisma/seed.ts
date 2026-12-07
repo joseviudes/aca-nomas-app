@@ -413,6 +413,84 @@ const BUSINESSES: SeedBusiness[] = [
   },
 ];
 
+const CUSTOMER_EMAILS = [
+  'customer1@example.com',
+  'customer2@example.com',
+  'customer3@example.com',
+] as const;
+
+type CustomerEmail = (typeof CUSTOMER_EMAILS)[number];
+
+interface SeedReview {
+  businessSlug: string;
+  customerEmail: CustomerEmail;
+  rating: number;
+  comment: string | null;
+}
+
+const REVIEWS: SeedReview[] = [
+  {
+    businessSlug: 'panaderia-la-espiga',
+    customerEmail: 'customer1@example.com',
+    rating: 5,
+    comment: 'Excelente pan casero y muy buena atención.',
+  },
+  {
+    businessSlug: 'panaderia-la-espiga',
+    customerEmail: 'customer2@example.com',
+    rating: 4,
+    comment: 'Muy ricas las facturas, a veces hay fila a la mañana.',
+  },
+  {
+    businessSlug: 'almacen-don-pedro',
+    customerEmail: 'customer1@example.com',
+    rating: 5,
+    comment: 'Siempre encuentro de todo y llegan rápido con el envío.',
+  },
+  {
+    businessSlug: 'almacen-don-pedro',
+    customerEmail: 'customer2@example.com',
+    rating: 4,
+    comment: 'Buenos precios y horario amplio.',
+  },
+  {
+    businessSlug: 'almacen-don-pedro',
+    customerEmail: 'customer3@example.com',
+    rating: 3,
+    comment: null,
+  },
+  {
+    businessSlug: 'farmacia-del-centro',
+    customerEmail: 'customer2@example.com',
+    rating: 5,
+    comment: 'Muy atentos con las recetas de obra social.',
+  },
+  {
+    businessSlug: 'rotiseria-el-fogon',
+    customerEmail: 'customer1@example.com',
+    rating: 4,
+    comment: 'Las empanadas llegan calientes y bien rellenas.',
+  },
+  {
+    businessSlug: 'rotiseria-el-fogon',
+    customerEmail: 'customer3@example.com',
+    rating: 2,
+    comment: 'Demoró un poco el pedido el sábado por la noche.',
+  },
+  {
+    businessSlug: 'cafe-costanera-sur',
+    customerEmail: 'customer3@example.com',
+    rating: 5,
+    comment: 'Café de especialidad excelente y linda vista.',
+  },
+];
+
+const CUSTOMER1_FAVORITES = [
+  'panaderia-la-espiga',
+  'almacen-don-pedro',
+  'cafe-de-la-estacion',
+] as const;
+
 async function main(): Promise<void> {
   if (env.NODE_ENV === 'production') {
     throw new Error('El seed carga datos ficticios: no se corre en producción.');
@@ -422,7 +500,8 @@ async function main(): Promise<void> {
 
   await prisma.$transaction(
     async (tx) => {
-      // Orden inverso a las dependencias: los turnos y canales se borran en cascada con su negocio.
+      // Orden inverso a las dependencias: los turnos, canales, favoritos y reseñas se borran en
+      // cascada con su negocio o usuario.
       await tx.business.deleteMany();
       await tx.user.deleteMany();
       await tx.category.deleteMany();
@@ -446,11 +525,20 @@ async function main(): Promise<void> {
         data: { email: 'admin@example.com', passwordHash, role: 'admin' },
       });
 
+      const customerIds = new Map<CustomerEmail, string>();
+      for (const email of CUSTOMER_EMAILS) {
+        const created = await tx.user.create({
+          data: { email, passwordHash, role: 'customer' },
+        });
+        customerIds.set(email, created.id);
+      }
+
+      const businessIds = new Map<string, string>();
       // Un dueño por negocio: el MVP muestra un negocio por dueño (D-20).
       for (const [index, business] of BUSINESSES.entries()) {
         const [latitude, longitude] = business.coordinates ?? [null, null];
 
-        await tx.business.create({
+        const created = await tx.business.create({
           data: {
             name: business.name,
             slug: business.slug,
@@ -470,16 +558,44 @@ async function main(): Promise<void> {
             contactChannels: { create: business.contactChannels },
           },
         });
+        businessIds.set(business.slug, created.id);
+      }
+
+      for (const review of REVIEWS) {
+        const businessId = businessIds.get(review.businessSlug);
+        const userId = customerIds.get(review.customerEmail);
+        if (!businessId || !userId) continue;
+
+        await tx.businessReview.create({
+          data: {
+            businessId,
+            userId,
+            rating: review.rating,
+            comment: review.comment,
+          },
+        });
+      }
+
+      const customer1Id = customerIds.get('customer1@example.com');
+      if (customer1Id) {
+        for (const slug of CUSTOMER1_FAVORITES) {
+          const businessId = businessIds.get(slug);
+          if (!businessId) continue;
+          await tx.favorite.create({
+            data: { userId: customer1Id, businessId },
+          });
+        }
       }
     },
     { timeout: 30_000 },
   );
 
+  const totalUsers = BUSINESSES.length + CUSTOMER_EMAILS.length + 1;
   console.log(
-    `Seed listo: ${LOCALITIES.length} localidades, ${CATEGORIES.length} rubros, ${BUSINESSES.length} negocios y ${BUSINESSES.length + 1} usuarios.`,
+    `Seed listo: ${LOCALITIES.length} localidades, ${CATEGORIES.length} rubros, ${BUSINESSES.length} negocios, ${totalUsers} usuarios, ${REVIEWS.length} reseñas y ${CUSTOMER1_FAVORITES.length} favoritos.`,
   );
   console.log(
-    `Cuentas: admin@example.com y owner1@example.com a owner${BUSINESSES.length}@example.com, contraseña "${SEED_PASSWORD}".`,
+    `Cuentas: admin@example.com, owner1..owner${BUSINESSES.length}@example.com y customer1..customer${CUSTOMER_EMAILS.length}@example.com, contraseña "${SEED_PASSWORD}".`,
   );
 }
 

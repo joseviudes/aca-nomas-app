@@ -12,13 +12,14 @@ import type { OwnerBusinessesMiddlewares } from './owner-businesses.routes.js';
 // el cuerpo ni se toca.
 export function createOwnerPhotoRouter(
   controller: OwnerPhotoController,
-  { requireAuth, requireBusinessOwner }: OwnerBusinessesMiddlewares,
+  { requireAuth, requireOwnerRole, requireBusinessOwner }: OwnerBusinessesMiddlewares,
 ): Router {
   const router = Router();
 
   router.put(
     '/:slug/photo',
     requireAuth,
+    requireOwnerRole,
     requireBusinessOwner,
     validate({ params: businessSlugParamsSchema }),
     createFileUpload(PHOTO_FIELD_NAME, MAX_PHOTO_SIZE_BYTES),

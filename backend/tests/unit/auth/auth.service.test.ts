@@ -31,12 +31,12 @@ function setup() {
 const body = { email: 'duena@ejemplo.com', password: 'una-clave-segura' };
 
 describe('AuthService.register', () => {
-  it('crea la cuenta y devuelve solo id y email', async () => {
+  it('crea la cuenta y devuelve id, email y role', async () => {
     const { service } = setup();
 
     const result = await service.register(body);
 
-    expect(result).toEqual({ id: expect.any(String), email: body.email });
+    expect(result).toEqual({ id: expect.any(String), email: body.email, role: 'owner' });
     expect(result).not.toHaveProperty('passwordHash');
   });
 
@@ -50,12 +50,21 @@ describe('AuthService.register', () => {
     expect(await bcrypt.compare(body.password, saved?.passwordHash ?? '')).toBe(true);
   });
 
-  it('crea la cuenta con el rol owner', async () => {
+  it('crea la cuenta con el rol owner por defecto', async () => {
     const { repository, service } = setup();
 
     await service.register(body);
 
     expect(repository.users[0]?.role).toBe('owner');
+  });
+
+  it('crea la cuenta con rol customer cuando se indica en el registro', async () => {
+    const { repository, service } = setup();
+
+    const result = await service.register({ ...body, role: 'customer' });
+
+    expect(result.role).toBe('customer');
+    expect(repository.users[0]?.role).toBe('customer');
   });
 
   it('lanza EMAIL_TAKEN si el email ya está registrado', async () => {

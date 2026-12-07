@@ -49,7 +49,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Crea la cuenta de un dueño */
+        /**
+         * Crea una cuenta de dueño o cliente
+         * @description Permite registrar una cuenta con rol owner (por defecto si no se envía role) o customer. El rol admin no se puede elegir desde el registro público y responde 400.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -450,6 +453,24 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
+                /** @description La cuenta no tiene rol de dueño ni administrador (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "No tenés permiso para esta acción",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
                 /** @description El dueño ya tiene un negocio (BUSINESS_ALREADY_EXISTS) */
                 409: {
                     headers: {
@@ -528,6 +549,24 @@ export interface paths {
                          *       "error": {
                          *         "code": "UNAUTHORIZED",
                          *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description La cuenta no tiene rol de dueño ni administrador (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "No tenés permiso para esta acción",
                          *         "details": []
                          *       }
                          *     }
@@ -1560,6 +1599,460 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista los negocios guardados en favoritos por el usuario con sesión
+         * @description Devuelve los negocios favoritos ordenados por fecha de guardado descendente (los más recientes primero), paginados con page y limit.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Una página con los negocios favoritos del usuario */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FavoriteListResponse"];
+                    };
+                };
+                /** @description page o limit no son válidos (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Guarda un negocio en favoritos
+         * @description Operación idempotente: si el negocio ya estaba guardado en favoritos, devuelve 201 con la fecha original sin duplicar el registro.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AddFavoriteBody"];
+                };
+            };
+            responses: {
+                /** @description Negocio guardado en favoritos */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FavoriteMutationResponse"];
+                    };
+                };
+                /** @description Los datos enviados no son válidos (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/favorites/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Quita un negocio de favoritos
+         * @description Operación idempotente: responde 204 aunque el negocio no estuviera guardado. Si el negocio no existe, responde 404.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Negocio quitado de favoritos */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/businesses/{slug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista las reseñas públicas de un negocio
+         * @description Público, sin sesión. Devuelve las reseñas paginadas ordenadas de la más reciente a la más antigua, junto con el promedio (ratingAverage) y total de calificaciones (ratingCount). El autor se muestra anonimizado en authorLabel.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Una página con las reseñas del negocio */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReviewListResponse"];
+                    };
+                };
+                /** @description page o limit no son válidos (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        /**
+         * Crea o actualiza la reseña del usuario con sesión para un negocio
+         * @description Un usuario puede dejar una única calificación por negocio: si ya tenía una, la actualiza. El dueño de un negocio no puede calificar su propio negocio (403 CANNOT_REVIEW_OWN_BUSINESS).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpsertReviewBody"];
+                };
+            };
+            responses: {
+                /** @description Reseña creada o actualizada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReviewItem"];
+                    };
+                };
+                /** @description La calificación o el comentario no son válidos (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No podés calificar tu propio negocio (CANNOT_REVIEW_OWN_BUSINESS) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "CANNOT_REVIEW_OWN_BUSINESS",
+                         *         "message": "No podés calificar tu propio negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/businesses/{slug}/reviews/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Elimina la reseña propia del usuario en un negocio
+         * @description Operación idempotente: responde 204 aunque el usuario no tuviera una reseña en ese negocio. Si el negocio no existe, responde 404.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Reseña eliminada */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1569,6 +2062,12 @@ export interface components {
             email: string;
             /** @example una-clave-segura */
             password: string;
+            /**
+             * @description Rol de la cuenta: owner (por defecto) o customer. Nunca admin
+             * @example owner
+             * @enum {string}
+             */
+            role?: "owner" | "customer";
         };
         LoginBody: {
             /** @example duena@ejemplo.com */
@@ -1757,6 +2256,22 @@ export interface components {
             opensAt: string;
             closesAt: string;
         };
+        AddFavoriteBody: {
+            /** @example panaderia-la-espiga */
+            businessSlug: string;
+        };
+        UpsertReviewBody: {
+            /**
+             * @description Calificación entera entre 1 y 5 estrellas
+             * @example 5
+             */
+            rating: number;
+            /**
+             * @description Comentario opcional de hasta 500 caracteres. Vacío o null deja la reseña sin texto
+             * @example Excelente atención y productos frescos.
+             */
+            comment?: string | null;
+        };
         RegisterResponse: {
             /** @example b3f1c2d4-0000-4000-8000-000000000000 */
             id: string;
@@ -1765,6 +2280,11 @@ export interface components {
              * @example duena@ejemplo.com
              */
             email: string;
+            /**
+             * @example owner
+             * @enum {string}
+             */
+            role: "owner" | "admin" | "customer";
         };
         SessionUser: {
             /** @example b3f1c2d4-0000-4000-8000-000000000000 */
@@ -1778,7 +2298,7 @@ export interface components {
              * @example owner
              * @enum {string}
              */
-            role: "owner" | "admin";
+            role: "owner" | "admin" | "customer";
         };
         /**
          * @example {
@@ -1804,7 +2324,10 @@ export interface components {
          *           "lat": -28.7597,
          *           "lng": -58.6555,
          *           "distanceMeters": null,
-         *           "distanceFormatted": null
+         *           "distanceFormatted": null,
+         *           "offersDelivery": false,
+         *           "ratingAverage": null,
+         *           "ratingCount": 0
          *         },
          *         {
          *           "slug": "kiosco-la-esquina",
@@ -1827,7 +2350,10 @@ export interface components {
          *           "lat": -28.7523,
          *           "lng": -58.662,
          *           "distanceMeters": null,
-         *           "distanceFormatted": null
+         *           "distanceFormatted": null,
+         *           "offersDelivery": true,
+         *           "ratingAverage": 4.5,
+         *           "ratingCount": 2
          *         }
          *       ],
          *       "page": 3,
@@ -1864,6 +2390,12 @@ export interface components {
             distanceMeters: number | null;
             /** @description La misma distancia lista para mostrar: "350 m" por debajo de 1 km y "1,2 km" desde 1 km. null cuando distanceMeters es null */
             distanceFormatted: string | null;
+            /** @description Si hace entregas a domicilio */
+            offersDelivery: boolean;
+            /** @description Promedio de calificaciones redondeado a 1 decimal, o null si no tiene reseñas */
+            ratingAverage: number | null;
+            /** @description Cantidad total de calificaciones recibidas */
+            ratingCount: number;
         };
         BusinessStatus: {
             /**
@@ -2037,7 +2569,9 @@ export interface components {
          *         "cash",
          *         "transfer"
          *       ],
-         *       "offersDelivery": true
+         *       "offersDelivery": true,
+         *       "ratingAverage": 4.5,
+         *       "ratingCount": 2
          *     }
          */
         BusinessDetail: {
@@ -2065,6 +2599,10 @@ export interface components {
             paymentMethods: ("cash" | "transfer" | "card" | "mercado_pago")[];
             /** @description Si hace entregas a domicilio (US-17) */
             offersDelivery: boolean;
+            /** @description Promedio de calificaciones redondeado a 1 decimal, o null si no tiene reseñas */
+            ratingAverage: number | null;
+            /** @description Cantidad total de calificaciones recibidas */
+            ratingCount: number;
         };
         WeeklySchedule: {
             /** @description Zona horaria IANA de la localidad (D-12) */
@@ -2201,6 +2739,130 @@ export interface components {
             lng: number;
             /** @description Cantidad de negocios activos (no pausados) en la localidad */
             businessCount: number;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "slug": "panaderia-la-espiga",
+         *           "name": "Panadería La Espiga",
+         *           "category": {
+         *             "slug": "panaderia",
+         *             "name": "Panadería"
+         *           },
+         *           "locality": {
+         *             "slug": "mantilla",
+         *             "name": "Mantilla",
+         *             "province": "Corrientes"
+         *           },
+         *           "photoUrl": null,
+         *           "status": {
+         *             "state": "open",
+         *             "closesAt": "2026-11-17T16:00:00.000Z",
+         *             "nextOpeningAt": null
+         *           },
+         *           "offersDelivery": false,
+         *           "ratingAverage": 4.5,
+         *           "ratingCount": 2,
+         *           "savedAt": "2026-11-17T13:00:00.000Z"
+         *         }
+         *       ],
+         *       "page": 1,
+         *       "limit": 20,
+         *       "total": 1
+         *     }
+         */
+        FavoriteListResponse: {
+            data: components["schemas"]["FavoriteItem"][];
+            page: number;
+            limit: number;
+            /** @description Cantidad total de favoritos del usuario */
+            total: number;
+        };
+        FavoriteItem: {
+            slug: string;
+            name: string;
+            category: {
+                slug: string;
+                name: string;
+            };
+            locality: {
+                slug: string;
+                name: string;
+                province: string;
+            };
+            photoUrl: string | null;
+            status: components["schemas"]["BusinessStatus"];
+            offersDelivery: boolean;
+            ratingAverage: number | null;
+            ratingCount: number;
+            /**
+             * Format: date-time
+             * @description Momento en que el usuario guardó el negocio en favoritos (ISO 8601 UTC)
+             */
+            savedAt: string;
+        };
+        FavoriteMutationResponse: {
+            /** @example panaderia-la-espiga */
+            businessSlug: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-17T13:00:00.000Z
+             */
+            createdAt: string;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "0195f1c2-0000-7000-8000-000000000001",
+         *           "rating": 5,
+         *           "comment": "Excelente pan casero y muy buena atención.",
+         *           "authorLabel": "cu***@example.com",
+         *           "createdAt": "2026-11-17T13:00:00.000Z",
+         *           "updatedAt": "2026-11-17T13:00:00.000Z"
+         *         }
+         *       ],
+         *       "page": 1,
+         *       "limit": 20,
+         *       "total": 1,
+         *       "ratingAverage": 5,
+         *       "ratingCount": 1
+         *     }
+         */
+        ReviewListResponse: {
+            data: components["schemas"]["ReviewItem"][];
+            page: number;
+            limit: number;
+            /** @description Cantidad total de reseñas del negocio */
+            total: number;
+            /** @description Promedio redondeado a 1 decimal, o null si no hay reseñas */
+            ratingAverage: number | null;
+            /** @description Cantidad total de calificaciones */
+            ratingCount: number;
+        };
+        ReviewItem: {
+            /** @example 0195f1c2-0000-7000-8000-000000000001 */
+            id: string;
+            /** @example 5 */
+            rating: number;
+            /** @example Excelente atención y productos frescos. */
+            comment: string | null;
+            /**
+             * @description Identificador anonimizado del autor (sin exponer su email completo)
+             * @example cu***@example.com
+             */
+            authorLabel: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-17T13:00:00.000Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-17T13:00:00.000Z
+             */
+            updatedAt: string;
         };
         /** @description Formato de todas las respuestas de error */
         ErrorResponse: {
