@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import {
   createContext,
   useCallback,
@@ -41,7 +41,6 @@ const FavoritesContext = createContext<FavoritesContextValue>(defaultFavoritesCo
 export function FavoritesProvider({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
 
   const [loaded, setLoaded] = useState<LoadedFavorites | null>(null);
   const [pendingSlugs, setPendingSlugs] = useState<Set<string>>(() => new Set());
@@ -87,7 +86,10 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const toggleFavorite = useCallback(
     async (slug: string) => {
       if (!userId) {
-        const nextPath = pathname || '/';
+        const nextPath =
+          typeof window !== 'undefined' && window.location.pathname
+            ? `${window.location.pathname}${window.location.search}`
+            : '/';
         router.push(`/ingresar?siguiente=${encodeURIComponent(nextPath)}`);
         return;
       }
@@ -133,7 +135,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [favoriteSlugs, pathname, router, userId],
+    [favoriteSlugs, router, userId],
   );
 
   const value = useMemo<FavoritesContextValue>(

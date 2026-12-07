@@ -5,7 +5,6 @@ import { FavoriteButton } from '@/modules/favorites/components/FavoriteButton';
 import { FavoritesProvider } from '@/modules/favorites/hooks/favorites-context';
 
 const pushMock = vi.fn();
-let pathnameMock = '/negocios/panaderia-la-espiga';
 let authState: {
   status: 'loading' | 'authenticated' | 'guest';
   user: { id: string; email: string; role: 'customer' } | null;
@@ -13,7 +12,6 @@ let authState: {
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock }),
-  usePathname: () => pathnameMock,
 }));
 
 vi.mock('@/modules/auth', () => ({
@@ -35,7 +33,7 @@ beforeEach(() => {
   listFavoritesMock.mockReset();
   addFavoriteMock.mockReset();
   removeFavoriteMock.mockReset();
-  pathnameMock = '/negocios/panaderia-la-espiga';
+  window.history.replaceState({}, '', '/negocios/panaderia-la-espiga');
   authState = { status: 'guest', user: null };
 });
 
