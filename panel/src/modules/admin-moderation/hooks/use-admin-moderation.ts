@@ -133,14 +133,26 @@ export function useAdminModeration(
     setActionError(null);
     setStatusMessage(null);
 
+    const targetItem = items.find((item) => item.slug === slug);
+    const isDeactivating = targetItem
+      ? targetItem.approvalStatus === 'approved'
+      : activeStatus === 'approved';
+
     try {
       await adapter.rejectBusiness(slug, reason);
-      setStatusMessage('Solicitud rechazada.');
+      setStatusMessage(
+        isDeactivating ? 'Negocio dado de baja. Se notificó al dueño.' : 'Solicitud rechazada.',
+      );
       await refreshCurrentTab();
       return true;
     } catch (error) {
       setActionError(
-        getModerationErrorMessage(error, 'No pudimos rechazar la solicitud. Intentá de nuevo.'),
+        getModerationErrorMessage(
+          error,
+          isDeactivating
+            ? 'No pudimos dar de baja el negocio. Intentá de nuevo.'
+            : 'No pudimos rechazar la solicitud. Intentá de nuevo.',
+        ),
       );
       return false;
     } finally {

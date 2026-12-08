@@ -1,4 +1,5 @@
-import type { BusinessApprovalStatus } from '../contract/constants.js';
+import type { BusinessApprovalStatus, PaymentMethod } from '../contract/constants.js';
+import type { ContactChannelEntry } from './business.repository.js';
 
 // Lo que necesita el panel de administración para moderar solicitudes de comercios.
 export interface AdminBusinessEntry {
@@ -9,6 +10,11 @@ export interface AdminBusinessEntry {
   approvalStatus: BusinessApprovalStatus;
   rejectionReason: string | null;
   createdAt: Date;
+  lat: number | null;
+  lng: number | null;
+  offersDelivery: boolean;
+  paymentMethods: PaymentMethod[];
+  contactChannels: ContactChannelEntry[];
   category: { slug: string; name: string };
   locality: { slug: string; name: string; province: string };
   owner: { email: string; name: string | null };

@@ -12,9 +12,9 @@ type BusinessPreviewPhotoProps = {
 };
 
 const containerVariants: Record<BusinessPreviewPhotoVariant, string> = {
-  thumbnail: 'size-24 sm:size-28',
-  card: 'aspect-square w-full',
-  detail: 'aspect-4/3 w-full',
+  thumbnail: 'size-24 rounded-card sm:size-28',
+  card: 'aspect-16/10 w-full rounded-none',
+  detail: 'aspect-4/3 w-full rounded-card',
 };
 
 const initialVariants: Record<BusinessPreviewPhotoVariant, string> = {
@@ -43,7 +43,7 @@ export function BusinessPreviewPhoto({
   return (
     <div
       className={cx(
-        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-card bg-mint',
+        'relative flex shrink-0 items-center justify-center overflow-hidden bg-mint',
         containerVariants[variant],
       )}
     >

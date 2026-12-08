@@ -43,6 +43,14 @@ describe('AdminBusinessService', () => {
       photoKey: 'businesses/panaderia-nueva/photo.webp',
       approvalStatus: 'pending',
       createdAt: new Date('2026-12-08T10:00:00Z'),
+      latitude: -28.7506,
+      longitude: -58.6537,
+      offersDelivery: true,
+      paymentMethods: ['cash', 'transfer'],
+      channels: [
+        { type: 'whatsapp', value: '+5493794123456', isPublic: true },
+        { type: 'instagram', value: 'panaderia.nueva', isPublic: false },
+      ],
     });
     store.seed({
       ownerId: 'owner-3',
@@ -56,6 +64,23 @@ describe('AdminBusinessService', () => {
     expect(result.data.map((item) => item.slug)).toEqual(['panaderia-nueva', 'panaderia-vieja']);
     expect(result.data[0]?.photoUrl).toBe(storage.getUrl('businesses/panaderia-nueva/photo.webp'));
     expect(result.data[0]?.owner).toEqual({ email: 'owner2@example.com', name: 'Luis' });
+    expect(result.data[0]).toMatchObject({
+      lat: -28.7506,
+      lng: -58.6537,
+      offersDelivery: true,
+      paymentMethods: ['cash', 'transfer'],
+      contactChannels: [
+        { type: 'whatsapp', value: '+5493794123456', isPublic: true },
+        { type: 'instagram', value: 'panaderia.nueva', isPublic: false },
+      ],
+    });
+    expect(result.data[1]).toMatchObject({
+      lat: null,
+      lng: null,
+      offersDelivery: false,
+      paymentMethods: [],
+      contactChannels: [],
+    });
   });
 
   it('approves a business, clears rejectionReason and sends confirmation email to owner', async () => {

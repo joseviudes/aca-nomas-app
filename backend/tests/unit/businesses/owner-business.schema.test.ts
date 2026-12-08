@@ -281,10 +281,34 @@ describe('updateBusinessBodySchema: ubicación (US-18)', () => {
 });
 
 describe('createBusinessBodySchema: ubicación', () => {
-  it('no la recibe al crear: se marca después, al editar (D-69)', () => {
+  it('accepts optional lat and lng when provided together', () => {
     expect(
-      createBusinessBodySchema.parse({ ...valid, lat: -28.75, lng: -58.65 }),
-    ).not.toHaveProperty('lat');
+      createBusinessBodySchema.parse({ ...valid, lat: -28.7506, lng: -58.6537 }),
+    ).toMatchObject({
+      lat: -28.7506,
+      lng: -58.6537,
+    });
+  });
+
+  it('accepts both coordinates as null or omitted', () => {
+    expect(createBusinessBodySchema.parse({ ...valid, lat: null, lng: null })).toMatchObject({
+      lat: null,
+      lng: null,
+    });
+    const withoutCoords = createBusinessBodySchema.parse(valid);
+    expect(withoutCoords.lat).toBeUndefined();
+    expect(withoutCoords.lng).toBeUndefined();
+  });
+
+  it.each([
+    [{ ...valid, lat: -28.75 }, ['lng']],
+    [{ ...valid, lng: -58.65 }, ['lat']],
+    [{ ...valid, lat: null, lng: -58.65 }, ['lat']],
+    [{ ...valid, lat: -28.75, lng: null }, ['lng']],
+    [{ ...valid, lat: 91, lng: 0 }, ['lat']],
+    [{ ...valid, lat: 0, lng: -181 }, ['lng']],
+  ])('rejects invalid coordinate pairs %o on create', (body, paths) => {
+    expect(issuePaths(createBusinessBodySchema, body)).toEqual(paths);
   });
 });
 

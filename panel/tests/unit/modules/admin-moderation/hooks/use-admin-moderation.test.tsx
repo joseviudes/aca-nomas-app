@@ -17,6 +17,11 @@ const BUSINESS_FIXTURE: AdminBusinessItem = {
   approvalStatus: 'pending',
   rejectionReason: null,
   createdAt: '2026-12-08T11:00:00.000Z',
+  lat: -28.7506,
+  lng: -58.6537,
+  offersDelivery: true,
+  paymentMethods: ['cash', 'transfer'],
+  contactChannels: [{ type: 'whatsapp', value: '+5493794123456', isPublic: true }],
   category: { slug: 'panaderia', name: 'Panadería' },
   locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
   owner: { email: 'owner@example.com', name: 'Juan' },
@@ -86,5 +91,46 @@ describe('useAdminModeration', () => {
     });
     expect(result.current.actionError).toBeNull();
     expect(result.current.statusMessage).toBe('Negocio aprobado y publicado.');
+  });
+
+  it('announces distinct status messages when rejecting a pending vs approved business', async () => {
+    const approvedFixture: AdminBusinessItem = {
+      ...BUSINESS_FIXTURE,
+      slug: 'kiosco-el-sol',
+      name: 'Kiosco El Sol',
+      approvalStatus: 'approved',
+    };
+    const adapter = createAdapter({
+      listAdminBusinesses: vi.fn((status) =>
+        Promise.resolve(status === 'approved' ? [approvedFixture] : [BUSINESS_FIXTURE]),
+      ),
+    });
+
+    const { result } = renderHook(() => useAdminModeration(adapter));
+
+    await waitFor(() => {
+      expect(result.current.viewState).toBe('ready');
+    });
+
+    await act(async () => {
+      const ok = await result.current.reject('panaderia-la-espiga', 'Falta info');
+      expect(ok).toBe(true);
+    });
+    expect(result.current.statusMessage).toBe('Solicitud rechazada.');
+
+    act(() => {
+      result.current.selectStatus('approved');
+    });
+
+    await waitFor(() => {
+      expect(result.current.viewState).toBe('ready');
+      expect(result.current.items[0]?.slug).toBe('kiosco-el-sol');
+    });
+
+    await act(async () => {
+      const ok = await result.current.reject('kiosco-el-sol', 'Cerró');
+      expect(ok).toBe(true);
+    });
+    expect(result.current.statusMessage).toBe('Negocio dado de baja. Se notificó al dueño.');
   });
 });

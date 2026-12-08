@@ -4,8 +4,48 @@ import { cx } from '../../../shared/ui/class-names';
 import { useAdminModeration } from '../hooks/use-admin-moderation';
 import {
   MAX_REJECTION_REASON_LENGTH,
+  type AdminBusinessItem,
+  type AdminContactChannel,
   type ApprovalStatus,
 } from '../schemas/admin-moderation.schema';
+
+const PAYMENT_METHOD_LABELS: Record<AdminBusinessItem['paymentMethods'][number], string> = {
+  cash: 'Efectivo',
+  transfer: 'Transferencia',
+  mercado_pago: 'Transferencia',
+  card: 'Tarjeta',
+};
+
+function formatPaymentMethodLabels(methods: AdminBusinessItem['paymentMethods']): string[] {
+  const seen = new Set<string>();
+  const labels: string[] = [];
+
+  for (const method of methods) {
+    const label = PAYMENT_METHOD_LABELS[method];
+    if (!seen.has(label)) {
+      seen.add(label);
+      labels.push(label);
+    }
+  }
+
+  return labels;
+}
+
+function buildContactChannelLink(channel: AdminContactChannel): { href: string; label: string } {
+  if (channel.type === 'whatsapp') {
+    const digits = channel.value.replace(/\D/g, '');
+    return {
+      href: `https://wa.me/${digits}`,
+      label: `WhatsApp: ${channel.value}`,
+    };
+  }
+
+  const handle = channel.value.replace(/^@/, '');
+  return {
+    href: `https://instagram.com/${handle}`,
+    label: `@${handle}`,
+  };
+}
 
 const STATUS_TABS: ReadonlyArray<{ value: ApprovalStatus; label: string }> = [
   { value: 'pending', label: 'Pendientes' },
@@ -228,11 +268,14 @@ export function AdminModerationPage() {
             const pill = STATUS_PILL_CONFIG[item.approvalStatus];
             const isBusy = busySlug === item.slug;
             const isRejectFormOpen = rejectingSlug === item.slug;
+            const isApproved = item.approvalStatus === 'approved';
             const canApprove =
               item.approvalStatus === 'pending' || item.approvalStatus === 'rejected';
             const canReject =
               item.approvalStatus === 'pending' || item.approvalStatus === 'approved';
             const reasonInputId = `reject-reason-${item.slug}`;
+            const paymentLabels = formatPaymentMethodLabels(item.paymentMethods);
+            const hasCoordinates = item.lat !== null && item.lng !== null;
 
             return (
               <article
@@ -277,6 +320,69 @@ export function AdminModerationPage() {
                       <span>Alta: {formatCreatedAt(item.createdAt)}</span>
                     </div>
 
+                    <div className="mt-3 flex flex-col gap-2 rounded-field border border-line/20 bg-paper/60 px-3.5 py-2.5 text-xs">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        {item.contactChannels.length === 0 ? (
+                          <span className="text-muted">Sin canales de contacto</span>
+                        ) : (
+                          item.contactChannels.map((channel) => {
+                            const { href, label } = buildContactChannelLink(channel);
+                            return (
+                              <span
+                                key={`${channel.type}-${channel.value}`}
+                                className="inline-flex items-center gap-1"
+                              >
+                                <a
+                                  href={href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 hover:decoration-brand"
+                                >
+                                  {label}
+                                </a>
+                                {!channel.isPublic && <span className="text-muted">(oculto)</span>}
+                              </span>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={cx(
+                            'inline-flex items-center rounded-full px-2 py-0.5 font-semibold',
+                            item.offersDelivery
+                              ? 'bg-mint text-brand'
+                              : 'border border-line/30 bg-surface text-muted-strong',
+                          )}
+                        >
+                          {item.offersDelivery ? 'Hace envíos' : 'Solo en local'}
+                        </span>
+
+                        {paymentLabels.map((label) => (
+                          <span
+                            key={label}
+                            className="inline-flex items-center rounded-full border border-line/30 bg-surface px-2 py-0.5 font-medium text-ink"
+                          >
+                            {label}
+                          </span>
+                        ))}
+
+                        {hasCoordinates ? (
+                          <a
+                            href={`https://www.google.com/maps?q=${item.lat},${item.lng}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ml-auto font-semibold text-brand underline decoration-brand/40 underline-offset-2 hover:decoration-brand"
+                          >
+                            Ver ubicación en Google Maps
+                          </a>
+                        ) : (
+                          <span className="ml-auto text-muted">Sin ubicación en el mapa</span>
+                        )}
+                      </div>
+                    </div>
+
                     {item.approvalStatus === 'rejected' && item.rejectionReason && (
                       <div className="mt-3 rounded-field border border-ink/15 bg-alert/50 px-3.5 py-2.5 text-sm text-ink">
                         <strong>Motivo de rechazo:</strong> {item.rejectionReason}
@@ -305,7 +411,7 @@ export function AdminModerationPage() {
                       onClick={() => handleOpenRejectForm(item.slug)}
                       className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-field border border-line/45 bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Rechazar
+                      {isApproved ? 'Dar de baja' : 'Rechazar'}
                     </button>
                   )}
                 </div>
@@ -333,7 +439,11 @@ export function AdminModerationPage() {
                       maxLength={MAX_REJECTION_REASON_LENGTH}
                       value={rejectionReason}
                       onChange={(event) => setRejectionReason(event.target.value)}
-                      placeholder="Ej. Falta completar los datos de contacto."
+                      placeholder={
+                        isApproved
+                          ? 'Motivo para avisarle al dueño (opcional)'
+                          : 'Ej. Falta completar los datos de contacto.'
+                      }
                       disabled={isBusy}
                       className="min-h-11 w-full rounded-field border border-line/45 bg-surface px-3.5 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none disabled:opacity-50"
                     />
@@ -344,7 +454,13 @@ export function AdminModerationPage() {
                         disabled={isBusy}
                         className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-field bg-alert px-4 text-sm font-bold text-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {isBusy ? 'Rechazando…' : 'Confirmar rechazo'}
+                        {isBusy
+                          ? isApproved
+                            ? 'Dando de baja…'
+                            : 'Rechazando…'
+                          : isApproved
+                            ? 'Confirmar baja'
+                            : 'Confirmar rechazo'}
                       </button>
 
                       <button

@@ -34,6 +34,8 @@ export interface NewBusiness {
   channels: ContactChannelEntry[];
   paymentMethods: PaymentMethod[];
   offersDelivery: boolean;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 // Lo que cambia al editar. Lo que no está (undefined) no se toca. El slug no está: nunca cambia (RN-05).
@@ -71,4 +73,6 @@ export interface OwnerBusinessRepository {
   create(data: NewBusiness): Promise<OwnerBusinessEntry>;
   // El negocio tiene que existir: lo comprueba requireBusinessOwner antes (US-14).
   update(slug: string, changes: BusinessChanges): Promise<OwnerBusinessEntry>;
+  // Baja lógica del negocio. Devuelve false si no existe o ya estaba eliminado.
+  softDelete(slug: string, deletedAt: Date): Promise<boolean>;
 }

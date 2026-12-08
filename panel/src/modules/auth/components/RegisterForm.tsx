@@ -5,6 +5,7 @@ import { Input } from '../../../shared/ui/Input';
 import { registerFormSchema, type RegisterFormValues } from '../schemas/auth.schema';
 
 type FieldErrors = {
+  name?: string;
   email?: string;
   password?: string;
 };
@@ -16,6 +17,7 @@ export type RegisterFormProps = {
 };
 
 export function RegisterForm({ onSubmit, isSubmitting, apiError }: RegisterFormProps) {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -23,12 +25,12 @@ export function RegisterForm({ onSubmit, isSubmitting, apiError }: RegisterFormP
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const parsed = registerFormSchema.safeParse({ email, password });
+    const parsed = registerFormSchema.safeParse({ name, email, password });
     if (!parsed.success) {
       const nextErrors: FieldErrors = {};
       for (const issue of parsed.error.issues) {
         const field = issue.path[0];
-        if ((field === 'email' || field === 'password') && !nextErrors[field]) {
+        if ((field === 'name' || field === 'email' || field === 'password') && !nextErrors[field]) {
           nextErrors[field] = issue.message;
         }
       }
@@ -47,6 +49,19 @@ export function RegisterForm({ onSubmit, isSubmitting, apiError }: RegisterFormP
           {apiError}
         </div>
       )}
+
+      <Input
+        id="register-name"
+        label="Tu nombre"
+        type="text"
+        name="name"
+        autoComplete="name"
+        placeholder="Ej. María López"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        error={fieldErrors.name}
+        disabled={isSubmitting}
+      />
 
       <Input
         id="register-email"

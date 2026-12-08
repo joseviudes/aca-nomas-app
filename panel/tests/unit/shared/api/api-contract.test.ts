@@ -99,20 +99,23 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
   });
 
   it('respeta los límites MIN_PASSWORD_LENGTH y MAX_PASSWORD_LENGTH del contrato', () => {
+    const name = 'María López';
     const email = 'duena@ejemplo.com';
 
     expect(
-      registerFormSchema.safeParse({ email, password: 'a'.repeat(MIN_PASSWORD_LENGTH - 1) })
+      registerFormSchema.safeParse({ name, email, password: 'a'.repeat(MIN_PASSWORD_LENGTH - 1) })
         .success,
     ).toBe(false);
     expect(
-      registerFormSchema.safeParse({ email, password: 'a'.repeat(MIN_PASSWORD_LENGTH) }).success,
+      registerFormSchema.safeParse({ name, email, password: 'a'.repeat(MIN_PASSWORD_LENGTH) })
+        .success,
     ).toBe(true);
     expect(
-      registerFormSchema.safeParse({ email, password: 'a'.repeat(MAX_PASSWORD_LENGTH) }).success,
+      registerFormSchema.safeParse({ name, email, password: 'a'.repeat(MAX_PASSWORD_LENGTH) })
+        .success,
     ).toBe(true);
     expect(
-      registerFormSchema.safeParse({ email, password: 'a'.repeat(MAX_PASSWORD_LENGTH + 1) })
+      registerFormSchema.safeParse({ name, email, password: 'a'.repeat(MAX_PASSWORD_LENGTH + 1) })
         .success,
     ).toBe(false);
   });

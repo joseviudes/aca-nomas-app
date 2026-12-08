@@ -38,12 +38,13 @@ interface StoredBusiness extends NewBusiness {
   approvalStatus: BusinessApprovalStatus;
   rejectionReason: string | null;
   createdAt: Date;
+  deletedAt: Date | null;
   ownerEmail: string;
   ownerName: string | null;
   closedTodayDate: string | null;
   shifts: Shift[];
   photoKey: string | null;
-  // Las dos o ninguna, como el check de la base. Se cargan con seed() o con update (US-18).
+  // Las dos o ninguna, como el check de la base. Se cargan con seed(), create() o update (US-18).
   latitude: number | null;
   longitude: number | null;
   ratingAverage: number | null;
@@ -86,6 +87,7 @@ export class InMemoryBusinessStore
       approvalStatus: 'approved',
       rejectionReason: null,
       createdAt: new Date(),
+      deletedAt: null,
       ownerEmail: `${business.ownerId}@example.com`,
       ownerName: null,
       closedTodayDate: null,
@@ -101,6 +103,12 @@ export class InMemoryBusinessStore
 
   bySlug(slug: string): StoredBusiness | undefined {
     return this.businesses.find((business) => business.slug === slug);
+  }
+
+  private activeBySlug(slug: string): StoredBusiness | undefined {
+    return this.businesses.find(
+      (business) => business.slug === slug && business.deletedAt === null,
+    );
   }
 
   private hoursOf(business: StoredBusiness): OpeningHours {
@@ -147,6 +155,11 @@ export class InMemoryBusinessStore
       approvalStatus: business.approvalStatus,
       rejectionReason: business.rejectionReason,
       createdAt: business.createdAt,
+      lat: business.latitude,
+      lng: business.longitude,
+      offersDelivery: business.offersDelivery,
+      paymentMethods: [...business.paymentMethods],
+      contactChannels: business.channels.map((channel) => ({ ...channel })),
       category: this.categoryOf(business.categoryId),
       locality: this.localityOf(business.localityId),
       owner: { email: business.ownerEmail, name: business.ownerName },
@@ -164,7 +177,7 @@ export class InMemoryBusinessStore
   findAll(filters: BusinessListFilters = {}): Promise<BusinessListEntry[]> {
     return Promise.resolve(
       this.businesses
-        .filter((business) => business.approvalStatus === 'approved')
+        .filter((business) => business.approvalStatus === 'approved' && business.deletedAt === null)
         .map((business) => ({
           slug: business.slug,
           name: business.name,
@@ -189,7 +202,7 @@ export class InMemoryBusinessStore
   }
 
   findBySlug(slug: string): Promise<BusinessDetailEntry | null> {
-    const business = this.bySlug(slug);
+    const business = this.activeBySlug(slug);
     if (!business || business.approvalStatus !== 'approved') return Promise.resolve(null);
     return Promise.resolve({
       slug: business.slug,
@@ -212,7 +225,7 @@ export class InMemoryBusinessStore
   }
 
   findOwnerIdBySlug(slug: string): Promise<string | null> {
-    return Promise.resolve(this.bySlug(slug)?.ownerId ?? null);
+    return Promise.resolve(this.activeBySlug(slug)?.ownerId ?? null);
   }
 
   // --- OwnerBusinessRepository ---
@@ -220,7 +233,7 @@ export class InMemoryBusinessStore
   findByOwnerId(ownerId: string): Promise<OwnerBusinessEntry[]> {
     return Promise.resolve(
       this.businesses
-        .filter((business) => business.ownerId === ownerId)
+        .filter((business) => business.ownerId === ownerId && business.deletedAt === null)
         .map((business) => this.toOwnerEntry(business)),
     );
   }
@@ -244,7 +257,7 @@ export class InMemoryBusinessStore
   }
 
   findApprovalStatusBySlug(slug: string): Promise<BusinessApprovalStatus | null> {
-    return Promise.resolve(this.bySlug(slug)?.approvalStatus ?? null);
+    return Promise.resolve(this.activeBySlug(slug)?.approvalStatus ?? null);
   }
 
   create(data: NewBusiness): Promise<OwnerBusinessEntry> {
@@ -254,13 +267,14 @@ export class InMemoryBusinessStore
       approvalStatus: 'pending',
       rejectionReason: null,
       createdAt: new Date(),
+      deletedAt: null,
       ownerEmail: `${data.ownerId}@example.com`,
       ownerName: null,
       closedTodayDate: null,
       shifts: [],
       photoKey: null,
-      latitude: null,
-      longitude: null,
+      latitude: data.latitude,
+      longitude: data.longitude,
       ratingAverage: null,
       ratingCount: 0,
     };
@@ -269,7 +283,7 @@ export class InMemoryBusinessStore
   }
 
   update(slug: string, changes: BusinessChanges): Promise<OwnerBusinessEntry> {
-    const business = this.bySlug(slug);
+    const business = this.activeBySlug(slug);
     if (!business) return Promise.reject(new Error(`No existe ${slug}`));
 
     if (changes.name !== undefined) business.name = changes.name;
@@ -302,10 +316,17 @@ export class InMemoryBusinessStore
     return Promise.resolve(this.toOwnerEntry(business));
   }
 
+  softDelete(slug: string, deletedAt: Date): Promise<boolean> {
+    const business = this.activeBySlug(slug);
+    if (!business) return Promise.resolve(false);
+    business.deletedAt = deletedAt;
+    return Promise.resolve(true);
+  }
+
   // --- OwnerHoursRepository ---
 
   findHoursBySlug(slug: string): Promise<OwnerHoursEntry | null> {
-    const business = this.bySlug(slug);
+    const business = this.activeBySlug(slug);
     return Promise.resolve(
       business ? { openingHours: this.hoursOf(business), timezone: TIMEZONE } : null,
     );
@@ -342,14 +363,14 @@ export class InMemoryBusinessStore
   findByApprovalStatus(status: BusinessApprovalStatus): Promise<AdminBusinessEntry[]> {
     return Promise.resolve(
       this.businesses
-        .filter((business) => business.approvalStatus === status)
+        .filter((business) => business.approvalStatus === status && business.deletedAt === null)
         .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
         .map((business) => this.toAdminEntry(business)),
     );
   }
 
   approve(slug: string): Promise<AdminBusinessEntry | null> {
-    const business = this.bySlug(slug);
+    const business = this.activeBySlug(slug);
     if (!business) return Promise.resolve(null);
     business.approvalStatus = 'approved';
     business.rejectionReason = null;
@@ -357,7 +378,7 @@ export class InMemoryBusinessStore
   }
 
   reject(slug: string, reason: string | null): Promise<AdminBusinessEntry | null> {
-    const business = this.bySlug(slug);
+    const business = this.activeBySlug(slug);
     if (!business) return Promise.resolve(null);
     business.approvalStatus = 'rejected';
     business.rejectionReason = reason;
@@ -365,7 +386,7 @@ export class InMemoryBusinessStore
   }
 
   private existing(slug: string): StoredBusiness {
-    const business = this.bySlug(slug);
+    const business = this.activeBySlug(slug);
     if (!business) throw new Error(`No existe ${slug}`);
     return business;
   }

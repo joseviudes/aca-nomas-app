@@ -74,7 +74,7 @@ export class PrismaOwnerBusinessRepository implements OwnerBusinessRepository {
 
   async findByOwnerId(ownerId: string): Promise<OwnerBusinessEntry[]> {
     const rows = await this.prisma.business.findMany({
-      where: { ownerId },
+      where: { ownerId, deletedAt: null },
       select: OWNER_BUSINESS_SELECT,
     });
     if (rows.length === 0) return [];
@@ -122,8 +122,8 @@ export class PrismaOwnerBusinessRepository implements OwnerBusinessRepository {
   }
 
   async findApprovalStatusBySlug(slug: string): Promise<BusinessApprovalStatus | null> {
-    const row = await this.prisma.business.findUnique({
-      where: { slug },
+    const row = await this.prisma.business.findFirst({
+      where: { slug, deletedAt: null },
       select: { approvalStatus: true },
     });
     return row?.approvalStatus ?? null;
@@ -141,6 +141,8 @@ export class PrismaOwnerBusinessRepository implements OwnerBusinessRepository {
         description: data.description,
         paymentMethods: data.paymentMethods,
         offersDelivery: data.offersDelivery,
+        latitude: data.latitude,
+        longitude: data.longitude,
         approvalStatus: 'pending',
         contactChannels: { create: data.channels },
       },
@@ -198,5 +200,13 @@ export class PrismaOwnerBusinessRepository implements OwnerBusinessRepository {
     });
     const rating = toRatingSummary(aggregate._avg.rating, aggregate._count._all);
     return toEntry(row, rating);
+  }
+
+  async softDelete(slug: string, deletedAt: Date): Promise<boolean> {
+    const result = await this.prisma.business.updateMany({
+      where: { slug, deletedAt: null },
+      data: { deletedAt },
+    });
+    return result.count > 0;
   }
 }
