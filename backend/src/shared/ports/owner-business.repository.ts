@@ -1,4 +1,4 @@
-import type { ChannelType, PaymentMethod } from '../contract/constants.js';
+import type { BusinessApprovalStatus, ChannelType, PaymentMethod } from '../contract/constants.js';
 import type { ContactChannelEntry } from './business.repository.js';
 
 // Lo que el panel necesita de la ficha del dueño (US-15 a US-17): el negocio tal como está guardado,
@@ -14,6 +14,8 @@ export interface OwnerBusinessEntry {
   paymentMethods: PaymentMethod[];
   offersDelivery: boolean;
   isPaused: boolean;
+  approvalStatus: BusinessApprovalStatus;
+  rejectionReason: string | null;
   // Las dos o ninguna (US-18): la base lo exige con un check.
   latitude: number | null;
   longitude: number | null;
@@ -48,6 +50,9 @@ export interface BusinessChanges {
   offersDelivery?: boolean | undefined;
   // US-18: un objeto guarda las dos coordenadas juntas y null las borra (D-69).
   location?: { latitude: number; longitude: number } | null | undefined;
+  // Reenvío a moderación cuando un comercio rechazado se edita.
+  approvalStatus?: BusinessApprovalStatus | undefined;
+  rejectionReason?: string | null | undefined;
 }
 
 export interface OwnerBusinessRepository {
@@ -61,6 +66,8 @@ export interface OwnerBusinessRepository {
   findLocalityIdBySlug(slug: string): Promise<string | null>;
   // El MVP tiene una sola localidad (D-20): la más antigua. null si no hay ninguna.
   findDefaultLocalityId(): Promise<string | null>;
+  // Estado de moderación actual de un negocio, o null si no existe.
+  findApprovalStatusBySlug(slug: string): Promise<BusinessApprovalStatus | null>;
   create(data: NewBusiness): Promise<OwnerBusinessEntry>;
   // El negocio tiene que existir: lo comprueba requireBusinessOwner antes (US-14).
   update(slug: string, changes: BusinessChanges): Promise<OwnerBusinessEntry>;

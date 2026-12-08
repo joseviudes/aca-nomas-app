@@ -3,6 +3,12 @@ import { z } from 'zod';
 // La web pública (3001) y el panel (3002). Solo fuera de producción (D-28).
 const DEV_CORS_ORIGINS = 'http://localhost:3001,http://localhost:3002';
 
+// Correo al que llegan avisos de moderación fuera de producción.
+const DEV_ADMIN_NOTIFICATION_EMAIL = 'admin@example.com';
+
+// Dirección del panel de administración fuera de producción.
+const DEV_PANEL_URL = 'http://localhost:3002';
+
 // Firma de los JWT de sesión (D-10). Solo fuera de producción; es un valor público, sirve nada más
 // para desarrollar y probar. En producción no hay valor por defecto.
 const DEV_JWT_SECRET = 'clave-solo-para-desarrollo-no-usar-en-produccion';
@@ -26,6 +32,38 @@ const corsOriginsSchema = z
 export type StorageConfig =
   | { driver: 'local'; directory: string; publicUrl: string }
   | { driver: 'supabase'; url: string; serviceRoleKey: string; bucket: string };
+
+// Configuración resuelta del servicio de correo (D-06).
+export type EmailConfig =
+  { driver: 'console' } | { driver: 'resend'; apiKey: string; from: string };
+
+interface EmailEnv {
+  EMAIL_DRIVER: 'console' | 'resend';
+  EMAIL_FROM?: string | undefined;
+  RESEND_API_KEY?: string | undefined;
+}
+
+function resolveEmail(env: EmailEnv, ctx: z.RefinementCtx): EmailConfig | undefined {
+  if (env.EMAIL_DRIVER === 'console') {
+    return { driver: 'console' };
+  }
+
+  const { RESEND_API_KEY: apiKey, EMAIL_FROM: from } = env;
+  if (apiKey === undefined || from === undefined) {
+    for (const name of ['RESEND_API_KEY', 'EMAIL_FROM']) {
+      if (env[name as keyof EmailEnv] === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: 'Es obligatoria con EMAIL_DRIVER=resend',
+        });
+      }
+    }
+    return undefined;
+  }
+
+  return { driver: 'resend', apiKey, from };
+}
 
 interface StorageEnv {
   NODE_ENV: 'development' | 'test' | 'production';
@@ -104,6 +142,14 @@ const envSchema = z
     SUPABASE_URL: z.url({ protocol: /^https?$/ }).optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
     SUPABASE_STORAGE_BUCKET: z.string().min(1).optional(),
+    // Servicio de correo transaccional: `console` en desarrollo y `resend` en producción.
+    EMAIL_DRIVER: z.enum(['console', 'resend']).default('console'),
+    EMAIL_FROM: z.string().min(1).optional(),
+    RESEND_API_KEY: z.string().min(1).optional(),
+    // Correo del administrador que recibe avisos de solicitudes pendientes.
+    ADMIN_NOTIFICATION_EMAIL: z.email().optional(),
+    // Dirección base del panel para armar enlaces de revisión en los correos.
+    PANEL_URL: z.url({ protocol: /^https?$/ }).default(DEV_PANEL_URL),
   })
   // En producción CORS_ORIGINS y JWT_SECRET no tienen valor por defecto: si faltan, el servidor no
   // arranca. Con un default, la API arrancaría aceptando solo localhost y la web fallaría sin que
@@ -142,7 +188,23 @@ const envSchema = z
     const storage = resolveStorage(env, ctx);
     if (storage === undefined) return z.NEVER;
 
-    return { ...env, CORS_ORIGINS: origins.data, JWT_SECRET: jwtSecret, STORAGE: storage };
+    const email = resolveEmail(env, ctx);
+    if (email === undefined) return z.NEVER;
+
+    const adminNotificationEmail =
+      env.ADMIN_NOTIFICATION_EMAIL ??
+      (env.NODE_ENV === 'production' ? undefined : DEV_ADMIN_NOTIFICATION_EMAIL);
+    const panelUrl = env.PANEL_URL.replace(/\/+$/, '');
+
+    return {
+      ...env,
+      CORS_ORIGINS: origins.data,
+      JWT_SECRET: jwtSecret,
+      STORAGE: storage,
+      EMAIL: email,
+      ADMIN_NOTIFICATION_EMAIL: adminNotificationEmail,
+      PANEL_URL: panelUrl,
+    };
   });
 
 export type Env = z.infer<typeof envSchema>;

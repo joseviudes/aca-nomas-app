@@ -688,6 +688,7 @@ async function main(): Promise<void> {
             paymentMethods: paymentMethodsSchema.parse(business.paymentMethods),
             offersDelivery: business.offersDelivery ?? false,
             isPaused: business.isPaused ?? false,
+            approvalStatus: 'approved',
             owner: {
               create: { email: `owner${index + 1}@example.com`, passwordHash, role: 'owner' },
             },

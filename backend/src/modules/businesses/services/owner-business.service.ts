@@ -1,12 +1,14 @@
 import { CHANNEL_TYPES, type ChannelType } from '../../../shared/contract/constants.js';
 import { ConflictError, ValidationError } from '../../../shared/errors/http-errors.js';
 import { toOffset, toPage, type PaginationQuery } from '../../../shared/pagination/pagination.js';
+import type { EmailService } from '../../../shared/ports/email.service.js';
 import type {
   BusinessChanges,
   OwnerBusinessEntry,
   OwnerBusinessRepository,
 } from '../../../shared/ports/owner-business.repository.js';
 import type { StorageService } from '../../../shared/ports/storage.service.js';
+import { buildAdminReviewEmail } from '../domain/moderation-emails.js';
 import { toSlug, toUniqueSlug } from '../domain/slug.js';
 import type {
   CreateBusinessBody,
@@ -34,11 +36,19 @@ function toOwnerBusiness(entry: OwnerBusinessEntry, storage: StorageService): Ow
     paymentMethods: entry.paymentMethods,
     offersDelivery: entry.offersDelivery,
     isPaused: entry.isPaused,
+    approvalStatus: entry.approvalStatus,
+    rejectionReason: entry.rejectionReason,
     lat: entry.latitude,
     lng: entry.longitude,
     ratingAverage: entry.ratingAverage,
     ratingCount: entry.ratingCount,
   };
+}
+
+export interface OwnerBusinessNotifications {
+  emailService: EmailService;
+  adminNotificationEmail?: string | undefined;
+  panelUrl: string;
 }
 
 // Ficha del dueño: alta, edición y listado (US-15, US-16 y US-17). Que el negocio sea del usuario lo
@@ -47,6 +57,7 @@ export class OwnerBusinessService {
   constructor(
     private readonly repository: OwnerBusinessRepository,
     private readonly storage: StorageService,
+    private readonly notifications?: OwnerBusinessNotifications,
   ) {}
 
   async listOwn(ownerId: string, query: PaginationQuery): Promise<OwnerBusinessListResponse> {
@@ -91,17 +102,25 @@ export class OwnerBusinessService {
       paymentMethods: body.paymentMethods,
       offersDelivery: body.offersDelivery,
     });
+    await this.notifyAdmin(created, false);
     return toOwnerBusiness(created, this.storage);
   }
 
   // El slug no entra en los cambios: no cambia aunque se edite el nombre (RN-05).
   async update(slug: string, body: UpdateBusinessBody): Promise<OwnerBusiness> {
+    const previousStatus = await this.repository.findApprovalStatusBySlug(slug);
     const changes: BusinessChanges = {
       name: body.name,
       description: body.description,
       paymentMethods: body.paymentMethods,
       offersDelivery: body.offersDelivery,
     };
+    // Si el negocio había sido rechazado, al editar vuelve a pendiente para una nueva revisión.
+    const resubmitted = previousStatus === 'rejected';
+    if (resubmitted) {
+      changes.approvalStatus = 'pending';
+      changes.rejectionReason = null;
+    }
     // El esquema ya garantiza que lat y lng llegan juntas, las dos con valor o las dos en null.
     if (body.lat !== undefined && body.lng !== undefined) {
       changes.location =
@@ -121,7 +140,34 @@ export class OwnerBusinessService {
       }
     }
 
-    return toOwnerBusiness(await this.repository.update(slug, changes), this.storage);
+    const updated = await this.repository.update(slug, changes);
+    if (resubmitted) {
+      await this.notifyAdmin(updated, true);
+    }
+    return toOwnerBusiness(updated, this.storage);
+  }
+
+  // El envío de correo es best-effort: si falla el proveedor, no se revierte el guardado.
+  private async notifyAdmin(entry: OwnerBusinessEntry, resubmitted: boolean): Promise<void> {
+    const adminEmail = this.notifications?.adminNotificationEmail;
+    if (!this.notifications || !adminEmail) return;
+
+    try {
+      await this.notifications.emailService.send(
+        buildAdminReviewEmail({
+          to: adminEmail,
+          businessName: entry.name,
+          categoryName: entry.category.name,
+          localityName: entry.locality.name,
+          localityProvince: entry.locality.province,
+          description: entry.description,
+          panelUrl: this.notifications.panelUrl,
+          resubmitted,
+        }),
+      );
+    } catch (error) {
+      console.error('No se pudo enviar la notificación de moderación al administrador:', error);
+    }
   }
 
   // Un rubro que no existe es un dato mal enviado: sale como cualquier otro error de validación.

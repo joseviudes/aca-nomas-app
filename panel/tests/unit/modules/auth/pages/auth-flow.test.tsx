@@ -301,4 +301,142 @@ describe('panel authentication flows', () => {
     });
     expect(await screen.findByRole('heading', { name: 'Tu panel' })).toBeTruthy();
   });
+
+  it('redirects admin login without explicit redirect state to /admin/solicitudes without fetching /me/businesses', async () => {
+    const adminUser = {
+      ...sessionUserFixture,
+      email: 'admin@ejemplo.com',
+      role: 'admin' as const,
+    };
+    const fetchMock = vi.fn((input: string | URL) => {
+      const url = String(input);
+      if (url.endsWith('/auth/me')) return Promise.resolve(unauthorizedResponse());
+      if (url.endsWith('/auth/login')) return Promise.resolve(json(adminUser, 200));
+      if (url.endsWith('/admin/businesses?status=pending')) {
+        return Promise.resolve(json({ data: [] }, 200));
+      }
+      return Promise.resolve(json({}, 404));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const router = renderPanelAt('/ingresar');
+
+    fireEvent.change(await screen.findByLabelText('Correo electrónico'), {
+      target: { value: 'admin@ejemplo.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Contraseña'), {
+      target: { value: 'clave-admin-segura' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Solicitudes de negocios' }),
+    ).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/admin/solicitudes');
+    expect(fetchMock.mock.calls.some(([input]) => String(input).endsWith('/me/businesses'))).toBe(
+      false,
+    );
+  });
+
+  it('redirects unauthenticated visit to /admin/solicitudes through /ingresar and back after admin login', async () => {
+    const adminUser = {
+      ...sessionUserFixture,
+      email: 'admin@ejemplo.com',
+      role: 'admin' as const,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/auth/me')) return Promise.resolve(unauthorizedResponse());
+        if (url.endsWith('/auth/login')) return Promise.resolve(json(adminUser, 200));
+        if (url.endsWith('/admin/businesses?status=pending')) {
+          return Promise.resolve(json({ data: [] }, 200));
+        }
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+
+    const router = renderPanelAt('/admin/solicitudes');
+
+    const emailInput = await screen.findByLabelText('Correo electrónico');
+    expect(router.state.location.pathname).toBe('/ingresar');
+
+    fireEvent.change(emailInput, { target: { value: 'admin@ejemplo.com' } });
+    fireEvent.change(screen.getByLabelText('Contraseña'), {
+      target: { value: 'clave-admin-segura' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Solicitudes de negocios' }),
+    ).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/admin/solicitudes');
+  });
+
+  it('redirects authenticated admin visiting owner route / to /admin/solicitudes without calling /me/businesses', async () => {
+    const adminUser = {
+      ...sessionUserFixture,
+      email: 'admin@ejemplo.com',
+      role: 'admin' as const,
+    };
+    const fetchMock = vi.fn((input: string | URL) => {
+      const url = String(input);
+      if (url.endsWith('/auth/me')) return Promise.resolve(json(adminUser, 200));
+      if (url.endsWith('/admin/businesses?status=pending')) {
+        return Promise.resolve(json({ data: [] }, 200));
+      }
+      return Promise.resolve(json({}, 404));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const router = renderPanelAt('/');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Solicitudes de negocios' }),
+    ).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/admin/solicitudes');
+    expect(fetchMock.mock.calls.some(([input]) => String(input).endsWith('/me/businesses'))).toBe(
+      false,
+    );
+  });
+
+  it('redirects authenticated owner visiting /admin/solicitudes to /', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/auth/me')) return Promise.resolve(json(sessionUserFixture, 200));
+        if (url.endsWith('/me/businesses')) return Promise.resolve(emptyOwnerBusinessesResponse());
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+
+    const router = renderPanelAt('/admin/solicitudes');
+
+    expect(await screen.findByRole('heading', { name: 'Tu panel' })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('blocks customer accounts on /admin/solicitudes with the customer access notice', async () => {
+    const customerUser = {
+      ...sessionUserFixture,
+      email: 'vecino@ejemplo.com',
+      role: 'customer' as const,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/auth/me')) return Promise.resolve(json(customerUser, 200));
+        return Promise.resolve(json({}, 403));
+      }),
+    );
+
+    renderPanelAt('/admin/solicitudes');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Esta cuenta es de vecino' }),
+    ).toBeTruthy();
+  });
 });

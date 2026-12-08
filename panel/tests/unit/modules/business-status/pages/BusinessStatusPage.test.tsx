@@ -296,4 +296,84 @@ describe('BusinessStatusPage', () => {
     });
     expect(screen.getByRole('button', { name: 'Copiar enlace' })).toBeTruthy();
   });
+
+  it('shows pending review banner and hides public listing links when approvalStatus is pending', async () => {
+    const openStatus: OwnerBusinessStatus = {
+      state: 'open',
+      reason: 'within_hours',
+      closesAt: null,
+      nextOpeningAt: null,
+      isPaused: false,
+      closedToday: false,
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/me/businesses')) {
+          return Promise.resolve(
+            ownerBusinessResponse({ approvalStatus: 'pending', rejectionReason: null }),
+          );
+        }
+        if (url.endsWith('/status')) return Promise.resolve(json(openStatus));
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Tu negocio está en revisión' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Revisamos cada comercio antes de publicarlo en AcáNomás. Mientras tanto podés completar tus horarios, foto y medios de pago.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Ver ficha pública' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copiar enlace' })).toBeNull();
+  });
+
+  it('shows rejected alert banner with reason and edit link, hiding public links when approvalStatus is rejected', async () => {
+    const openStatus: OwnerBusinessStatus = {
+      state: 'open',
+      reason: 'within_hours',
+      closesAt: null,
+      nextOpeningAt: null,
+      isPaused: false,
+      closedToday: false,
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/me/businesses')) {
+          return Promise.resolve(
+            ownerBusinessResponse({
+              approvalStatus: 'rejected',
+              rejectionReason: 'Falta completar el teléfono de contacto.',
+            }),
+          );
+        }
+        if (url.endsWith('/status')) return Promise.resolve(json(openStatus));
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: 'Tu negocio necesita ajustes antes de publicarse',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText(/Falta completar el teléfono de contacto\./)).toBeTruthy();
+    const editLink = screen.getByRole('link', { name: 'Editar datos y volver a enviar' });
+    expect(editLink.getAttribute('href')).toBe('/mi-ficha');
+    expect(screen.queryByRole('link', { name: 'Ver ficha pública' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copiar enlace' })).toBeNull();
+  });
 });

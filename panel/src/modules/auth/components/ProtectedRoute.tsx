@@ -2,10 +2,17 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { env } from '../../../config/env';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
+import { getDefaultPathForRole } from '../domain/redirect-path';
 import { useSession } from '../hooks/session-context';
 import { useLogout } from '../hooks/use-logout';
 
-export function ProtectedRoute() {
+type PanelRole = 'owner' | 'admin';
+
+export interface ProtectedRouteProps {
+  allowedRoles?: ReadonlyArray<PanelRole>;
+}
+
+export function ProtectedRoute({ allowedRoles = ['owner'] }: ProtectedRouteProps) {
   const { status, user, refreshSession } = useSession();
   const { isLoggingOut, logoutError, submitLogout } = useLogout();
   const location = useLocation();
@@ -85,6 +92,10 @@ export function ProtectedRoute() {
         </Card>
       </main>
     );
+  }
+
+  if (user && !allowedRoles.includes(user.role as PanelRole)) {
+    return <Navigate to={getDefaultPathForRole(user.role)} replace />;
   }
 
   return <Outlet />;

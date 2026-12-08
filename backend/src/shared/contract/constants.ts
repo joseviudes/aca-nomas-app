@@ -37,6 +37,11 @@ export const MAX_REVIEW_COMMENT_LENGTH = 500;
 // Estado actual del negocio (RN-01). Lo calcula isOpenNow (HT-01) y no se guarda en la base (D-22).
 export const BUSINESS_STATES = ['open', 'closed', 'closed_today', 'paused'] as const;
 
+// Estado de moderación del negocio. Solo los aprobados son visibles al público.
+export const BUSINESS_APPROVAL_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export type BusinessApprovalStatus = (typeof BUSINESS_APPROVAL_STATUSES)[number];
+export const MAX_REJECTION_REASON_LENGTH = 200;
+
 // Turnos por día en el horario semanal (RF-22).
 export const MAX_SHIFTS_PER_DAY = 2;
 

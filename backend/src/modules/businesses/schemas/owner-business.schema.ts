@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import {
+  BUSINESS_APPROVAL_STATUSES,
   INSTAGRAM_PATTERN_SOURCE,
   MAX_DESCRIPTION_LENGTH,
   MAX_NAME_LENGTH,
+  MAX_REJECTION_REASON_LENGTH,
   MAX_REVIEW_RATING,
   MIN_REVIEW_RATING,
   SLUG_PATTERN_SOURCE,
@@ -182,6 +184,15 @@ export const ownerBusinessSchema = z
     paymentMethods: paymentMethodsSchema,
     offersDelivery: z.boolean(),
     isPaused: z.boolean(),
+    approvalStatus: z.enum(BUSINESS_APPROVAL_STATUSES).meta({
+      description:
+        'Estado de moderación del negocio: pending (en revisión), approved (visible al público) o rejected (rechazado)',
+    }),
+    rejectionReason: z
+      .string()
+      .max(MAX_REJECTION_REASON_LENGTH)
+      .nullable()
+      .meta({ description: 'Motivo del rechazo cargado por el administrador, o null' }),
     // US-18: para que el selector del panel muestre el pin actual. null si todavía no lo marcó.
     lat: latitudeSchema.nullable(),
     lng: longitudeSchema.nullable(),
@@ -211,6 +222,8 @@ export const ownerBusinessSchema = z
       paymentMethods: ['cash', 'transfer'],
       offersDelivery: true,
       isPaused: false,
+      approvalStatus: 'approved',
+      rejectionReason: null,
       lat: -28.7506,
       lng: -58.6537,
       ratingAverage: 4.5,

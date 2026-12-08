@@ -25,6 +25,14 @@ enum ChannelType {
   @@map("channel_type")
 }
 
+enum BusinessApprovalStatus {
+  pending
+  approved
+  rejected
+
+  @@map("business_approval_status")
+}
+
 model Locality {
   id         String     @id @default(uuid(7)) @db.Uuid
   slug       String     @unique
@@ -84,7 +92,10 @@ model Business {
   // Lista de medios de pago. Zod valida los valores permitidos antes de guardar.
   paymentMethods  Json             @default("[]") @map("payment_methods")
   offersDelivery  Boolean          @default(false) @map("offers_delivery")
-  isPaused        Boolean          @default(false) @map("is_paused")
+  isPaused        Boolean                @default(false) @map("is_paused")
+  // Estado de moderación del negocio: nace pendiente y solo los aprobados son visibles al público.
+  approvalStatus  BusinessApprovalStatus @default(pending) @map("approval_status")
+  rejectionReason String?                @map("rejection_reason") @db.VarChar(200)
   // Fecha local en que el dueño marcó "hoy no abro": vence sola al cambiar el día.
   closedTodayDate DateTime?        @map("closed_today_date") @db.Date
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -100,6 +111,7 @@ model Business {
   @@index([localityId])
   @@index([categoryId])
   @@index([ownerId])
+  @@index([approvalStatus])
   @@map("businesses")
 }
 
