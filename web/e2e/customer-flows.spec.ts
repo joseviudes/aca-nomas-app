@@ -79,7 +79,7 @@ test.describe('flujos de cliente', () => {
     await page.goto(`/negocios/${BAKERY_SLUG}`);
     await expect(page.getByRole('heading', { level: 1, name: BAKERY.name })).toBeVisible();
 
-    await page.locator('a[href="#calificaciones"]').click();
+    await page.getByRole('article').locator('a[href="#calificaciones"]').first().click();
     await expect(page).toHaveURL(new RegExp(`/negocios/${BAKERY_SLUG}#calificaciones$`));
 
     const reviewsSection = page.locator('#calificaciones');
