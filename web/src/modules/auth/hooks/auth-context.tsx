@@ -11,9 +11,21 @@ import {
 } from 'react';
 import { setUnauthorizedListener } from '@/shared/api/http-client';
 import { getCurrentSession, logoutCustomer } from '../api/auth.api';
+import { AuthModal, type AuthModalMode } from '../components/AuthModal';
 import type { SessionUser } from '../schemas/auth.schema';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'guest';
+
+export type AuthModalOptions = {
+  hint?: string;
+  onAuthenticated?: () => void;
+};
+
+type AuthModalState = {
+  mode: AuthModalMode;
+  hint?: string;
+  onAuthenticated?: () => void;
+};
 
 type AuthContextValue = {
   status: AuthStatus;
@@ -21,6 +33,8 @@ type AuthContextValue = {
   setSessionUser: (user: SessionUser | null) => void;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
+  openAuthModal: (mode: AuthModalMode, options?: AuthModalOptions) => void;
+  closeAuthModal: () => void;
 };
 
 const defaultAuthContext: AuthContextValue = {
@@ -29,6 +43,8 @@ const defaultAuthContext: AuthContextValue = {
   setSessionUser: () => {},
   logout: async () => {},
   refreshSession: async () => {},
+  openAuthModal: () => {},
+  closeAuthModal: () => {},
 };
 
 const AuthContext = createContext<AuthContextValue>(defaultAuthContext);
@@ -36,10 +52,23 @@ const AuthContext = createContext<AuthContextValue>(defaultAuthContext);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<SessionUser | null>(null);
+  const [modalState, setModalState] = useState<AuthModalState | null>(null);
 
   const setSessionUser = useCallback((nextUser: SessionUser | null) => {
     setUser(nextUser);
     setStatus(nextUser ? 'authenticated' : 'guest');
+  }, []);
+
+  const openAuthModal = useCallback((mode: AuthModalMode, options?: AuthModalOptions) => {
+    setModalState({
+      mode,
+      hint: options?.hint,
+      onAuthenticated: options?.onAuthenticated,
+    });
+  }, []);
+
+  const closeAuthModal = useCallback(() => {
+    setModalState(null);
   }, []);
 
   const refreshSession = useCallback(async () => {
@@ -93,12 +122,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const value = useMemo<AuthContextValue>(
-    () => ({ status, user, setSessionUser, logout, refreshSession }),
-    [status, user, setSessionUser, logout, refreshSession],
+  const handleModalSuccess = useCallback(
+    (authenticatedUser: SessionUser) => {
+      const callback = modalState?.onAuthenticated;
+      setSessionUser(authenticatedUser);
+      setModalState(null);
+      callback?.();
+    },
+    [modalState, setSessionUser],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  const handleModalModeChange = useCallback((nextMode: AuthModalMode) => {
+    setModalState((prev) => (prev ? { ...prev, mode: nextMode } : null));
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      status,
+      user,
+      setSessionUser,
+      logout,
+      refreshSession,
+      openAuthModal,
+      closeAuthModal,
+    }),
+    [status, user, setSessionUser, logout, refreshSession, openAuthModal, closeAuthModal],
+  );
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {modalState && (
+        <AuthModal
+          mode={modalState.mode}
+          hint={modalState.hint}
+          onModeChange={handleModalModeChange}
+          onClose={closeAuthModal}
+          onSuccess={handleModalSuccess}
+        />
+      )}
+    </AuthContext.Provider>
+  );
 }
 
 // Seguro fuera de AuthProvider (por ejemplo, en pruebas unitarias aisladas): devuelve estado guest.

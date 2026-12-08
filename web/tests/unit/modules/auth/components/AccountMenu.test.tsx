@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountMenu } from '@/modules/auth/components/AccountMenu';
 
 const logoutMock = vi.fn();
+const openAuthModalMock = vi.fn();
 let authState: {
   status: 'loading' | 'authenticated' | 'guest';
   user: { id: string; name: string | null; email: string; role: 'customer' } | null;
   logout: () => Promise<void>;
-} = { status: 'guest', user: null, logout: logoutMock };
+  openAuthModal: (mode: 'login' | 'register') => void;
+} = { status: 'guest', user: null, logout: logoutMock, openAuthModal: openAuthModalMock };
 
 vi.mock('@/modules/auth/hooks/auth-context', () => ({
   useAuth: () => authState,
@@ -17,7 +19,8 @@ vi.mock('@/modules/auth/hooks/auth-context', () => ({
 beforeEach(() => {
   logoutMock.mockReset();
   logoutMock.mockResolvedValue(undefined);
-  authState = { status: 'guest', user: null, logout: logoutMock };
+  openAuthModalMock.mockReset();
+  authState = { status: 'guest', user: null, logout: logoutMock, openAuthModal: openAuthModalMock };
 });
 
 afterEach(() => {
@@ -25,7 +28,7 @@ afterEach(() => {
 });
 
 describe('AccountMenu', () => {
-  it('shows login, register, and mobile panel CTA when opened as guest', () => {
+  it('opens auth modal for login and register and shows mobile panel CTA when opened as guest', () => {
     render(<AccountMenu panelRegisterUrl="http://localhost:5173/registro" />);
 
     const trigger = screen.getByRole('button', { name: 'Menú de cuenta' });
@@ -34,15 +37,18 @@ describe('AccountMenu', () => {
     fireEvent.click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
 
-    expect(screen.getByRole('menuitem', { name: 'Iniciar sesión' }).getAttribute('href')).toBe(
-      '/ingresar',
-    );
-    expect(screen.getByRole('menuitem', { name: 'Crear cuenta' }).getAttribute('href')).toBe(
-      '/registro',
-    );
     expect(screen.getByRole('menuitem', { name: 'Sumá tu negocio' }).getAttribute('href')).toBe(
       'http://localhost:5173/registro',
     );
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Iniciar sesión' }));
+    expect(openAuthModalMock).toHaveBeenCalledWith('login');
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Crear cuenta' }));
+    expect(openAuthModalMock).toHaveBeenCalledWith('register');
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   it('shows user name (never email), saved businesses link, and logout when authenticated', () => {
@@ -50,6 +56,7 @@ describe('AccountMenu', () => {
       status: 'authenticated',
       user: { id: 'u1', name: 'Lucía Gómez', email: 'lucia@gmail.com', role: 'customer' },
       logout: logoutMock,
+      openAuthModal: openAuthModalMock,
     };
 
     render(<AccountMenu />);
@@ -75,6 +82,7 @@ describe('AccountMenu', () => {
       status: 'authenticated',
       user: { id: 'u2', name: null, email: 'anon@gmail.com', role: 'customer' },
       logout: logoutMock,
+      openAuthModal: openAuthModalMock,
     };
 
     render(<AccountMenu />);

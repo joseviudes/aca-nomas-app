@@ -9,11 +9,17 @@ type LoginFormProps = {
   onSubmit: (values: LoginFormValues) => Promise<void> | void;
   isSubmitting: boolean;
   serverError: string | null;
+  idPrefix?: string;
 };
 
 type FieldErrors = Partial<Record<keyof LoginFormValues, string>>;
 
-export function LoginForm({ onSubmit, isSubmitting, serverError }: LoginFormProps) {
+export function LoginForm({
+  onSubmit,
+  isSubmitting,
+  serverError,
+  idPrefix = 'login',
+}: LoginFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -48,7 +54,7 @@ export function LoginForm({ onSubmit, isSubmitting, serverError }: LoginFormProp
       )}
 
       <Input
-        id="login-email"
+        id={`${idPrefix}-email`}
         label="Correo electrónico"
         type="email"
         autoComplete="email"
@@ -60,7 +66,7 @@ export function LoginForm({ onSubmit, isSubmitting, serverError }: LoginFormProp
       />
 
       <Input
-        id="login-password"
+        id={`${idPrefix}-password`}
         label="Contraseña"
         type="password"
         autoComplete="current-password"

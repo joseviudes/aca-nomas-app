@@ -4,10 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BusinessReviewsSection } from '@/modules/businesses/components/BusinessReviewsSection';
 import { ApiError } from '@/shared/api/api-error';
 
+const openAuthModalMock = vi.fn();
 let authState: {
   status: 'loading' | 'authenticated' | 'guest';
   user: { id: string; email: string; role: 'customer' | 'owner' } | null;
-} = { status: 'guest', user: null };
+  openAuthModal: (mode: 'login' | 'register', options?: { hint?: string }) => void;
+} = { status: 'guest', user: null, openAuthModal: openAuthModalMock };
 
 vi.mock('@/modules/auth', () => ({
   useAuth: () => authState,
@@ -26,7 +28,8 @@ vi.mock('@/modules/businesses/api/reviews.api', () => ({
 }));
 
 beforeEach(() => {
-  authState = { status: 'guest', user: null };
+  openAuthModalMock.mockReset();
+  authState = { status: 'guest', user: null, openAuthModal: openAuthModalMock };
   listReviewsMock.mockReset();
   getOwnReviewMock.mockReset();
   upsertReviewMock.mockReset();
@@ -66,12 +69,13 @@ describe('BusinessReviewsSection', () => {
       />,
     );
 
-    const loginLink = screen.getByRole<HTMLAnchorElement>('link', {
+    const loginButton = screen.getByRole('button', {
       name: 'Iniciar sesión para calificar',
     });
-    expect(loginLink.getAttribute('href')).toBe(
-      '/ingresar?siguiente=%2Fnegocios%2Fpanaderia-la-espiga',
-    );
+    fireEvent.click(loginButton);
+    expect(openAuthModalMock).toHaveBeenCalledWith('login', {
+      hint: 'Ingresá o creá tu cuenta para dejar tu calificación.',
+    });
 
     await waitFor(() => {
       expect(screen.getByText('Pan recién horneado.')).toBeTruthy();
@@ -88,6 +92,7 @@ describe('BusinessReviewsSection', () => {
     authState = {
       status: 'authenticated',
       user: { id: 'u1', email: 'vecino@ejemplo.com', role: 'customer' },
+      openAuthModal: openAuthModalMock,
     };
     listReviewsMock.mockResolvedValue({
       data: [],
@@ -127,6 +132,7 @@ describe('BusinessReviewsSection', () => {
     authState = {
       status: 'authenticated',
       user: { id: 'u1', email: 'vecino@ejemplo.com', role: 'customer' },
+      openAuthModal: openAuthModalMock,
     };
     listReviewsMock.mockResolvedValue({
       data: [],
@@ -185,6 +191,7 @@ describe('BusinessReviewsSection', () => {
     authState = {
       status: 'authenticated',
       user: { id: 'u1', email: 'vecino@ejemplo.com', role: 'customer' },
+      openAuthModal: openAuthModalMock,
     };
     listReviewsMock.mockResolvedValue({
       data: [],
@@ -235,6 +242,7 @@ describe('BusinessReviewsSection', () => {
     authState = {
       status: 'authenticated',
       user: { id: 'owner-1', email: 'dueno@ejemplo.com', role: 'owner' },
+      openAuthModal: openAuthModalMock,
     };
     listReviewsMock.mockResolvedValue({
       data: [],
