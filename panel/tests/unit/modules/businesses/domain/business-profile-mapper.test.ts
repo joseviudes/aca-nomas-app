@@ -33,11 +33,10 @@ const BASE_PROFILE: OwnerBusiness = {
 };
 
 describe('business-profile-mapper', () => {
-  it('exposes Spanish labels for every supported payment method', () => {
+  it('exposes Spanish labels for the three simplified payment methods', () => {
     expect(PAYMENT_METHOD_OPTIONS).toEqual([
       { value: 'cash', label: 'Efectivo' },
       { value: 'transfer', label: 'Transferencia' },
-      { value: 'mercado_pago', label: 'Mercado Pago' },
       { value: 'card', label: 'Tarjeta' },
     ]);
   });
@@ -76,6 +75,20 @@ describe('business-profile-mapper', () => {
     });
   });
 
+  it('normalizes legacy mercado_pago into transfer and deduplicates in profileToFormValues', () => {
+    const legacyOnly = profileToFormValues({
+      ...BASE_PROFILE,
+      paymentMethods: ['cash', 'mercado_pago'],
+    });
+    expect(legacyOnly.paymentMethods).toEqual(['cash', 'transfer']);
+
+    const bothPresent = profileToFormValues({
+      ...BASE_PROFILE,
+      paymentMethods: ['transfer', 'mercado_pago', 'card'],
+    });
+    expect(bothPresent.paymentMethods).toEqual(['transfer', 'card']);
+  });
+
   it('preserves (0, 0) coordinates in profileToFormValues without falsy coercion (D-69)', () => {
     const formValues = profileToFormValues({ ...BASE_PROFILE, lat: 0, lng: 0 });
 
@@ -83,7 +96,7 @@ describe('business-profile-mapper', () => {
     expect(formValues.lng).toBe(0);
   });
 
-  it('builds CreateBusinessBody omitting empty channels and normalizing description and whatsapp', () => {
+  it('builds CreateBusinessBody with lat/lng when provided, omitting empty channels and normalizing description and whatsapp', () => {
     const body = formValuesToCreateBody({
       name: '  Kiosco Sur  ',
       categorySlug: ' kiosco ',
@@ -109,9 +122,23 @@ describe('business-profile-mapper', () => {
       },
       paymentMethods: ['cash', 'transfer'],
       offersDelivery: false,
+      lat: -28.7506,
+      lng: -58.6537,
     });
-    expect('lat' in body).toBe(false);
-    expect('lng' in body).toBe(false);
+  });
+
+  it('preserves (0, 0) coordinates in CreateBusinessBody without falsy coercion', () => {
+    const body = formValuesToCreateBody({
+      ...EMPTY_BUSINESS_FORM,
+      name: 'Kiosco Cero',
+      categorySlug: 'kiosco',
+      localitySlug: 'mantilla',
+      lat: 0,
+      lng: 0,
+    });
+
+    expect(body.lat).toBe(0);
+    expect(body.lng).toBe(0);
   });
 
   it('omits channels key in CreateBusinessBody when both channels are empty', () => {

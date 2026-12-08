@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cx } from '../../../shared/ui/class-names';
 import { LeafletMap } from '../../../shared/ui/LeafletMap';
 import { CheckIcon } from '../../../shared/ui/PanelIcons';
@@ -31,6 +32,15 @@ export function BusinessLocationField({
 }: BusinessLocationFieldProps) {
   const point = { lat, lng };
   const location = hasCoordinates(point) ? point : null;
+
+  // Mantiene estable el centro del mapa al marcar/mover el pin; solo recentra si cambia la localidad.
+  const [viewportCenter, setViewportCenter] = useState<MapPoint>(() => location ?? defaultCenter);
+  const [prevDefaultCenter, setPrevDefaultCenter] = useState<MapPoint>(defaultCenter);
+
+  if (prevDefaultCenter.lat !== defaultCenter.lat || prevDefaultCenter.lng !== defaultCenter.lng) {
+    setPrevDefaultCenter(defaultCenter);
+    setViewportCenter(defaultCenter);
+  }
 
   return (
     <section className="flex flex-col gap-3.5 p-5 sm:p-6">
@@ -76,8 +86,9 @@ export function BusinessLocationField({
             )}
           >
             <LeafletMap
-              center={location ?? defaultCenter}
+              center={viewportCenter}
               zoom={DEFAULT_MAP_ZOOM}
+              fitMarkers={false}
               markers={
                 location
                   ? [

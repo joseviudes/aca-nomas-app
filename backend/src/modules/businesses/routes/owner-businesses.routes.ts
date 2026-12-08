@@ -44,6 +44,15 @@ export function createOwnerBusinessesRouter(
     controller.update,
   );
 
+  router.delete(
+    '/:slug',
+    requireAuth,
+    requireOwnerRole,
+    requireBusinessOwner,
+    validate({ params: businessSlugParamsSchema }),
+    controller.delete,
+  );
+
   return router;
 }
 

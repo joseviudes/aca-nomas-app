@@ -661,7 +661,7 @@
           "Panel del dueño"
         ],
         "summary": "Crea la ficha del negocio del dueño con sesión",
-        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre (\"Panadería La Espiga\" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). La ficha nace en estado pending y aparece en el directorio público una vez aprobada por un administrador.",
+        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre (\"Panadería La Espiga\" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). lat (-90 a 90) y lng (-180 a 180) son opcionales y van juntas para marcar la ubicación inicial en el mapa. La ficha nace en estado pending y aparece en el directorio público una vez aprobada por un administrador.",
         "security": [
           {
             "sessionCookie": []
@@ -984,6 +984,84 @@
           },
           "403": {
             "description": "El negocio es de otro dueño (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "El negocio es de otro dueño",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Panel del dueño"
+        ],
+        "summary": "Elimina el negocio del dueño (baja lógica)",
+        "description": "Panel del dueño. Realiza una baja lógica (deletedAt) del negocio. Deja de aparecer en el directorio público, en la moderación y en /me/businesses, permitiendo al dueño crear un nuevo negocio.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Negocio eliminado"
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El negocio es de otro dueño o la cuenta no tiene rol de dueño (FORBIDDEN)",
             "content": {
               "application/json": {
                 "example": {
@@ -2556,6 +2634,34 @@
           "offersDelivery": {
             "default": false,
             "type": "boolean"
+          },
+          "lat": {
+            "description": "Latitud del negocio, de -90 a 90. Va junto con lng. Sin la clave o con null se crea sin ubicación",
+            "example": -28.7506,
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lng": {
+            "description": "Longitud del negocio, de -180 a 180. Va junto con lat",
+            "example": -58.6537,
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3020,6 +3126,72 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offersDelivery": {
+            "type": "boolean"
+          },
+          "paymentMethods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cash",
+                "transfer",
+                "card",
+                "mercado_pago"
+              ]
+            }
+          },
+          "contactChannels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "whatsapp",
+                    "instagram"
+                  ]
+                },
+                "value": {
+                  "type": "string"
+                },
+                "isPublic": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "type",
+                "value",
+                "isPublic"
+              ],
+              "additionalProperties": false
+            }
+          },
           "category": {
             "type": "object",
             "properties": {
@@ -3086,6 +3258,11 @@
           "approvalStatus",
           "rejectionReason",
           "createdAt",
+          "lat",
+          "lng",
+          "offersDelivery",
+          "paymentMethods",
+          "contactChannels",
           "category",
           "locality",
           "owner"
@@ -3099,6 +3276,25 @@
           "approvalStatus": "pending",
           "rejectionReason": null,
           "createdAt": "2026-12-08T11:00:00.000Z",
+          "lat": -28.7506,
+          "lng": -58.6537,
+          "offersDelivery": true,
+          "paymentMethods": [
+            "cash",
+            "transfer"
+          ],
+          "contactChannels": [
+            {
+              "type": "whatsapp",
+              "value": "+5493794123456",
+              "isPublic": true
+            },
+            {
+              "type": "instagram",
+              "value": "laespiga.ctes",
+              "isPublic": false
+            }
+          ],
           "category": {
             "slug": "panaderia",
             "name": "Panadería"

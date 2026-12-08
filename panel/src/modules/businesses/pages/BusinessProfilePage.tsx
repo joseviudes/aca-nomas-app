@@ -22,8 +22,11 @@ export function BusinessProfilePage() {
     isSaving,
     saveError,
     saveSuccess,
+    isDeleting,
+    deleteError,
     reload,
     saveProfile,
+    deleteBusiness,
     clearFeedback,
   } = useBusinessProfile();
 
@@ -34,6 +37,7 @@ export function BusinessProfilePage() {
   );
   const [draftValues, setDraftValues] = useState<BusinessProfileFormValues | null>(null);
   const [discardSignal, setDiscardSignal] = useState(0);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const previewValues = draftValues ?? initialValues;
   const isDirty = status === 'ready' && isProfileDirty(initialValues, previewValues);
 
@@ -58,6 +62,15 @@ export function BusinessProfilePage() {
 
   function handleDiscard() {
     setDiscardSignal((count) => count + 1);
+  }
+
+  async function handleConfirmDelete() {
+    const deleted = await deleteBusiness();
+    if (deleted) {
+      setIsConfirmingDelete(false);
+      setDraftValues(null);
+      ownerBusiness?.retry();
+    }
   }
 
   const submitLabel = isSaving
@@ -89,7 +102,7 @@ export function BusinessProfilePage() {
               variant="secondary"
               type="button"
               onClick={handleDiscard}
-              disabled={isSaving || !isDirty}
+              disabled={isSaving || isDeleting || !isDirty}
               className="rounded-field! border! border-line/40! bg-surface! px-3.5! text-sm! font-semibold! text-ink! hover:bg-sand/40!"
             >
               Descartar
@@ -98,7 +111,7 @@ export function BusinessProfilePage() {
               variant="brand"
               type="submit"
               form={PROFILE_FORM_ID}
-              disabled={isSaving}
+              disabled={isSaving || isDeleting}
               className="rounded-field! px-4! text-sm! font-semibold!"
             >
               {submitLabel}
@@ -132,7 +145,7 @@ export function BusinessProfilePage() {
 
       {status === 'ready' && (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+          <div className="flex flex-col gap-6 lg:col-span-7">
             <BusinessProfileForm
               key={profile?.slug ?? 'new-business'}
               formId={PROFILE_FORM_ID}
@@ -167,9 +180,86 @@ export function BusinessProfilePage() {
                 />
               }
             />
+
+            {profile !== null && (
+              <section
+                aria-labelledby="delete-business-heading"
+                className="flex flex-col gap-3 rounded-card border border-line/25 bg-surface p-5 shadow-card sm:p-6"
+              >
+                <div>
+                  <h2
+                    id="delete-business-heading"
+                    className="font-display text-base leading-tight font-bold text-ink"
+                  >
+                    Dar de baja tu negocio
+                  </h2>
+                  <p className="mt-1 text-xs text-muted">
+                    Tu negocio dejará de aparecer en AcáNomás. Podés crear una ficha nueva cuando
+                    quieras.
+                  </p>
+                </div>
+
+                {deleteError && (
+                  <div
+                    role="alert"
+                    className="rounded-field bg-alert px-4 py-3 text-sm font-bold text-ink"
+                  >
+                    {deleteError}
+                  </div>
+                )}
+
+                {isConfirmingDelete ? (
+                  <div className="flex flex-col gap-3 rounded-field border border-ink/20 bg-alert/35 p-4">
+                    <p className="text-sm font-semibold text-ink">
+                      ¿Seguro que querés dar de baja {profile.name}?
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant="secondary"
+                        type="button"
+                        onClick={() => {
+                          void handleConfirmDelete();
+                        }}
+                        disabled={isDeleting || isSaving}
+                        className="rounded-field! border! border-ink/30! bg-alert! px-3.5! text-sm! font-bold! text-ink!"
+                      >
+                        {isDeleting ? 'Dando de baja…' : 'Sí, dar de baja'}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        type="button"
+                        onClick={() => {
+                          setIsConfirmingDelete(false);
+                          clearFeedback();
+                        }}
+                        disabled={isDeleting}
+                        className="rounded-field! border! border-line/40! bg-surface! px-3.5! text-sm! font-semibold! text-ink!"
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <Button
+                      variant="secondary"
+                      type="button"
+                      onClick={() => {
+                        clearFeedback();
+                        setIsConfirmingDelete(true);
+                      }}
+                      disabled={isSaving || isDeleting}
+                      className="rounded-field! border! border-line/40! bg-surface! px-3.5! text-sm! font-semibold! text-ink! hover:bg-alert/40!"
+                    >
+                      Dar de baja mi negocio
+                    </Button>
+                  </div>
+                )}
+              </section>
+            )}
           </div>
 
-          <div className="lg:sticky lg:top-24 lg:col-span-5">
+          <div className="lg:sticky lg:top-24 lg:col-span-5 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto lg:pr-1">
             <BusinessLivePreview
               values={previewValues}
               categories={categories}

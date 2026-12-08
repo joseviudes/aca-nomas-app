@@ -678,7 +678,7 @@ export interface paths {
         put?: never;
         /**
          * Crea la ficha del negocio del dueño con sesión
-         * @description Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre ("Panadería La Espiga" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). La ficha nace en estado pending y aparece en el directorio público una vez aprobada por un administrador.
+         * @description Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre ("Panadería La Espiga" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). lat (-90 a 90) y lng (-180 a 180) son opcionales y van juntas para marcar la ubicación inicial en el mapa. La ficha nace en estado pending y aparece en el directorio público una vez aprobada por un administrador.
          */
         post: {
             parameters: {
@@ -927,7 +927,84 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Elimina el negocio del dueño (baja lógica)
+         * @description Panel del dueño. Realiza una baja lógica (deletedAt) del negocio. Deja de aparecer en el directorio público, en la moderación y en /me/businesses, permitiendo al dueño crear un nuevo negocio.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Negocio eliminado */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El negocio es de otro dueño o la cuenta no tiene rol de dueño (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "El negocio es de otro dueño",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         /**
@@ -2480,6 +2557,16 @@ export interface components {
             paymentMethods: ("cash" | "transfer" | "card" | "mercado_pago")[];
             /** @default false */
             offersDelivery: boolean;
+            /**
+             * @description Latitud del negocio, de -90 a 90. Va junto con lng. Sin la clave o con null se crea sin ubicación
+             * @example -28.7506
+             */
+            lat?: number | null;
+            /**
+             * @description Longitud del negocio, de -180 a 180. Va junto con lat
+             * @example -58.6537
+             */
+            lng?: number | null;
         };
         UpdateBusinessBody: {
             name?: string;
@@ -2689,6 +2776,25 @@ export interface components {
          *       "approvalStatus": "pending",
          *       "rejectionReason": null,
          *       "createdAt": "2026-12-08T11:00:00.000Z",
+         *       "lat": -28.7506,
+         *       "lng": -58.6537,
+         *       "offersDelivery": true,
+         *       "paymentMethods": [
+         *         "cash",
+         *         "transfer"
+         *       ],
+         *       "contactChannels": [
+         *         {
+         *           "type": "whatsapp",
+         *           "value": "+5493794123456",
+         *           "isPublic": true
+         *         },
+         *         {
+         *           "type": "instagram",
+         *           "value": "laespiga.ctes",
+         *           "isPublic": false
+         *         }
+         *       ],
          *       "category": {
          *         "slug": "panaderia",
          *         "name": "Panadería"
@@ -2714,6 +2820,16 @@ export interface components {
             rejectionReason: string | null;
             /** Format: date-time */
             createdAt: string;
+            lat: number | null;
+            lng: number | null;
+            offersDelivery: boolean;
+            paymentMethods: ("cash" | "transfer" | "card" | "mercado_pago")[];
+            contactChannels: {
+                /** @enum {string} */
+                type: "whatsapp" | "instagram";
+                value: string;
+                isPublic: boolean;
+            }[];
             category: {
                 slug: string;
                 name: string;

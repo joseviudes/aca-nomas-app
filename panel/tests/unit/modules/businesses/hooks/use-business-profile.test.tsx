@@ -62,6 +62,7 @@ function createMockAdapter(
     getMyBusiness: vi.fn().mockResolvedValue(OWNER_BUSINESS_FIXTURE),
     createBusiness: vi.fn().mockResolvedValue(OWNER_BUSINESS_FIXTURE),
     updateBusiness: vi.fn().mockResolvedValue(OWNER_BUSINESS_FIXTURE),
+    deleteBusiness: vi.fn().mockResolvedValue(undefined),
     listCategories: vi.fn().mockResolvedValue(CATEGORIES_FIXTURE),
     listLocalities: vi.fn().mockResolvedValue(LOCALITIES_FIXTURE),
     ...overrides,
@@ -220,6 +221,8 @@ describe('useBusinessProfile', () => {
       },
       paymentMethods: ['cash', 'transfer'],
       offersDelivery: true,
+      lat: -28.7506,
+      lng: -58.6537,
     });
     expect(result.current.profile).toEqual(OWNER_BUSINESS_FIXTURE);
     expect(result.current.saveSuccess).toBe('Creamos la ficha de tu negocio.');
@@ -276,5 +279,63 @@ describe('useBusinessProfile', () => {
 
     resolveBusiness(OWNER_BUSINESS_FIXTURE);
     await Promise.resolve();
+  });
+
+  it('deletes the current business, resets profile to null, and reports success', async () => {
+    const deleteBusiness = vi.fn().mockResolvedValue(undefined);
+    const adapter = createMockAdapter({ deleteBusiness });
+
+    const { result } = renderHook(() => useBusinessProfile(adapter));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    let deleted = false;
+    await act(async () => {
+      deleted = await result.current.deleteBusiness();
+    });
+
+    expect(deleted).toBe(true);
+    expect(deleteBusiness).toHaveBeenCalledWith(OWNER_BUSINESS_FIXTURE.slug);
+    expect(result.current.profile).toBeNull();
+    expect(result.current.deleteError).toBeNull();
+    expect(result.current.saveError).toBeNull();
+    expect(result.current.saveSuccess).toBe(
+      'Tu negocio fue dado de baja. Podés crear una ficha nueva cuando quieras.',
+    );
+  });
+
+  it('sets deleteError when deleteBusiness fails and preserves profile', async () => {
+    const deleteBusiness = vi.fn().mockRejectedValue(new ApiError(403, 'FORBIDDEN', 'Sin permiso'));
+    const adapter = createMockAdapter({ deleteBusiness });
+
+    const { result } = renderHook(() => useBusinessProfile(adapter));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    let deleted = true;
+    await act(async () => {
+      deleted = await result.current.deleteBusiness();
+    });
+
+    expect(deleted).toBe(false);
+    expect(result.current.profile).toEqual(OWNER_BUSINESS_FIXTURE);
+    expect(result.current.deleteError).toContain('permiso');
+  });
+
+  it('returns false without calling adapter when deleteBusiness is called with no profile', async () => {
+    const deleteBusiness = vi.fn();
+    const adapter = createMockAdapter({
+      getMyBusiness: vi.fn().mockResolvedValue(null),
+      deleteBusiness,
+    });
+
+    const { result } = renderHook(() => useBusinessProfile(adapter));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    let deleted = true;
+    await act(async () => {
+      deleted = await result.current.deleteBusiness();
+    });
+
+    expect(deleted).toBe(false);
+    expect(deleteBusiness).not.toHaveBeenCalled();
   });
 });

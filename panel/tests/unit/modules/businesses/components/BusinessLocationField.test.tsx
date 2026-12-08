@@ -141,4 +141,52 @@ describe('BusinessLocationField', () => {
       (screen.getByRole('button', { name: 'Quitar ubicación' }) as HTMLButtonElement).disabled,
     ).toBe(true);
   });
+
+  it('keeps viewportCenter stable when location updates on click, and recenters when defaultCenter changes', () => {
+    const bellaVistaCenter = { lat: -28.5082, lng: -59.0445 };
+    const goyaCenter = { lat: -29.1445, lng: -59.265 };
+
+    const { rerender } = render(
+      <BusinessLocationField
+        lat={null}
+        lng={null}
+        defaultCenter={bellaVistaCenter}
+        businessName="Panadería La Espiga"
+        canEdit={true}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(lastMapProps?.center).toEqual(bellaVistaCenter);
+
+    // Simula un clic en el mapa que actualiza lat/lng sin cambiar la localidad.
+    rerender(
+      <BusinessLocationField
+        lat={-28.5105}
+        lng={-59.0412}
+        defaultCenter={bellaVistaCenter}
+        businessName="Panadería La Espiga"
+        canEdit={true}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(lastMapProps?.center).toEqual(bellaVistaCenter);
+    expect(lastMapProps?.markers).toHaveLength(1);
+    expect(lastMapProps?.markers[0]).toMatchObject({ lat: -28.5105, lng: -59.0412 });
+
+    // Al cambiar la localidad (defaultCenter), el mapa se recentra en la nueva localidad.
+    rerender(
+      <BusinessLocationField
+        lat={-28.5105}
+        lng={-59.0412}
+        defaultCenter={goyaCenter}
+        businessName="Panadería La Espiga"
+        canEdit={true}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(lastMapProps?.center).toEqual(goyaCenter);
+  });
 });

@@ -98,20 +98,6 @@ const channelsInputSchema = z
       'Canales de contacto. Un canal sin la clave queda como está; con null se borra. Un canal con isPublic en false no sale en la API pública',
   });
 
-export const createBusinessBodySchema = z
-  .object({
-    name: nameSchema,
-    categorySlug: categorySlugSchema,
-    localitySlug: localitySlugSchema.optional(),
-    description: descriptionSchema.optional(),
-    channels: channelsInputSchema.optional(),
-    paymentMethods: paymentMethodsSchema.default([]),
-    offersDelivery: z.boolean().default(false),
-  })
-  .meta({ id: 'CreateBusinessBody' });
-
-export type CreateBusinessBody = z.infer<typeof createBusinessBodySchema>;
-
 // Ubicación del negocio (US-18, D-69). Como en la base: las dos coordenadas o ninguna. Sin las claves
 // no se toca; las dos en null borran la ubicación.
 function requireCoordinatesTogether(
@@ -133,6 +119,30 @@ function requireCoordinatesTogether(
     });
   }
 }
+
+export const createBusinessBodySchema = z
+  .object({
+    name: nameSchema,
+    categorySlug: categorySlugSchema,
+    localitySlug: localitySlugSchema.optional(),
+    description: descriptionSchema.optional(),
+    channels: channelsInputSchema.optional(),
+    paymentMethods: paymentMethodsSchema.default([]),
+    offersDelivery: z.boolean().default(false),
+    lat: latitudeSchema.nullable().optional().meta({
+      description:
+        'Latitud del negocio, de -90 a 90. Va junto con lng. Sin la clave o con null se crea sin ubicación',
+      example: -28.7506,
+    }),
+    lng: longitudeSchema.nullable().optional().meta({
+      description: 'Longitud del negocio, de -180 a 180. Va junto con lat',
+      example: -58.6537,
+    }),
+  })
+  .superRefine(requireCoordinatesTogether)
+  .meta({ id: 'CreateBusinessBody' });
+
+export type CreateBusinessBody = z.infer<typeof createBusinessBodySchema>;
 
 // Editar manda solo lo que cambia. El slug no se edita aunque cambie el nombre (RN-05): si llega,
 // se ignora.

@@ -5,8 +5,8 @@ export class PrismaOwnerPhotoRepository implements OwnerPhotoRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async findPhotoKey(slug: string): Promise<string | null> {
-    const row = await this.prisma.business.findUnique({
-      where: { slug },
+    const row = await this.prisma.business.findFirst({
+      where: { slug, deletedAt: null },
       select: { photoKey: true },
     });
     return row?.photoKey ?? null;

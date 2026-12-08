@@ -146,6 +146,7 @@ const CATEGORIES = [
 type CategorySlug = (typeof CATEGORIES)[number]['slug'];
 
 interface SeedBusiness {
+  ownerName: string;
   locality: LocalitySlug;
   name: string;
   slug: string;
@@ -180,6 +181,7 @@ function near(
 const BUSINESSES: SeedBusiness[] = [
   // --- Mantilla (owner1..owner10) ---
   {
+    ownerName: 'María López',
     locality: 'mantilla',
     name: 'Panadería La Espiga',
     slug: 'panaderia-la-espiga',
@@ -198,6 +200,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Pedro Ramírez',
     locality: 'mantilla',
     name: 'Almacén Don Pedro',
     slug: 'almacen-don-pedro',
@@ -211,6 +214,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493777000002' }],
   },
   {
+    ownerName: 'Carolina Fernández',
     locality: 'mantilla',
     name: 'Farmacia del Centro',
     slug: 'farmacia-del-centro',
@@ -227,6 +231,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Gustavo Morales',
     locality: 'mantilla',
     name: 'Rotisería El Fogón',
     slug: 'rotiseria-el-fogon',
@@ -243,6 +248,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Valeria Sánchez',
     locality: 'mantilla',
     name: 'Kiosco La Esquina',
     slug: 'kiosco-la-esquina',
@@ -254,6 +260,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493777000005' }],
   },
   {
+    ownerName: 'Jorge Acosta',
     locality: 'mantilla',
     name: 'Ferretería El Tornillo',
     slug: 'ferreteria-el-tornillo',
@@ -270,6 +277,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493777000006' }],
   },
   {
+    ownerName: 'Elena Romero',
     locality: 'mantilla',
     name: 'Verdulería Los Naranjos',
     slug: 'verduleria-los-naranjos',
@@ -286,6 +294,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Natalia Maidana',
     locality: 'mantilla',
     name: 'Peluquería Estilo',
     slug: 'peluqueria-estilo',
@@ -298,6 +307,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'instagram', value: 'estilo.peluqueria' }],
   },
   {
+    ownerName: 'Diego Cáceres',
     locality: 'mantilla',
     name: 'Café de la Estación',
     slug: 'cafe-de-la-estacion',
@@ -317,6 +327,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Sebastián Ojeda',
     locality: 'mantilla',
     name: 'Bicicletería Rueda Libre',
     slug: 'bicicleteria-rueda-libre',
@@ -331,6 +342,7 @@ const BUSINESSES: SeedBusiness[] = [
 
   // --- Corrientes Capital (owner11..owner14) ---
   {
+    ownerName: 'Florencia Alarcón',
     locality: 'corrientes-capital',
     name: 'Café Costanera Sur',
     slug: 'cafe-costanera-sur',
@@ -345,6 +357,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Ricardo Barrios',
     locality: 'corrientes-capital',
     name: 'Farmacia San Juan',
     slug: 'farmacia-san-juan',
@@ -357,6 +370,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493794000012' }],
   },
   {
+    ownerName: 'Mónica Giménez',
     locality: 'corrientes-capital',
     name: 'Rotisería Sabores del Litoral',
     slug: 'rotiseria-sabores-del-litoral',
@@ -372,6 +386,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Héctor Villanueva',
     locality: 'corrientes-capital',
     name: 'Ferretería Industrial Norte',
     slug: 'ferreteria-industrial-norte',
@@ -388,6 +403,7 @@ const BUSINESSES: SeedBusiness[] = [
 
   // --- Goya (owner15..owner17) ---
   {
+    ownerName: 'Silvia Domínguez',
     locality: 'goya',
     name: 'Panadería Trigo Dorado',
     slug: 'panaderia-trigo-dorado',
@@ -402,6 +418,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Claudio Navarro',
     locality: 'goya',
     name: 'Almacén El Surubí',
     slug: 'almacen-el-surubi',
@@ -414,6 +431,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493777000016' }],
   },
   {
+    ownerName: 'Matías Duarte',
     locality: 'goya',
     name: 'Bicicletería Pedal del Paraná',
     slug: 'bicicleteria-pedal-del-parana',
@@ -429,6 +447,7 @@ const BUSINESSES: SeedBusiness[] = [
 
   // --- Bella Vista (owner18..owner20) ---
   {
+    ownerName: 'Rosa Esquivel',
     locality: 'bella-vista',
     name: 'Verdulería La Naranja',
     slug: 'verduleria-la-naranja',
@@ -444,6 +463,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Alejandro Sosa',
     locality: 'bella-vista',
     name: 'Kiosco Plaza Pedro Ferré',
     slug: 'kiosco-plaza-pedro-ferre',
@@ -455,6 +475,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493777000019' }],
   },
   {
+    ownerName: 'Romina Paredes',
     locality: 'bella-vista',
     name: 'Peluquería Brisa del Río',
     slug: 'peluqueria-brisa-del-rio',
@@ -690,7 +711,12 @@ async function main(): Promise<void> {
             isPaused: business.isPaused ?? false,
             approvalStatus: 'approved',
             owner: {
-              create: { email: `owner${index + 1}@example.com`, passwordHash, role: 'owner' },
+              create: {
+                email: `owner${index + 1}@example.com`,
+                name: business.ownerName,
+                passwordHash,
+                role: 'owner',
+              },
             },
             locality: { connect: { id: localityIds.get(business.locality) } },
             category: { connect: { id: categoryIds.get(business.category) } },

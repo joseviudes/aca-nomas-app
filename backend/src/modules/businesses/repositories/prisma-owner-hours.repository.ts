@@ -10,8 +10,8 @@ export class PrismaOwnerHoursRepository implements OwnerHoursRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async findHoursBySlug(slug: string): Promise<OwnerHoursEntry | null> {
-    const row = await this.prisma.business.findUnique({
-      where: { slug },
+    const row = await this.prisma.business.findFirst({
+      where: { slug, deletedAt: null },
       select: OPENING_HOURS_SELECT,
     });
     return row ? { openingHours: toOpeningHours(row), timezone: row.locality.timezone } : null;

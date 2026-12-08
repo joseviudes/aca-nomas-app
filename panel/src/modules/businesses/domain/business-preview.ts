@@ -2,6 +2,7 @@ import type {
   BusinessProfileFormValues,
   Category,
   LocalityOption,
+  PaymentMethod,
 } from '../schemas/business-profile.schema';
 import { PAYMENT_METHOD_OPTIONS } from './business-profile-mapper';
 
@@ -54,7 +55,9 @@ export function buildBusinessPreviewModel({
   const hasInstagram =
     values.instagramPublic && values.instagram.trim().replace(/^@/, '').length > 0;
 
-  const selectedMethods = new Set(values.paymentMethods);
+  const selectedMethods = new Set<PaymentMethod>(
+    values.paymentMethods.map((method) => (method === 'mercado_pago' ? 'transfer' : method)),
+  );
   const paymentLabels = PAYMENT_METHOD_OPTIONS.filter((option) =>
     selectedMethods.has(option.value),
   ).map((option) => option.label);
