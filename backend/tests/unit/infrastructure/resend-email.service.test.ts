@@ -36,6 +36,20 @@ describe('ResendEmailService', () => {
       text: MESSAGE.text,
       html: MESSAGE.html,
     });
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('passes an AbortSignal configured with custom timeoutMs', async () => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response('{"id":"email_2"}', { status: 200 }));
+    const service = new ResendEmailService({ ...OPTIONS, timeoutMs: 2_500, fetchFn });
+
+    await service.send(MESSAGE);
+
+    const [, init] = fetchFn.mock.calls[0] ?? [];
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(init?.signal?.aborted).toBe(false);
   });
 
   it('throws a descriptive error when Resend responds with a non-2xx status', async () => {

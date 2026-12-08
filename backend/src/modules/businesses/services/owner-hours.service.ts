@@ -24,6 +24,8 @@ export class OwnerHoursService {
       shifts.map((shift) => ({ dayOfWeek: dayOfWeek as Shift['dayOfWeek'], ...shift })),
     );
     await this.repository.replaceShifts(slug, shifts);
+    // Si el negocio había sido rechazado, al actualizar horarios vuelve a revisión.
+    await this.repository.resubmitIfRejected(slug);
 
     // Se responde con lo recién guardado: weeklySchedule ordena los turnos de cada día.
     return this.openingHoursService.weeklySchedule(

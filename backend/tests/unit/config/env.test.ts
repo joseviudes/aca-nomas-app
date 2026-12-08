@@ -22,6 +22,7 @@ describe('parseEnv', () => {
     expect(parseEnv({ DATABASE_URL })).toEqual({
       NODE_ENV: 'development',
       PORT: 3000,
+      TRUST_PROXY: 0,
       DATABASE_URL,
       CORS_ORIGINS: ['http://localhost:3001', 'http://localhost:3002'],
       JWT_SECRET: expect.any(String),
@@ -212,6 +213,43 @@ describe('parseEnv', () => {
       expect(() => parseEnv({ DATABASE_URL, ADMIN_NOTIFICATION_EMAIL: 'no-es-un-email' })).toThrow(
         EnvValidationError,
       );
+    });
+  });
+
+  describe('TRUST_PROXY', () => {
+    it('defaults to 0 in development and test, and to 1 in production', () => {
+      expect(parseEnv({ DATABASE_URL, NODE_ENV: 'development' }).TRUST_PROXY).toBe(0);
+      expect(parseEnv({ DATABASE_URL, NODE_ENV: 'test' }).TRUST_PROXY).toBe(0);
+      expect(
+        parseEnv({
+          ...PRODUCTION,
+          STORAGE_DRIVER: 'supabase',
+          ...SUPABASE,
+        }).TRUST_PROXY,
+      ).toBe(1);
+    });
+
+    it.each([
+      ['0', 0],
+      ['1', 1],
+      ['2', 2],
+    ])('accepts custom non-negative integer TRUST_PROXY=%s', (raw, expected) => {
+      expect(parseEnv({ DATABASE_URL, TRUST_PROXY: raw }).TRUST_PROXY).toBe(expected);
+    });
+
+    it('allows overriding TRUST_PROXY=0 in production', () => {
+      expect(
+        parseEnv({
+          ...PRODUCTION,
+          TRUST_PROXY: '0',
+          STORAGE_DRIVER: 'supabase',
+          ...SUPABASE,
+        }).TRUST_PROXY,
+      ).toBe(0);
+    });
+
+    it.each(['', '-1', '1.5', 'abc'])('rejects invalid TRUST_PROXY=%j', (raw) => {
+      expect(() => parseEnv({ DATABASE_URL, TRUST_PROXY: raw })).toThrow(EnvValidationError);
     });
   });
 });

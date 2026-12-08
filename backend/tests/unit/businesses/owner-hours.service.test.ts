@@ -106,6 +106,26 @@ describe('OwnerHoursService', () => {
         code: 'BUSINESS_NOT_FOUND',
       });
     });
+
+    it('resets a rejected business back to pending and clears rejectionReason on schedule update', async () => {
+      store.seed({
+        ownerId: 'user-2',
+        slug: 'rotiseria',
+        approvalStatus: 'rejected',
+        rejectionReason: 'Faltan los horarios de atención',
+      });
+
+      await service.saveSchedule('rotiseria', week());
+
+      expect(store.bySlug('rotiseria')?.approvalStatus).toBe('pending');
+      expect(store.bySlug('rotiseria')?.rejectionReason).toBeNull();
+    });
+
+    it('keeps an approved business as approved when updating its schedule', async () => {
+      await service.saveSchedule('panaderia', week());
+
+      expect(store.bySlug('panaderia')?.approvalStatus).toBe('approved');
+    });
   });
 
   describe('getStatus (US-25)', () => {

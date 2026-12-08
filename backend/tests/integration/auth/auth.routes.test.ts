@@ -8,6 +8,7 @@ import { AuthController } from '../../../src/modules/auth/controllers/auth.contr
 import { AuthService } from '../../../src/modules/auth/services/auth.service.js';
 import { SessionCookie } from '../../../src/shared/http/session-cookie.js';
 import { createLoginRateLimit } from '../../../src/shared/middlewares/login-rate-limit.js';
+import { createRegisterRateLimit } from '../../../src/shared/middlewares/register-rate-limit.js';
 import { createRequireAuth } from '../../../src/shared/middlewares/require-auth.js';
 import { InMemoryUserRepository } from '../../support/in-memory-user.repository.js';
 
@@ -23,7 +24,7 @@ interface ErrorBody {
 
 // Levanta la API real (rutas, validación, cookies, errores) con un repositorio en memoria, así las
 // pruebas no necesitan PostgreSQL. Cada llamada arma su propio límite de intentos.
-async function startApi(maxFailedAttempts = 1000) {
+async function startApi(maxFailedAttempts = 1000, maxRegisterRequests = 1000) {
   const repository = new InMemoryUserRepository();
   const tokens = new JwtTokenService(SECRET, SESSION_SECONDS);
   const sessionCookie = new SessionCookie({
@@ -36,6 +37,10 @@ async function startApi(maxFailedAttempts = 1000) {
     authController,
     requireAuth: createRequireAuth(sessionCookie, tokens),
     loginRateLimit: createLoginRateLimit({ windowMs: 60_000, maxFailedAttempts }),
+    registerRateLimit: createRegisterRateLimit({
+      windowMs: 60_000,
+      maxRequests: maxRegisterRequests,
+    }),
   }).listen(0);
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const { port } = server.address() as AddressInfo;
@@ -347,6 +352,40 @@ describe('límite de intentos de POST /api/auth/login', () => {
     for (let attempt = 0; attempt < 6; attempt += 1) {
       expect((await api.login(account)).status).toBe(200);
     }
+  });
+});
+
+describe('POST /api/auth/register rate limit', () => {
+  let api: Api;
+
+  beforeEach(async () => {
+    api = await startApi(1000, 3);
+  });
+
+  afterEach(() => api.close());
+
+  it('returns 429 RATE_LIMITED when exceeding max register requests per IP', async () => {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const response = await api.register({
+        email: `user-${attempt}@ejemplo.com`,
+        password: account.password,
+      });
+      expect(response.status).toBe(201);
+    }
+
+    const blocked = await api.register({
+      email: 'user-blocked@ejemplo.com',
+      password: account.password,
+    });
+    const body = (await blocked.json()) as ErrorBody;
+
+    expect(blocked.status).toBe(429);
+    expect(body.error.code).toBe('RATE_LIMITED');
+    expect(body.error.message).toBe(
+      'Demasiados intentos de registro. Intenta de nuevo en unos minutos.',
+    );
+    expect(body.error.details).toEqual([]);
+    expect(blocked.headers.get('retry-after')).not.toBeNull();
   });
 });
 
