@@ -6,22 +6,31 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Efectivo',
   transfer: 'Transferencia',
   card: 'Tarjeta',
-  mercado_pago: 'Mercado Pago',
+  // Valor legado unificado en Transferencia para coincidir con el panel.
+  mercado_pago: 'Transferencia',
 };
 
-export function paymentMethodLabel(method: PaymentMethod): string {
-  return PAYMENT_METHOD_LABELS[method];
+// Unifica el valor legado "mercado_pago" en "transfer".
+export function normalizePaymentMethod(
+  method: PaymentMethod,
+): Exclude<PaymentMethod, 'mercado_pago'> {
+  return method === 'mercado_pago' ? 'transfer' : method;
 }
 
-// Elimina duplicados respetando el orden original para mostrar cada medio de pago una sola vez.
+export function paymentMethodLabel(method: PaymentMethod): string {
+  return PAYMENT_METHOD_LABELS[normalizePaymentMethod(method)];
+}
+
+// Normaliza valores legados y elimina duplicados respetando el orden original.
 export function uniquePaymentMethods(methods: readonly PaymentMethod[]): PaymentMethod[] {
   const seen = new Set<PaymentMethod>();
   const result: PaymentMethod[] = [];
 
   for (const method of methods) {
-    if (seen.has(method)) continue;
-    seen.add(method);
-    result.push(method);
+    const normalized = normalizePaymentMethod(method);
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    result.push(normalized);
   }
 
   return result;

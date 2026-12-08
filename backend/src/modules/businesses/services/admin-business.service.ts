@@ -8,6 +8,7 @@ import type { EmailService } from '../../../shared/ports/email.service.js';
 import type { StorageService } from '../../../shared/ports/storage.service.js';
 import {
   buildBusinessApprovedEmail,
+  buildBusinessDeactivatedEmail,
   buildBusinessRejectedEmail,
 } from '../domain/moderation-emails.js';
 import type {
@@ -78,21 +79,24 @@ export class AdminBusinessService {
   }
 
   async reject(slug: string, reason: string | null): Promise<AdminBusinessActionResponse> {
-    const updated = await this.repository.reject(slug, reason);
-    if (!updated) {
+    const result = await this.repository.reject(slug, reason);
+    if (!result) {
       throw new NotFoundError('No se encontró el negocio', 'BUSINESS_NOT_FOUND');
     }
 
-    await this.sendBestEffort(() =>
-      this.emailService.send(
-        buildBusinessRejectedEmail({
-          to: updated.owner.email,
-          businessName: updated.name,
-          reason: updated.rejectionReason,
-          panelUrl: this.options.panelUrl,
-        }),
-      ),
-    );
+    const { previousStatus, entry: updated } = result;
+    const emailInput = {
+      to: updated.owner.email,
+      businessName: updated.name,
+      reason: updated.rejectionReason,
+      panelUrl: this.options.panelUrl,
+    };
+    const email =
+      previousStatus === 'approved'
+        ? buildBusinessDeactivatedEmail(emailInput)
+        : buildBusinessRejectedEmail(emailInput);
+
+    await this.sendBestEffort(() => this.emailService.send(email));
 
     return { business: toAdminBusinessItem(updated, this.storage) };
   }

@@ -6,6 +6,7 @@ import {
 } from '../../src/shared/contract/constants.js';
 import type {
   AdminBusinessEntry,
+  AdminBusinessRejectionResult,
   AdminBusinessRepository,
 } from '../../src/shared/ports/admin-business.repository.js';
 import type {
@@ -377,12 +378,16 @@ export class InMemoryBusinessStore
     return Promise.resolve(this.toAdminEntry(business));
   }
 
-  reject(slug: string, reason: string | null): Promise<AdminBusinessEntry | null> {
+  reject(slug: string, reason: string | null): Promise<AdminBusinessRejectionResult | null> {
     const business = this.activeBySlug(slug);
     if (!business) return Promise.resolve(null);
+    const previousStatus = business.approvalStatus;
     business.approvalStatus = 'rejected';
     business.rejectionReason = reason;
-    return Promise.resolve(this.toAdminEntry(business));
+    return Promise.resolve({
+      previousStatus,
+      entry: this.toAdminEntry(business),
+    });
   }
 
   private existing(slug: string): StoredBusiness {

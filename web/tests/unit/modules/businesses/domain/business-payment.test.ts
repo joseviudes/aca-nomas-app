@@ -17,13 +17,14 @@ describe('business-payment', () => {
     expect(paymentMethodLabel('cash')).toBe('Efectivo');
     expect(paymentMethodLabel('transfer')).toBe('Transferencia');
     expect(paymentMethodLabel('card')).toBe('Tarjeta');
-    expect(paymentMethodLabel('mercado_pago')).toBe('Mercado Pago');
+    expect(paymentMethodLabel('mercado_pago')).toBe('Transferencia');
   });
 
-  it('deduplicates payment methods preserving their original order', () => {
+  it('normalizes legacy mercado_pago to transfer and deduplicates preserving original order', () => {
     expect(
       uniquePaymentMethods(['cash', 'mercado_pago', 'cash', 'transfer', 'mercado_pago']),
-    ).toEqual(['cash', 'mercado_pago', 'transfer']);
+    ).toEqual(['cash', 'transfer']);
+    expect(uniquePaymentMethods(['transfer', 'mercado_pago'])).toEqual(['transfer']);
     expect(uniquePaymentMethods([])).toEqual([]);
   });
 

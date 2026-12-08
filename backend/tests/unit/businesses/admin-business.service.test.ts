@@ -106,7 +106,7 @@ describe('AdminBusinessService', () => {
     expect(emailService.sent[0]?.text).toContain('https://panel.acanomas.com');
   });
 
-  it('rejects a business with optional reason and sends email including the reason', async () => {
+  it('rejects a pending business with optional reason and sends rejection email', async () => {
     store.seed({
       ownerId: 'owner-1',
       ownerEmail: 'owner1@example.com',
@@ -121,9 +121,44 @@ describe('AdminBusinessService', () => {
     expect(result.business.approvalStatus).toBe('rejected');
     expect(result.business.rejectionReason).toBe('Falta completar el rubro.');
     expect(emailService.sent).toHaveLength(1);
-    expect(emailService.sent[0]?.to).toBe('owner1@example.com');
+    expect(emailService.sent[0]).toMatchObject({
+      to: 'owner1@example.com',
+      subject: 'Actualización sobre tu solicitud de "Panadería La Espiga" en AcáNomás',
+    });
+    expect(emailService.sent[0]?.text).toContain('no pudo ser aprobado');
     expect(emailService.sent[0]?.text).toContain('Falta completar el rubro.');
     expect(emailService.sent[0]?.html).toContain('Falta completar el rubro.');
+  });
+
+  it('deactivates an approved business and sends deactivation email with escaped reason and mi-ficha link', async () => {
+    store.seed({
+      ownerId: 'owner-1',
+      ownerEmail: 'owner1@example.com',
+      slug: 'panaderia-la-espiga',
+      name: 'Panadería La Espiga',
+      approvalStatus: 'approved',
+    });
+
+    const result = await service.reject(
+      'panaderia-la-espiga',
+      'Datos desactualizados <verificar & corregir>.',
+    );
+
+    expect(adminBusinessActionResponseSchema.safeParse(result).success).toBe(true);
+    expect(result.business.approvalStatus).toBe('rejected');
+    expect(result.business.rejectionReason).toBe('Datos desactualizados <verificar & corregir>.');
+    expect(emailService.sent).toHaveLength(1);
+    expect(emailService.sent[0]).toMatchObject({
+      to: 'owner1@example.com',
+      subject: 'Tu negocio "Panadería La Espiga" fue dado de baja en AcáNomás',
+    });
+    expect(emailService.sent[0]?.text).toContain('dejó de mostrarse en el listado público');
+    expect(emailService.sent[0]?.text).toContain('https://panel.acanomas.com/mi-ficha');
+    expect(emailService.sent[0]?.text).toContain('Datos desactualizados <verificar & corregir>.');
+    expect(emailService.sent[0]?.html).toContain(
+      'Datos desactualizados &lt;verificar &amp; corregir&gt;.',
+    );
+    expect(emailService.sent[0]?.html).toContain('https://panel.acanomas.com/mi-ficha');
   });
 
   it('throws 404 BUSINESS_NOT_FOUND when approving or rejecting an unknown slug', async () => {

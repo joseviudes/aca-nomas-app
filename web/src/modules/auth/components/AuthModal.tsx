@@ -1,11 +1,9 @@
 'use client';
 
-import { useEffect, useState, type MouseEvent } from 'react';
-import { ApiError } from '@/shared/api/api-error';
+import { useEffect, type MouseEvent } from 'react';
 import { cx } from '@/shared/ui/class-names';
-import { loginCustomer, registerCustomer } from '../api/auth.api';
-import { getLoginErrorMessage, getRegisterErrorMessage } from '../domain/auth-error-message';
-import type { LoginFormValues, RegisterFormValues, SessionUser } from '../schemas/auth.schema';
+import { useAuthModalSubmit } from '../hooks/use-auth-modal-submit';
+import type { SessionUser } from '../schemas/auth.schema';
 import { LoginForm } from './LoginForm';
 import { RegisterForm } from './RegisterForm';
 
@@ -32,8 +30,8 @@ const MODAL_COPY: Record<AuthModalMode, { title: string; subtitle: string }> = {
 
 // Modal flotante con fondo difuminado para ingresar o registrarse sin abandonar la vista actual.
 export function AuthModal({ mode, hint, onModeChange, onClose, onSuccess }: AuthModalProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const { isSubmitting, serverError, clearServerError, submitLogin, submitRegister } =
+    useAuthModalSubmit(onSuccess);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -58,43 +56,13 @@ export function AuthModal({ mode, hint, onModeChange, onClose, onSuccess }: Auth
 
   function handleSwitchMode(nextMode: AuthModalMode) {
     if (nextMode === mode || isSubmitting) return;
-    setServerError(null);
+    clearServerError();
     onModeChange(nextMode);
   }
 
   function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
     if (event.target === event.currentTarget && !isSubmitting) {
       onClose();
-    }
-  }
-
-  async function handleLoginSubmit(values: LoginFormValues) {
-    setIsSubmitting(true);
-    setServerError(null);
-    try {
-      const user = await loginCustomer(values);
-      onSuccess(user);
-    } catch (err) {
-      const code = err instanceof ApiError ? err.code : null;
-      setServerError(getLoginErrorMessage(code));
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  async function handleRegisterSubmit(values: RegisterFormValues) {
-    setIsSubmitting(true);
-    setServerError(null);
-    try {
-      // Registra como customer e inicia sesión en seguida para dejar la cookie httpOnly activa.
-      await registerCustomer(values);
-      const user = await loginCustomer({ email: values.email, password: values.password });
-      onSuccess(user);
-    } catch (err) {
-      const code = err instanceof ApiError ? err.code : null;
-      setServerError(getRegisterErrorMessage(code));
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
@@ -191,14 +159,14 @@ export function AuthModal({ mode, hint, onModeChange, onClose, onSuccess }: Auth
         {mode === 'login' ? (
           <LoginForm
             idPrefix="modal-login"
-            onSubmit={handleLoginSubmit}
+            onSubmit={submitLogin}
             isSubmitting={isSubmitting}
             serverError={serverError}
           />
         ) : (
           <RegisterForm
             idPrefix="modal-register"
-            onSubmit={handleRegisterSubmit}
+            onSubmit={submitRegister}
             isSubmitting={isSubmitting}
             serverError={serverError}
           />

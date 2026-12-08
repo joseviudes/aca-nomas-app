@@ -16,7 +16,7 @@ describe('BusinessPaymentTags', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('renders deduplicated payment methods and the delivery pill', () => {
+  it('unifies legacy mercado_pago into Transferencia, deduplicates methods, and renders the delivery pill', () => {
     render(
       <BusinessPaymentTags
         paymentMethods={['cash', 'transfer', 'cash', 'mercado_pago']}
@@ -28,8 +28,15 @@ describe('BusinessPaymentTags', () => {
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Efectivo',
       'Transferencia',
-      'Mercado Pago',
       'Hace entregas',
+    ]);
+  });
+
+  it('renders Transferencia for businesses with only legacy mercado_pago', () => {
+    render(<BusinessPaymentTags paymentMethods={['mercado_pago']} offersDelivery={false} />);
+
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Transferencia',
     ]);
   });
 

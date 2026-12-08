@@ -2,6 +2,7 @@ import type { PrismaClient } from '../../../generated/prisma/client.js';
 import type { BusinessApprovalStatus } from '../../../shared/contract/constants.js';
 import type {
   AdminBusinessEntry,
+  AdminBusinessRejectionResult,
   AdminBusinessRepository,
 } from '../../../shared/ports/admin-business.repository.js';
 import { CHANNELS_SELECT, toChannelEntries, toPaymentMethods } from './business-mappers.js';
@@ -93,10 +94,10 @@ export class PrismaAdminBusinessRepository implements AdminBusinessRepository {
     return toAdminEntry(updated);
   }
 
-  async reject(slug: string, reason: string | null): Promise<AdminBusinessEntry | null> {
+  async reject(slug: string, reason: string | null): Promise<AdminBusinessRejectionResult | null> {
     const existing = await this.prisma.business.findFirst({
       where: { slug, deletedAt: null },
-      select: { id: true },
+      select: { id: true, approvalStatus: true },
     });
     if (!existing) return null;
 
@@ -108,6 +109,9 @@ export class PrismaAdminBusinessRepository implements AdminBusinessRepository {
       },
       select: ADMIN_BUSINESS_SELECT,
     });
-    return toAdminEntry(updated);
+    return {
+      previousStatus: existing.approvalStatus,
+      entry: toAdminEntry(updated),
+    };
   }
 }

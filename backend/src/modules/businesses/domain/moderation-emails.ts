@@ -125,3 +125,38 @@ export function buildBusinessRejectedEmail(input: OwnerRejectionEmailInput): Ema
     html,
   };
 }
+
+// Aviso cuando un negocio previamente aprobado es dado de baja del listado público.
+export function buildBusinessDeactivatedEmail(input: OwnerRejectionEmailInput): EmailMessage {
+  const miFichaUrl = `${input.panelUrl.replace(/\/+$/, '')}/mi-ficha`;
+  const subject = `Tu negocio "${input.businessName}" fue dado de baja en AcáNomás`;
+
+  const textLines = [
+    `Tu negocio "${input.businessName}" fue dado de baja y dejó de mostrarse en el listado público de AcáNomás.`,
+  ];
+  if (input.reason) {
+    textLines.push('', `Motivo: ${input.reason}`);
+  }
+  textLines.push(
+    '',
+    'Podés actualizar los datos de tu ficha desde el panel para enviarla nuevamente a revisión.',
+    `Editá tu ficha en el panel: ${miFichaUrl}`,
+  );
+
+  const reasonHtml = input.reason
+    ? `<p><strong>Motivo:</strong> ${escapeHtml(input.reason)}</p>`
+    : '';
+
+  const html = [
+    `<p>Tu negocio <strong>${escapeHtml(input.businessName)}</strong> fue dado de baja y dejó de mostrarse en el listado público de AcáNomás.</p>`,
+    reasonHtml,
+    `<p>Podés actualizar los datos de tu ficha desde el <a href="${escapeHtml(miFichaUrl)}">panel de comercio</a> para enviarla nuevamente a revisión.</p>`,
+  ].join('');
+
+  return {
+    to: input.to,
+    subject,
+    text: textLines.join('\n'),
+    html,
+  };
+}
