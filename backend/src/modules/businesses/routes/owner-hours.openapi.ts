@@ -28,6 +28,26 @@ const tags = ['Panel del dueño'];
 
 export const ownerHoursPaths: ZodOpenApiPathsObject = {
   '/businesses/{slug}/opening-hours': {
+    get: {
+      tags,
+      summary: 'Devuelve el horario semanal del negocio para el dueño',
+      description:
+        'Panel (US-21). Con sesión del dueño de ese negocio. Devuelve los 7 días con sus turnos ' +
+        'y el día local de hoy, con la misma forma que schedule en GET /api/businesses/:slug. ' +
+        'Funciona cualquiera sea el estado de aprobación (pending, approved o rejected), para que ' +
+        'el dueño pueda cargar o editar sus horarios antes de publicarse.',
+      security,
+      requestParams: { path: businessSlugParamsSchema },
+      responses: {
+        '200': {
+          description: 'Horario semanal actual del negocio',
+          content: { 'application/json': { schema: weeklyScheduleSchema } },
+        },
+        '401': unauthorized,
+        '403': forbidden,
+        '404': notFound,
+      },
+    },
     put: {
       tags,
       summary: 'Reemplaza el horario semanal del negocio',
@@ -40,9 +60,8 @@ export const ownerHoursPaths: ZodOpenApiPathsObject = {
         'menor o igual al inicio cruza la medianoche y pertenece al día en que empieza (RN-02): ' +
         'el de lunes 19:00–03:00 mantiene abierto el negocio el martes hasta las 03:00. "Copiar ' +
         'a todos los días" (US-22) lo resuelve el panel y guarda con esta misma ruta. Responde ' +
-        'con el horario guardado, con la misma forma que schedule en GET /api/businesses/:slug. ' +
-        'Para cargar el editor, el panel lee ese schedule de la ficha pública. Guardar el ' +
-        'horario no cambia la pausa ni "hoy no abro".',
+        'con el horario guardado, con la misma forma que GET /api/businesses/:slug/opening-hours. ' +
+        'Guardar el horario no cambia la pausa ni "hoy no abro".',
       security,
       requestParams: { path: businessSlugParamsSchema },
       requestBody: { content: { 'application/json': { schema: updateOpeningHoursBodySchema } } },

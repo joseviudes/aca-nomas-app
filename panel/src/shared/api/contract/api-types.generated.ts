@@ -1123,10 +1123,89 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Devuelve el horario semanal del negocio para el dueño
+         * @description Panel (US-21). Con sesión del dueño de ese negocio. Devuelve los 7 días con sus turnos y el día local de hoy, con la misma forma que schedule en GET /api/businesses/:slug. Funciona cualquiera sea el estado de aprobación (pending, approved o rejected), para que el dueño pueda cargar o editar sus horarios antes de publicarse.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Horario semanal actual del negocio */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WeeklySchedule"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description El negocio es de otro dueño (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "El negocio es de otro dueño",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
         /**
          * Reemplaza el horario semanal del negocio
-         * @description Panel (US-21 y US-22). Con sesión del dueño de ese negocio. Reemplaza el horario completo: se mandan siempre los 7 días, cada uno una sola vez y en cualquier orden, y lo que había antes se descarta. Un día sin turnos es un día cerrado (RN-03). Cada día admite hasta 2 turnos que no se superpongan: el fin es exclusivo, así que 08:00–12:00 y 12:00–16:00 valen. Las horas son locales de la localidad, en HH:mm. Un turno con fin menor o igual al inicio cruza la medianoche y pertenece al día en que empieza (RN-02): el de lunes 19:00–03:00 mantiene abierto el negocio el martes hasta las 03:00. "Copiar a todos los días" (US-22) lo resuelve el panel y guarda con esta misma ruta. Responde con el horario guardado, con la misma forma que schedule en GET /api/businesses/:slug. Para cargar el editor, el panel lee ese schedule de la ficha pública. Guardar el horario no cambia la pausa ni "hoy no abro".
+         * @description Panel (US-21 y US-22). Con sesión del dueño de ese negocio. Reemplaza el horario completo: se mandan siempre los 7 días, cada uno una sola vez y en cualquier orden, y lo que había antes se descarta. Un día sin turnos es un día cerrado (RN-03). Cada día admite hasta 2 turnos que no se superpongan: el fin es exclusivo, así que 08:00–12:00 y 12:00–16:00 valen. Las horas son locales de la localidad, en HH:mm. Un turno con fin menor o igual al inicio cruza la medianoche y pertenece al día en que empieza (RN-02): el de lunes 19:00–03:00 mantiene abierto el negocio el martes hasta las 03:00. "Copiar a todos los días" (US-22) lo resuelve el panel y guarda con esta misma ruta. Responde con el horario guardado, con la misma forma que GET /api/businesses/:slug/opening-hours. Guardar el horario no cambia la pausa ni "hoy no abro".
          */
         put: {
             parameters: {

@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WeeklyHoursEditor } from '../../../../../src/modules/opening-hours/components/WeeklyHoursEditor';
 import { OpeningHoursPage } from '../../../../../src/modules/opening-hours/pages/OpeningHoursPage';
 import {
-  BUSINESS_DETAIL_RESPONSE_FIXTURE,
   OWNER_BUSINESSES_RESPONSE_FIXTURE,
   WEEKLY_HOURS_DATA_FIXTURE,
+  WEEKLY_SCHEDULE_RESPONSE_FIXTURE,
 } from '../opening-hours.test-fixtures';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -109,7 +109,7 @@ describe('OpeningHoursPage — Copy day to all flow (US-22) and empty business s
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(json(OWNER_BUSINESSES_RESPONSE_FIXTURE, 200))
-      .mockResolvedValueOnce(json(BUSINESS_DETAIL_RESPONSE_FIXTURE, 200));
+      .mockResolvedValueOnce(json(WEEKLY_SCHEDULE_RESPONSE_FIXTURE, 200));
     vi.stubGlobal('fetch', fetchMock);
 
     renderOpeningHoursPage();

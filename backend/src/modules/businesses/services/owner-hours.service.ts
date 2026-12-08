@@ -17,6 +17,11 @@ export class OwnerHoursService {
     private readonly openingHoursService: OpeningHoursService,
   ) {}
 
+  async getSchedule(slug: string): Promise<WeeklySchedule> {
+    const entry = await this.load(slug);
+    return this.openingHoursService.weeklySchedule(entry.openingHours, entry.timezone);
+  }
+
   // Reemplaza el horario entero (D-66). La superposición y el tope de turnos ya los validó Zod.
   async saveSchedule(slug: string, body: UpdateOpeningHoursBody): Promise<WeeklySchedule> {
     const entry = await this.load(slug);

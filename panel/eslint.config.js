@@ -6,7 +6,17 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'coverage/', 'node_modules/', 'src/shared/api/contract/*.generated.ts'] },
+  {
+    ignores: [
+      'dist/',
+      'coverage/',
+      'node_modules/',
+      // Salida de Playwright (D-55): el reporte HTML trae su propio JavaScript.
+      'playwright-report/',
+      'test-results/',
+      'src/shared/api/contract/*.generated.ts',
+    ],
+  },
 
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -16,6 +26,16 @@ export default tseslint.config(
   {
     languageOptions: {
       globals: globals.browser,
+    },
+  },
+
+  {
+    files: ['playwright.config.ts', 'e2e/**/*.ts'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
     },
   },
 

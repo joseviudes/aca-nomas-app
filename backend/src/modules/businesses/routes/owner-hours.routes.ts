@@ -20,6 +20,7 @@ export function createOwnerHoursRouter(
     validate({ params: businessSlugParamsSchema }),
   ];
 
+  router.get('/:slug/opening-hours', ...owner, controller.getSchedule);
   router.put(
     '/:slug/opening-hours',
     requireAuth,

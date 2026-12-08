@@ -1,12 +1,14 @@
 {
   "info": {
     "name": "AcáNomás API",
-    "description": "Colección de escenarios de la API de AcáNomás (D-35): flujos de varios pasos con sesión, como iniciar sesión y editar la ficha. No es el catálogo de endpoints: el detalle de cada uno y la prueba de a uno están en Swagger, en http://localhost:3000/api/docs (D-34). Para probar un endpoint suelto en Postman, importar http://localhost:3000/api/openapi.json (Import > Link).\n\nCómo usarla:\n1. Levantar la base y el backend (ver README).\n2. Importar este archivo en Postman (Import > File).\n3. Para los pedidos del panel, correr primero Cuenta > Iniciar sesión: Postman guarda la cookie de sesión y la manda sola en los pedidos siguientes.\n\nLos pedidos marcados como [Pendiente] todavía no tienen endpoint. Cuando el endpoint está en Swagger, se sacan de acá, salvo que formen parte de un escenario.",
+    "description": "Colección de escenarios de la API de AcáNomás (D-35): flujos de varios pasos con sesión y pruebas automáticas de respuesta. No es el catálogo completo de endpoints: el detalle de cada uno está en Swagger, en http://localhost:3000/api/docs (D-34). Para probar un endpoint suelto en Postman, importar http://localhost:3000/api/openapi.json (Import > Link).\n\nCómo usarla:\n1. Levantar la base y el backend con datos del seed (ver README).\n2. Importar este archivo en Postman (Import > File).\n3. Correr las carpetas de escenarios desde el Collection Runner o paso a paso: Postman guarda la cookie de sesión y la manda sola en los pedidos siguientes.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:3000/api", "type": "string" },
-    { "key": "businessSlug", "value": "panaderia-la-espiga", "type": "string" }
+    { "key": "businessSlug", "value": "panaderia-la-espiga", "type": "string" },
+    { "key": "moderationOwnerEmail", "value": "mod-owner@example.com", "type": "string" },
+    { "key": "moderationBusinessSlug", "value": "", "type": "string" }
   ],
   "item": [
     {
@@ -14,6 +16,23 @@
       "item": [
         {
           "name": "Comprobar que la API responde",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve status ok', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] },
@@ -40,7 +59,54 @@
       "name": "Negocios (público)",
       "item": [
         {
+          "name": "Listar localidades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve lista paginada de localidades', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.page).to.eql(1);",
+                  "  pm.expect(body.total).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/localities", "host": ["{{baseUrl}}"], "path": ["localities"] },
+            "description": "Listado paginado de localidades disponibles, con coordenadas de referencia y cantidad de negocios activos."
+          }
+        },
+        {
           "name": "Ver la ficha de un negocio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve la ficha pública con estado y horario', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.slug).to.eql(pm.collectionVariables.get('businessSlug'));",
+                  "  pm.expect(body.name).to.be.a('string');",
+                  "  pm.expect(body.status).to.be.an('object');",
+                  "  pm.expect(body.schedule).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": {
@@ -58,19 +124,60 @@
       "item": [
         {
           "name": "Registrarse",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 Created o 409 si ya existe', function () {",
+                  "  pm.expect([201, 409]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test('Devuelve datos de la cuenta creada', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.be.a('string');",
+                  "    pm.expect(body.email).to.eql('nuevo@example.com');",
+                  "    pm.expect(body.name).to.eql('Lucía Gómez');",
+                  "    pm.expect(body.role).to.eql('owner');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"nuevo@example.com\",\n  \"password\": \"acanomas123\"\n}"
+              "raw": "{\n  \"email\": \"nuevo@example.com\",\n  \"password\": \"acanomas123\",\n  \"name\": \"Lucía Gómez\",\n  \"role\": \"owner\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] },
-            "description": "US-12. 409 EMAIL_TAKEN si el email ya existe."
+            "description": "US-12. Acepta name opcional (hasta 80 caracteres) y role (owner por defecto o customer; admin responde 400). 409 EMAIL_TAKEN si el email ya existe."
           }
         },
         {
           "name": "Iniciar sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve el usuario autenticado', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.be.a('string');",
+                  "  pm.expect(body.email).to.eql('owner1@example.com');",
+                  "  pm.expect(body.role).to.eql('owner');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -83,50 +190,136 @@
           }
         },
         {
+          "name": "Ver la sesión actual",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve id, email, name y role', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.all.keys('id', 'email', 'name', 'role');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] },
+            "description": "US-14. Devuelve id, email, name y role. 401 sin sesión o con la sesión vencida."
+          }
+        },
+        {
           "name": "Cerrar sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth", "logout"] },
             "description": "US-13. Borra la cookie de sesión. Responde 204 aunque no hubiera sesión."
-          }
-        },
-        {
-          "name": "Ver la sesión actual",
-          "request": {
-            "method": "GET",
-            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] },
-            "description": "US-14. Devuelve id, email y rol. 401 sin sesión o con la sesión vencida."
           }
         }
       ]
     },
     {
       "name": "Panel del dueño (con sesión)",
-      "description": "Correr antes Cuenta > Iniciar sesión. Sin sesión responden 401; sobre un negocio ajeno, 403.\n\nEscenario \"editar la ficha\": Cuenta > Iniciar sesión (owner1@example.com, dueño de panaderia-la-espiga) → Mis negocios → Editar la ficha → Negocios (público) > Ver la ficha de un negocio.\n\nEscenario \"crear la ficha\": las cuentas del seed ya tienen un negocio, así que Crear la ficha responde 409. Para probar el alta, Cuenta > Registrarse, iniciar sesión con esa cuenta y correr Crear la ficha.",
+      "description": "Correr antes Cuenta > Iniciar sesión. Sin sesión responden 401; sobre un negocio ajeno o sin rol owner/admin, 403.\n\nEscenario \"editar la ficha\": Cuenta > Iniciar sesión (owner1@example.com, dueño de panaderia-la-espiga) → Mis negocios → Editar la ficha → Negocios (público) > Ver la ficha de un negocio.\n\nEscenario \"crear la ficha\": las cuentas del seed ya tienen un negocio, así que Crear la ficha responde 409. Para probar el alta completa con moderación, usar la carpeta \"Moderación admin\".",
       "item": [
         {
           "name": "Mis negocios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve lista paginada de negocios del dueño', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.total).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": { "raw": "{{baseUrl}}/me/businesses", "host": ["{{baseUrl}}"], "path": ["me", "businesses"] },
-            "description": "US-15. Los negocios del dueño de la sesión, con todos sus datos: los dos canales con su interruptor isPublic (también los ocultos), medios de pago y entregas. Con la regla de un negocio por dueño trae 0 o 1 elemento. El estado con su motivo llega con US-25."
+            "description": "US-15. Los negocios activos del dueño de la sesión, con todos sus datos: canales con isPublic, approvalStatus, ubicación, medios de pago y entregas. Con la regla de un negocio por dueño trae 0 o 1 elemento."
           }
         },
         {
           "name": "Crear la ficha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 Created o 409 si el dueño ya tiene negocio', function () {",
+                  "  pm.expect([201, 409]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test('La ficha nace en estado pending', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.slug).to.be.a('string');",
+                  "    pm.expect(body.approvalStatus).to.eql('pending');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Cafetería Lo de Ana\",\n  \"categorySlug\": \"cafeteria\",\n  \"description\": \"Café de especialidad y tostadas.\",\n  \"channels\": {\n    \"whatsapp\": { \"value\": \"+54 9 379 412-3456\", \"isPublic\": true },\n    \"instagram\": { \"value\": \"@loDeAna\", \"isPublic\": false }\n  },\n  \"paymentMethods\": [\"cash\", \"mercado_pago\"],\n  \"offersDelivery\": false\n}"
+              "raw": "{\n  \"name\": \"Cafetería Lo de Ana\",\n  \"categorySlug\": \"cafeteria\",\n  \"description\": \"Café de especialidad y tostadas.\",\n  \"channels\": {\n    \"whatsapp\": { \"value\": \"+54 9 379 412-3456\", \"isPublic\": true },\n    \"instagram\": { \"value\": \"@loDeAna\", \"isPublic\": false }\n  },\n  \"paymentMethods\": [\"cash\", \"mercado_pago\"],\n  \"offersDelivery\": false,\n  \"lat\": -28.7514,\n  \"lng\": -58.6531\n}"
             },
             "url": { "raw": "{{baseUrl}}/businesses", "host": ["{{baseUrl}}"], "path": ["businesses"] },
-            "description": "US-15 a US-17. Solo name y categorySlug son obligatorios. El slug sale del nombre (cafeteria-lo-de-ana) y no cambia después. El WhatsApp se guarda en formato internacional y el Instagram sin @. 400 VALIDATION_ERROR si un dato no es válido o el rubro no existe; 409 BUSINESS_ALREADY_EXISTS si el dueño ya tiene un negocio."
+            "description": "US-15 a US-18. Solo name y categorySlug son obligatorios. Acepta lat y lng opcionales (van juntas) para el pin del mapa. La ficha nace en estado pending hasta que un admin la apruebe. 409 BUSINESS_ALREADY_EXISTS si el dueño ya tiene un negocio activo."
           }
         },
         {
           "name": "Editar la ficha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Aplica los cambios y mantiene el slug', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.slug).to.eql(pm.collectionVariables.get('businessSlug'));",
+                  "  pm.expect(body.offersDelivery).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -139,11 +332,26 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}"]
             },
-            "description": "US-15 a US-17. Se manda solo lo que cambia. Con isPublic en false, el WhatsApp deja de salir en la ficha pública (verlo en Negocios (público) > Ver la ficha de un negocio). Un canal con null se borra; sin la clave, queda como está. El slug no cambia aunque se edite el nombre. 400 con un cuerpo vacío o inválido; 403 sobre el negocio de otro dueño (probar con businessSlug = almacen-don-pedro). La ubicación (US-18) todavía no está."
+            "description": "US-15 a US-18. Se manda solo lo que cambia. Con isPublic en false, el WhatsApp deja de salir en la ficha pública. También acepta lat y lng (van juntas; en null borran la ubicación). El slug no cambia aunque se edite el nombre."
           }
         },
         {
-          "name": "[Pendiente] Subir la foto",
+          "name": "Subir la foto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK con photoUrl', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.photoUrl).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "body": { "mode": "formdata", "formdata": [{ "key": "photo", "type": "file", "src": [] }] },
@@ -152,11 +360,28 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "photo"]
             },
-            "description": "US-19. Propuesta en docs/api.md. JPG, PNG o WebP de hasta 5 MB."
+            "description": "US-19. Sube o reemplaza la foto del negocio en multipart/form-data (campo photo). Acepta JPG, PNG o WebP de hasta 5 MB. Seleccionar un archivo local antes de ejecutar."
           }
         },
         {
           "name": "Guardar el horario semanal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los 7 días del horario', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.days).to.be.an('array').with.lengthOf(7);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -166,11 +391,31 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "opening-hours"]
             },
-            "description": "US-21 y US-22. Reemplaza el horario completo: siempre los 7 días, cada uno una sola vez. Un día con shifts vacío es un día cerrado. Hasta 2 turnos por día y sin superposición; un turno con fin menor o igual al inicio cruza la medianoche (19:00 a 03:00). Responde con el horario, igual que schedule en la ficha pública (verlo en Negocios (público) > Ver la ficha de un negocio). 400 con más de 2 turnos, turnos superpuestos, días repetidos o una hora que no es HH:mm; 403 sobre el negocio de otro dueño (probar con businessSlug = almacen-don-pedro). No cambia la pausa ni hoy no abro."
+            "description": "US-21 y US-22. Reemplaza el horario completo: siempre los 7 días, cada uno una sola vez. Un día con shifts vacío es un día cerrado. Hasta 2 turnos por día y sin superposición."
           }
         },
         {
           "name": "Ver cómo figura el negocio ahora",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve state, reason, isPaused y closedToday', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.state).to.be.a('string');",
+                  "  pm.expect(body.reason).to.be.a('string');",
+                  "  pm.expect(body.isPaused).to.be.a('boolean');",
+                  "  pm.expect(body.closedToday).to.be.a('boolean');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": {
@@ -178,11 +423,28 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "status"]
             },
-            "description": "US-25. El estado que ve el visitante, más reason (within_hours, outside_hours, no_hours, closed_today o paused), isPaused y closedToday. Probarlo después de marcar hoy no abro o de pausar, y después de deshacerlo: la pausa tapa a hoy no abro, pero las dos flags se informan igual."
+            "description": "US-25. El estado que ve el visitante, más reason (within_hours, outside_hours, no_hours, closed_today o paused), isPaused y closedToday."
           }
         },
         {
           "name": "Marcar hoy no abro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Marca closedToday en true', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.closedToday).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "url": {
@@ -190,11 +452,24 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "closed-today"]
             },
-            "description": "US-23. Sin cuerpo: el servidor guarda la fecha de hoy en la zona horaria de la localidad. Responde con el estado nuevo (closed_today). Vale solo hoy: al día siguiente el negocio vuelve solo a su horario. Repetirlo deja el mismo resultado."
+            "description": "US-23. Sin cuerpo: el servidor guarda la fecha de hoy en la zona horaria de la localidad. Responde con el estado nuevo."
           }
         },
         {
           "name": "Quitar hoy no abro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "url": {
@@ -202,11 +477,29 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "closed-today"]
             },
-            "description": "US-23, deshacer. Responde 204 sin cuerpo, haya o no marca. Pedir el estado nuevo con Ver cómo figura el negocio ahora."
+            "description": "US-23, deshacer. Responde 204 sin cuerpo, haya o no marca."
           }
         },
         {
           "name": "Pausar el negocio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Marca isPaused en true y reason paused', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.isPaused).to.eql(true);",
+                  "  pm.expect(body.reason).to.eql('paused');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "url": {
@@ -214,11 +507,24 @@
               "host": ["{{baseUrl}}"],
               "path": ["businesses", "{{businessSlug}}", "pause"]
             },
-            "description": "US-24. Sin cuerpo. Responde con el estado nuevo (paused): un negocio pausado nunca figura abierto, tenga el horario que tenga. No vence solo: dura hasta reactivarlo."
+            "description": "US-24. Sin cuerpo. Responde con el estado nuevo (paused): un negocio pausado nunca figura abierto, tenga el horario que tenga."
           }
         },
         {
           "name": "Reactivar el negocio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "url": {
@@ -227,6 +533,570 @@
               "path": ["businesses", "{{businessSlug}}", "pause"]
             },
             "description": "US-24. Responde 204 sin cuerpo, haya o no pausa. Vuelve a figurar según hoy no abro y el horario."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vecino (favoritos y reseñas)",
+      "description": "Escenario completo de vecino/cliente con la cuenta del seed customer1@example.com:\n1. Iniciar sesión como vecino.\n2. Guardar un negocio en favoritos y verificarlo en GET /favorites.\n3. Crear/actualizar una reseña, leerla en /reviews/me y comprobarla en el listado público.\n4. Limpiar: eliminar la reseña y quitar el negocio de favoritos.",
+      "item": [
+        {
+          "name": "1. Iniciar sesión como vecino",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Sesión activa con rol customer', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.email).to.eql('customer1@example.com');",
+                  "  pm.expect(body.role).to.eql('customer');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer1@example.com\",\n  \"password\": \"acanomas123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "description": "Inicia sesión con una cuenta de vecino del seed."
+          }
+        },
+        {
+          "name": "2. Guardar negocio en favoritos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Devuelve businessSlug y createdAt', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.businessSlug).to.eql(pm.collectionVariables.get('businessSlug'));",
+                  "  pm.expect(body.createdAt).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"businessSlug\": \"{{businessSlug}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/favorites", "host": ["{{baseUrl}}"], "path": ["favorites"] },
+            "description": "Guarda el negocio en favoritos de forma idempotente."
+          }
+        },
+        {
+          "name": "3. Listar mis favoritos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Incluye el negocio guardado', function () {",
+                  "  const body = pm.response.json();",
+                  "  const slug = pm.collectionVariables.get('businessSlug');",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.data.some(function (item) { return item.slug === slug; })).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/favorites", "host": ["{{baseUrl}}"], "path": ["favorites"] },
+            "description": "Comprueba que el negocio aparece en los favoritos del vecino."
+          }
+        },
+        {
+          "name": "4. Crear o actualizar reseña",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve la reseña guardada', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.be.a('string');",
+                  "  pm.expect(body.rating).to.eql(5);",
+                  "  pm.expect(body.authorLabel).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Excelente atención y productos frescos.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{businessSlug}}/reviews",
+              "host": ["{{baseUrl}}"],
+              "path": ["businesses", "{{businessSlug}}", "reviews"]
+            },
+            "description": "Crea o actualiza la reseña única del vecino para el negocio."
+          }
+        },
+        {
+          "name": "5. Consultar mi reseña",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve la reseña propia', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.review).to.be.an('object');",
+                  "  pm.expect(body.review.rating).to.eql(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{businessSlug}}/reviews/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["businesses", "{{businessSlug}}", "reviews", "me"]
+            },
+            "description": "Obtiene la reseña propia del vecino para ese negocio."
+          }
+        },
+        {
+          "name": "6. Listar reseñas públicas del negocio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve reseñas y resumen de puntaje', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.ratingCount).to.be.at.least(1);",
+                  "  pm.expect(body.ratingAverage).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{businessSlug}}/reviews",
+              "host": ["{{baseUrl}}"],
+              "path": ["businesses", "{{businessSlug}}", "reviews"]
+            },
+            "description": "Lista pública de reseñas con promedio (ratingAverage) y total (ratingCount)."
+          }
+        },
+        {
+          "name": "7. Eliminar mi reseña",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{businessSlug}}/reviews/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["businesses", "{{businessSlug}}", "reviews", "me"]
+            },
+            "description": "Elimina la reseña propia (operación idempotente)."
+          }
+        },
+        {
+          "name": "8. Quitar negocio de favoritos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/favorites/{{businessSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["favorites", "{{businessSlug}}"]
+            },
+            "description": "Quita el negocio de favoritos (operación idempotente)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Moderación admin (alta → aprobar / rechazar → soft delete)",
+      "description": "Escenario completo y repetible de moderación:\n1. Registra un dueño nuevo (genera un email único automáticamente) e inicia sesión.\n2. Crea un comercio nuevo (nace en estado pending) y guarda su slug en moderationBusinessSlug.\n3. Inicia sesión como admin@example.com, lo ve en pendientes, lo rechaza con motivo y luego lo aprueba.\n4. Vuelve a iniciar sesión como el dueño, da de baja el comercio (soft delete) y comprueba que ya no aparece en el directorio público.",
+      "item": [
+        {
+          "name": "1. Registrar dueño de prueba",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('moderationOwnerEmail', 'mod-' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Cuenta creada con rol owner y nombre', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.role).to.eql('owner');",
+                  "  pm.expect(body.name).to.eql('Ana Moderación');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{moderationOwnerEmail}}\",\n  \"password\": \"acanomas123\",\n  \"name\": \"Ana Moderación\",\n  \"role\": \"owner\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] },
+            "description": "Crea una cuenta nueva de dueño con un email único por ejecución."
+          }
+        },
+        {
+          "name": "2. Iniciar sesión como dueño de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Sesión activa como dueño', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.role).to.eql('owner');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{moderationOwnerEmail}}\",\n  \"password\": \"acanomas123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "description": "Inicia sesión con el dueño recién registrado."
+          }
+        },
+        {
+          "name": "3. Crear negocio (nace en estado pending)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('El negocio nace en pending y guarda el slug', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.slug).to.be.a('string');",
+                  "  pm.expect(body.approvalStatus).to.eql('pending');",
+                  "  pm.expect(body.lat).to.eql(-28.7514);",
+                  "  pm.expect(body.lng).to.eql(-58.6531);",
+                  "  pm.collectionVariables.set('moderationBusinessSlug', body.slug);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Heladería Prueba Moderación\",\n  \"categorySlug\": \"heladeria\",\n  \"description\": \"Helados artesanales elaborados en el día.\",\n  \"paymentMethods\": [\"cash\", \"mercado_pago\"],\n  \"offersDelivery\": true,\n  \"lat\": -28.7514,\n  \"lng\": -58.6531\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/businesses", "host": ["{{baseUrl}}"], "path": ["businesses"] },
+            "description": "Crea el negocio con coordenadas iniciales. Queda en estado pending hasta la aprobación del administrador."
+          }
+        },
+        {
+          "name": "4. Iniciar sesión como admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Sesión activa como admin', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.email).to.eql('admin@example.com');",
+                  "  pm.expect(body.role).to.eql('admin');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"acanomas123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "description": "Inicia sesión con la cuenta de administrador del seed."
+          }
+        },
+        {
+          "name": "5. Listar solicitudes pendientes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Incluye el comercio recién creado', function () {",
+                  "  const body = pm.response.json();",
+                  "  const slug = pm.collectionVariables.get('moderationBusinessSlug');",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.data.some(function (item) { return item.slug === slug; })).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin/businesses?status=pending",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "businesses"],
+              "query": [{ "key": "status", "value": "pending" }]
+            },
+            "description": "Lista los comercios pendientes de moderación."
+          }
+        },
+        {
+          "name": "6. Rechazar comercio con motivo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Pasa a rejected con motivo guardado', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.business.approvalStatus).to.eql('rejected');",
+                  "  pm.expect(body.business.rejectionReason).to.eql('Falta agregar un canal de contacto.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Falta agregar un canal de contacto.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/businesses/{{moderationBusinessSlug}}/reject",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "businesses", "{{moderationBusinessSlug}}", "reject"]
+            },
+            "description": "Rechaza el comercio con un motivo opcional y notifica al dueño por correo."
+          }
+        },
+        {
+          "name": "7. Aprobar comercio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Pasa a approved y limpia rejectionReason', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.business.approvalStatus).to.eql('approved');",
+                  "  pm.expect(body.business.rejectionReason).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/admin/businesses/{{moderationBusinessSlug}}/approve",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "businesses", "{{moderationBusinessSlug}}", "approve"]
+            },
+            "description": "Aprueba el comercio para su publicación pública y notifica al dueño por correo."
+          }
+        },
+        {
+          "name": "8. Volver a iniciar sesión como dueño",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Sesión activa como dueño de prueba', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.role).to.eql('owner');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{moderationOwnerEmail}}\",\n  \"password\": \"acanomas123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "description": "Retoma la sesión del dueño para ejecutar la baja lógica."
+          }
+        },
+        {
+          "name": "9. Dar de baja el negocio (soft delete)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{moderationBusinessSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["businesses", "{{moderationBusinessSlug}}"]
+            },
+            "description": "Ejecuta la baja lógica (deletedAt) del negocio. Deja de aparecer en el directorio público y en /me/businesses."
+          }
+        },
+        {
+          "name": "10. Comprobar que ya no figura en el directorio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 404 Not Found', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Devuelve BUSINESS_NOT_FOUND', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.error.code).to.eql('BUSINESS_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{moderationBusinessSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["businesses", "{{moderationBusinessSlug}}"]
+            },
+            "description": "Verifica que un negocio dado de baja lógica ya no es accesible públicamente."
           }
         }
       ]
