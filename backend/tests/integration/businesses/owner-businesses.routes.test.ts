@@ -3,8 +3,10 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import { JwtTokenService } from '../../../src/infrastructure/auth/jwt-token.service.js';
+import { AdminBusinessController } from '../../../src/modules/businesses/controllers/admin-business.controller.js';
 import { BusinessController } from '../../../src/modules/businesses/controllers/business.controller.js';
 import { OwnerBusinessController } from '../../../src/modules/businesses/controllers/owner-business.controller.js';
+import { AdminBusinessService } from '../../../src/modules/businesses/services/admin-business.service.js';
 import { BusinessService } from '../../../src/modules/businesses/services/business.service.js';
 import { OwnerBusinessService } from '../../../src/modules/businesses/services/owner-business.service.js';
 import { OpeningHoursService } from '../../../src/modules/opening-hours/services/opening-hours.service.js';
@@ -12,6 +14,7 @@ import { SessionCookie } from '../../../src/shared/http/session-cookie.js';
 import { createRequireAuth } from '../../../src/shared/middlewares/require-auth.js';
 import { createRequireBusinessOwner } from '../../../src/shared/middlewares/require-business-owner.js';
 import { InMemoryBusinessStore } from '../../support/in-memory-business.store.js';
+import { InMemoryEmailService } from '../../support/in-memory-email.service.js';
 import { InMemoryStorageService } from '../../support/in-memory-storage.service.js';
 
 const storage = new InMemoryStorageService();
@@ -29,7 +32,14 @@ async function startApi() {
   const tokens = new JwtTokenService(SECRET, 60);
   const sessionCookie = new SessionCookie({ secure: false, sameSite: 'lax', maxAgeMs: 60_000 });
   const businessService = new BusinessService(store, new OpeningHoursService(), storage);
+  const adminBusinessService = new AdminBusinessService(
+    store,
+    storage,
+    new InMemoryEmailService(),
+    { panelUrl: 'http://localhost:3002' },
+  );
   const server: Server = createApp({
+    adminBusinessController: new AdminBusinessController(adminBusinessService),
     businessController: new BusinessController(businessService),
     ownerBusinessController: new OwnerBusinessController(new OwnerBusinessService(store, storage)),
     requireAuth: createRequireAuth(sessionCookie, tokens),
@@ -247,6 +257,37 @@ describe('POST /api/businesses', () => {
 
     expect(response.status).toBe(403);
     expect(body.error.code).toBe('FORBIDDEN');
+    expect(api.store.businesses).toHaveLength(0);
+  });
+
+  it('creates a business with optional lat and lng coordinates and returns them in 201', async () => {
+    const response = await api.send('POST', '/businesses', {
+      cookie: api.asUser('user-1'),
+      body: { ...bakery, lat: -28.7506, lng: -58.6537 },
+    });
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      slug: 'panaderia-la-espiga',
+      lat: -28.7506,
+      lng: -58.6537,
+    });
+    expect(api.store.bySlug('panaderia-la-espiga')).toMatchObject({
+      latitude: -28.7506,
+      longitude: -58.6537,
+    });
+  });
+
+  it('rejects 400 VALIDATION_ERROR when only lat is provided without lng on create', async () => {
+    const response = await api.send('POST', '/businesses', {
+      cookie: api.asUser('user-1'),
+      body: { ...bakery, lat: -28.7506 },
+    });
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(400);
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(body.error.details.map((detail) => detail.path)).toContain('body.lng');
     expect(api.store.businesses).toHaveLength(0);
   });
 });
@@ -715,5 +756,96 @@ describe('rutas públicas de negocios', () => {
 
     expect(list.status).toBe(200);
     expect(detail.status).toBe(200);
+  });
+});
+
+describe('DELETE /api/businesses/:slug', () => {
+  let api: Api;
+
+  beforeEach(async () => {
+    api = await startApi();
+    api.store.seed({
+      ownerId: 'user-1',
+      slug: 'panaderia-la-espiga',
+      name: 'Panadería La Espiga',
+      approvalStatus: 'approved',
+    });
+    api.store.seed({
+      ownerId: 'user-2',
+      slug: 'kiosco-la-esquina',
+      name: 'Kiosco La Esquina',
+      approvalStatus: 'approved',
+    });
+  });
+
+  afterEach(() => api.close());
+
+  it('returns 401 UNAUTHORIZED when unauthenticated', async () => {
+    const response = await api.send('DELETE', '/businesses/panaderia-la-espiga');
+    const body = (await response.json()) as ErrorBody;
+
+    expect(response.status).toBe(401);
+    expect(body.error.code).toBe('UNAUTHORIZED');
+    expect(api.store.bySlug('panaderia-la-espiga')?.deletedAt).toBeNull();
+  });
+
+  it('returns 403 FORBIDDEN for another owner or a customer', async () => {
+    const otherOwner = await api.send('DELETE', '/businesses/kiosco-la-esquina', {
+      cookie: api.asUser('user-1'),
+    });
+    const customer = await api.send('DELETE', '/businesses/panaderia-la-espiga', {
+      cookie: api.asUser('customer-1', 'customer'),
+    });
+
+    expect(otherOwner.status).toBe(403);
+    expect(customer.status).toBe(403);
+    expect(api.store.bySlug('kiosco-la-esquina')?.deletedAt).toBeNull();
+    expect(api.store.bySlug('panaderia-la-espiga')?.deletedAt).toBeNull();
+  });
+
+  it('soft-deletes the business (204), hides it everywhere, and allows creating a new one', async () => {
+    const ownerCookie = api.asUser('user-1');
+    const adminCookie = api.asUser('admin-1', 'admin');
+
+    const deleted = await api.send('DELETE', '/businesses/panaderia-la-espiga', {
+      cookie: ownerCookie,
+    });
+    expect(deleted.status).toBe(204);
+    expect(api.store.bySlug('panaderia-la-espiga')?.deletedAt).toBeInstanceOf(Date);
+
+    // Repeating DELETE returns 404.
+    const secondDelete = await api.send('DELETE', '/businesses/panaderia-la-espiga', {
+      cookie: ownerCookie,
+    });
+    expect(secondDelete.status).toBe(404);
+
+    // Disappears from GET /api/businesses, GET /api/businesses/:slug, GET /api/me/businesses, and GET /api/admin/businesses.
+    const publicList = await api.send('GET', '/businesses');
+    const publicListBody = (await publicList.json()) as { data: { slug: string }[] };
+    expect(publicListBody.data.map((item) => item.slug)).toEqual(['kiosco-la-esquina']);
+
+    const publicDetail = await api.send('GET', '/businesses/panaderia-la-espiga');
+    expect(publicDetail.status).toBe(404);
+
+    const ownList = await api.send('GET', '/me/businesses', { cookie: ownerCookie });
+    expect(await ownList.json()).toEqual({ data: [], page: 1, limit: 20, total: 0 });
+
+    const adminList = await api.send('GET', '/admin/businesses?status=approved', {
+      cookie: adminCookie,
+    });
+    const adminListBody = (await adminList.json()) as { data: { slug: string }[] };
+    expect(adminListBody.data.map((item) => item.slug)).toEqual(['kiosco-la-esquina']);
+
+    // Owner can create a fresh business afterward.
+    const recreated = await api.send('POST', '/businesses', {
+      cookie: ownerCookie,
+      body: { ...bakery, lat: -28.75, lng: -58.65 },
+    });
+    expect(recreated.status).toBe(201);
+    expect(await recreated.json()).toMatchObject({
+      slug: 'panaderia-la-espiga-2',
+      lat: -28.75,
+      lng: -58.65,
+    });
   });
 });

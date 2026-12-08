@@ -23,15 +23,15 @@ export class PrismaAdminBusinessRepository implements AdminBusinessRepository {
 
   async findByApprovalStatus(status: BusinessApprovalStatus): Promise<AdminBusinessEntry[]> {
     return this.prisma.business.findMany({
-      where: { approvalStatus: status },
+      where: { approvalStatus: status, deletedAt: null },
       orderBy: { createdAt: 'desc' },
       select: ADMIN_BUSINESS_SELECT,
     });
   }
 
   async approve(slug: string): Promise<AdminBusinessEntry | null> {
-    const existing = await this.prisma.business.findUnique({
-      where: { slug },
+    const existing = await this.prisma.business.findFirst({
+      where: { slug, deletedAt: null },
       select: { id: true },
     });
     if (!existing) return null;
@@ -47,8 +47,8 @@ export class PrismaAdminBusinessRepository implements AdminBusinessRepository {
   }
 
   async reject(slug: string, reason: string | null): Promise<AdminBusinessEntry | null> {
-    const existing = await this.prisma.business.findUnique({
-      where: { slug },
+    const existing = await this.prisma.business.findFirst({
+      where: { slug, deletedAt: null },
       select: { id: true },
     });
     if (!existing) return null;

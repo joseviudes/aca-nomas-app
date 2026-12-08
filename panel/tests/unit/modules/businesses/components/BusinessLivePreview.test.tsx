@@ -62,7 +62,13 @@ describe('BusinessLivePreview', () => {
     ).toBeTruthy();
     expect(screen.getByText('Panadería La Espiga')).toBeTruthy();
     expect(screen.getByText('Panadería')).toBeTruthy();
+    expect(screen.getByText('Bella Vista')).toBeTruthy();
+    expect(screen.getByText('Hace envíos')).toBeTruthy();
+    expect(screen.getByText('Ver ficha →')).toBeTruthy();
     expect(screen.getByText('Abierto')).toBeTruthy();
+    // La descripción no se muestra en la tarjeta del listado (paridad con web/BusinessCard).
+    expect(screen.queryByText('Pan casero y facturas recién horneadas.')).toBeNull();
+    expect(container.querySelector('.aspect-16\\/10.rounded-none')).toBeTruthy();
     expect(container.querySelectorAll('a').length).toBe(0);
     expect(container.querySelectorAll('button[type="submit"]').length).toBe(0);
 
@@ -83,7 +89,8 @@ describe('BusinessLivePreview', () => {
     // Instagram está oculto (RN-06).
     expect(screen.queryByText('Ver Instagram')).toBeNull();
     expect(screen.getByText('Efectivo')).toBeTruthy();
-    expect(screen.getByText('Mercado Pago')).toBeTruthy();
+    expect(screen.getByText('Transferencia')).toBeTruthy();
+    expect(screen.queryByText('Mercado Pago')).toBeNull();
     expect(screen.getByText('Hace entregas')).toBeTruthy();
     expect(container.querySelectorAll('a').length).toBe(0);
     expect(container.querySelectorAll('button[type="submit"]').length).toBe(0);
@@ -106,6 +113,7 @@ describe('BusinessLivePreview', () => {
     );
 
     expect(screen.getByText('Pausado')).toBeTruthy();
+    expect(screen.getByText('Solo en local')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Página del negocio' }));
 

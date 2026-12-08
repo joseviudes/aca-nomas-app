@@ -17,7 +17,6 @@ export type PaymentMethodOption = {
 export const PAYMENT_METHOD_OPTIONS: readonly PaymentMethodOption[] = [
   { value: 'cash', label: 'Efectivo' },
   { value: 'transfer', label: 'Transferencia' },
-  { value: 'mercado_pago', label: 'Mercado Pago' },
   { value: 'card', label: 'Tarjeta' },
 ];
 
@@ -59,6 +58,11 @@ function arePaymentMethodsEqual(
   return nextMethods.every((method) => currentSet.has(method));
 }
 
+// Unifica el valor legado "mercado_pago" en "transfer" sin duplicados.
+function normalizePaymentMethods(methods: readonly PaymentMethod[]): PaymentMethod[] {
+  return [...new Set(methods.map((method) => (method === 'mercado_pago' ? 'transfer' : method)))];
+}
+
 export function profileToFormValues(
   profile: OwnerBusiness | null,
   defaultLocalitySlug = '',
@@ -76,7 +80,7 @@ export function profileToFormValues(
     whatsappPublic: profile.channels.whatsapp?.isPublic ?? true,
     instagram: profile.channels.instagram?.value ?? '',
     instagramPublic: profile.channels.instagram?.isPublic ?? true,
-    paymentMethods: [...profile.paymentMethods],
+    paymentMethods: normalizePaymentMethods(profile.paymentMethods),
     offersDelivery: profile.offersDelivery,
     lat: profile.lat,
     lng: profile.lng,
@@ -104,6 +108,7 @@ export function formValuesToCreateBody(values: BusinessProfileFormValues): Creat
     ...(Object.keys(channels).length > 0 ? { channels } : {}),
     paymentMethods: [...new Set(values.paymentMethods)],
     offersDelivery: values.offersDelivery,
+    ...(values.lat !== null && values.lng !== null ? { lat: values.lat, lng: values.lng } : {}),
   };
 }
 

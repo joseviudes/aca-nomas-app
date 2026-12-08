@@ -3,6 +3,7 @@ import { ApiError } from '../../../../../src/shared/api/api-error';
 import { MAX_PAGE_SIZE } from '../../../../../src/shared/api/contract/api-constants.generated';
 import {
   createBusiness,
+  deleteBusiness,
   getMyBusiness,
   listCategories,
   listLocalities,
@@ -317,6 +318,42 @@ describe('businesses.api', () => {
     );
 
     await expect(updateBusiness('no-existe', { name: 'Otro' })).rejects.toMatchObject({
+      status: 404,
+      code: 'BUSINESS_NOT_FOUND',
+    });
+  });
+
+  it('deletes a business via DELETE /businesses/:slug with credentials included', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(deleteBusiness('panaderia-la-espiga')).resolves.toBeUndefined();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/businesses\/panaderia-la-espiga$/);
+    expect(init.method).toBe('DELETE');
+    expect(init.credentials).toBe('include');
+  });
+
+  it('propagates errors from DELETE /businesses/:slug', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'BUSINESS_NOT_FOUND',
+              message: 'No se encontró el negocio',
+              details: [],
+            },
+          }),
+          { status: 404, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    await expect(deleteBusiness('no-existe')).rejects.toMatchObject({
       status: 404,
       code: 'BUSINESS_NOT_FOUND',
     });

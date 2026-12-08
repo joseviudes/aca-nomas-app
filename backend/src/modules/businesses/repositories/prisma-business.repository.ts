@@ -74,15 +74,20 @@ export class PrismaBusinessRepository implements BusinessRepository {
   private async findIdsMatching(text: string): Promise<string[]> {
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM businesses
-      WHERE strpos(lower(unaccent(name)), lower(unaccent(${text}::text))) > 0
-         OR strpos(lower(unaccent(coalesce(description, ''))), lower(unaccent(${text}::text))) > 0`;
+      WHERE deleted_at IS NULL
+        AND (
+          strpos(lower(unaccent(name)), lower(unaccent(${text}::text))) > 0
+          OR strpos(lower(unaccent(coalesce(description, ''))), lower(unaccent(${text}::text))) > 0
+        )`;
     return rows.map((row) => row.id);
   }
 
   // Cada filtro suma una condición y el negocio tiene que cumplirlas todas.
-  // Solo los negocios aprobados son visibles en el directorio público.
+  // Solo los negocios aprobados y activos son visibles en el directorio público.
   private async toWhere(filters: BusinessListFilters): Promise<Prisma.BusinessWhereInput> {
-    const conditions: Prisma.BusinessWhereInput[] = [{ approvalStatus: 'approved' }];
+    const conditions: Prisma.BusinessWhereInput[] = [
+      { approvalStatus: 'approved', deletedAt: null },
+    ];
     if (filters.category) conditions.push({ category: { slug: filters.category } });
     if (filters.locality) conditions.push({ locality: { slug: filters.locality } });
     if (filters.q !== undefined) {
@@ -119,7 +124,7 @@ export class PrismaBusinessRepository implements BusinessRepository {
 
   async findBySlug(slug: string): Promise<BusinessDetailEntry | null> {
     const row = await this.prisma.business.findFirst({
-      where: { slug, approvalStatus: 'approved' },
+      where: { slug, approvalStatus: 'approved', deletedAt: null },
       select: {
         id: true,
         slug: true,
@@ -169,8 +174,8 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 
   async findOwnerIdBySlug(slug: string): Promise<string | null> {
-    const row = await this.prisma.business.findUnique({
-      where: { slug },
+    const row = await this.prisma.business.findFirst({
+      where: { slug, deletedAt: null },
       select: { ownerId: true },
     });
     return row?.ownerId ?? null;

@@ -356,7 +356,7 @@ export function BusinessProfileForm({
 
           <fieldset className="flex flex-col gap-3">
             <legend className="sr-only">Medios de pago</legend>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {PAYMENT_METHOD_OPTIONS.map((option) => {
                 const checked = values.paymentMethods.includes(option.value);
                 return (
@@ -413,7 +413,7 @@ export function BusinessProfileForm({
           lng={values.lng}
           defaultCenter={localityCenter}
           businessName={values.name.trim() || 'Tu negocio'}
-          canEdit={!isCreating}
+          canEdit={true}
           disabled={isSaving}
           error={fieldErrors.lat}
           onChange={updateLocation}

@@ -8,7 +8,11 @@ import {
   type CreateBusinessBody,
   type UpdateBusinessBody,
 } from '../../../src/modules/businesses/schemas/owner-business.schema.js';
-import { ConflictError, ValidationError } from '../../../src/shared/errors/http-errors.js';
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from '../../../src/shared/errors/http-errors.js';
 import { InMemoryBusinessStore } from '../../support/in-memory-business.store.js';
 import { InMemoryEmailService } from '../../support/in-memory-email.service.js';
 import { InMemoryStorageService } from '../../support/in-memory-storage.service.js';
@@ -238,6 +242,19 @@ describe('OwnerBusinessService.create', () => {
     store.create = () => Promise.reject(failure);
 
     await expect(service.create(OWNER, create(bakery))).rejects.toBe(failure);
+  });
+
+  it('persists optional lat and lng coordinates on create', async () => {
+    const business = await service.create(
+      OWNER,
+      create({ ...bakery, lat: -28.7506, lng: -58.6537 }),
+    );
+
+    expect(business).toMatchObject({ lat: -28.7506, lng: -58.6537 });
+    expect(store.bySlug('panaderia-la-espiga')).toMatchObject({
+      latitude: -28.7506,
+      longitude: -58.6537,
+    });
   });
 });
 
@@ -515,5 +532,38 @@ describe('OwnerBusinessService.listOwn', () => {
     });
 
     expect(result).toEqual({ data: [], page: 2, limit: 20, total: 1 });
+  });
+});
+
+describe('OwnerBusinessService.delete', () => {
+  it('soft-deletes the business and allows the owner to create a new one afterward', async () => {
+    const store = new InMemoryBusinessStore();
+    store.seed({ ownerId: OWNER, slug: 'panaderia-la-espiga', name: 'Panadería La Espiga' });
+    const service = new OwnerBusinessService(store, storage);
+
+    await service.delete('panaderia-la-espiga');
+
+    expect(store.bySlug('panaderia-la-espiga')?.deletedAt).toBeInstanceOf(Date);
+    expect(await service.listOwn(OWNER, { page: 1, limit: 20 })).toEqual({
+      data: [],
+      page: 1,
+      limit: 20,
+      total: 0,
+    });
+
+    const recreated = await service.create(OWNER, create(bakery));
+    expect(recreated.slug).toBe('panaderia-la-espiga-2');
+  });
+
+  it('throws NotFoundError when deleting a missing or already soft-deleted business', async () => {
+    const store = new InMemoryBusinessStore();
+    store.seed({ ownerId: OWNER, slug: 'panaderia-la-espiga' });
+    const service = new OwnerBusinessService(store, storage);
+
+    await service.delete('panaderia-la-espiga');
+
+    const error: unknown = await service.delete('panaderia-la-espiga').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NotFoundError);
+    expect(error).toMatchObject({ statusCode: 404, code: 'BUSINESS_NOT_FOUND' });
   });
 });

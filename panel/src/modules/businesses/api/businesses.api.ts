@@ -45,10 +45,15 @@ export function updateBusiness(slug: string, body: UpdateBusinessBody): Promise<
   });
 }
 
+export async function deleteBusiness(slug: string): Promise<void> {
+  await http.delete(`/businesses/${encodeURIComponent(slug)}`);
+}
+
 export interface BusinessProfileAdapter {
   getMyBusiness: () => Promise<OwnerBusiness | null>;
   createBusiness: (body: CreateBusinessBody) => Promise<OwnerBusiness>;
   updateBusiness: (slug: string, body: UpdateBusinessBody) => Promise<OwnerBusiness>;
+  deleteBusiness: (slug: string) => Promise<void>;
   listCategories: () => Promise<Category[]>;
   listLocalities: () => Promise<LocalityOption[]>;
 }
@@ -57,6 +62,7 @@ export const defaultBusinessProfileAdapter: BusinessProfileAdapter = {
   getMyBusiness,
   createBusiness,
   updateBusiness,
+  deleteBusiness,
   listCategories,
   listLocalities,
 };

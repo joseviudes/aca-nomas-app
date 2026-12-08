@@ -42,7 +42,7 @@ export class PrismaReviewRepository implements ReviewRepository {
 
   async findBusinessBySlug(slug: string): Promise<ReviewBusinessRef | null> {
     const business = await this.prisma.business.findFirst({
-      where: { slug, approvalStatus: 'approved' },
+      where: { slug, approvalStatus: 'approved', deletedAt: null },
       select: { id: true, ownerId: true },
     });
     return business ?? null;

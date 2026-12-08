@@ -1,5 +1,9 @@
 import { CHANNEL_TYPES, type ChannelType } from '../../../shared/contract/constants.js';
-import { ConflictError, ValidationError } from '../../../shared/errors/http-errors.js';
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from '../../../shared/errors/http-errors.js';
 import { toOffset, toPage, type PaginationQuery } from '../../../shared/pagination/pagination.js';
 import type { EmailService } from '../../../shared/ports/email.service.js';
 import type {
@@ -101,6 +105,8 @@ export class OwnerBusinessService {
       }),
       paymentMethods: body.paymentMethods,
       offersDelivery: body.offersDelivery,
+      latitude: body.lat ?? null,
+      longitude: body.lng ?? null,
     });
     await this.notifyAdmin(created, false);
     return toOwnerBusiness(created, this.storage);
@@ -145,6 +151,13 @@ export class OwnerBusinessService {
       await this.notifyAdmin(updated, true);
     }
     return toOwnerBusiness(updated, this.storage);
+  }
+
+  async delete(slug: string): Promise<void> {
+    const deleted = await this.repository.softDelete(slug, new Date());
+    if (!deleted) {
+      throw new NotFoundError('No se encontró el negocio', 'BUSINESS_NOT_FOUND');
+    }
   }
 
   // El envío de correo es best-effort: si falla el proveedor, no se revierte el guardado.

@@ -107,15 +107,36 @@ const contactChannelsBodySchema = z.object({
 });
 
 // Cuerpo de POST /api/businesses.
-export const createBusinessBodySchema = z.object({
-  name: z.string().min(1).max(MAX_NAME_LENGTH),
-  categorySlug: z.string().min(1),
-  localitySlug: z.string().min(1).optional(),
-  description: z.string().max(MAX_DESCRIPTION_LENGTH).nullable().optional(),
-  channels: contactChannelsBodySchema.optional(),
-  paymentMethods: z.array(paymentMethodSchema),
-  offersDelivery: z.boolean(),
-});
+export const createBusinessBodySchema = z
+  .object({
+    name: z.string().min(1).max(MAX_NAME_LENGTH),
+    categorySlug: z.string().min(1),
+    localitySlug: z.string().min(1).optional(),
+    description: z.string().max(MAX_DESCRIPTION_LENGTH).nullable().optional(),
+    channels: contactChannelsBodySchema.optional(),
+    paymentMethods: z.array(paymentMethodSchema),
+    offersDelivery: z.boolean(),
+    lat: latitudeSchema.nullable().optional(),
+    lng: longitudeSchema.nullable().optional(),
+  })
+  .superRefine(({ lat, lng }, ctx) => {
+    if (lat === undefined && lng === undefined) return;
+    if (lat === undefined || lng === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [lat === undefined ? 'lat' : 'lng'],
+        message: 'La latitud y la longitud deben enviarse juntas',
+      });
+      return;
+    }
+    if ((lat === null) !== (lng === null)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [lat === null ? 'lat' : 'lng'],
+        message: 'La latitud y la longitud deben ser ambas numéricas o ambas nulas',
+      });
+    }
+  });
 
 // Cuerpo de PATCH /api/businesses/:slug.
 export const updateBusinessBodySchema = z

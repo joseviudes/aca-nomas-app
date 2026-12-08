@@ -90,7 +90,7 @@ export function BusinessLivePreview({
       {mode === 'card' ? (
         <div
           role="tabpanel"
-          className="flex flex-col gap-3 rounded-card border border-line/25 bg-surface p-4 shadow-card"
+          className="flex flex-col overflow-hidden rounded-card border border-line/20 bg-surface shadow-card"
         >
           <BusinessPreviewPhoto photoUrl={model.photoUrl} businessName={model.name} variant="card">
             <div className="absolute top-3 left-3">
@@ -98,15 +98,26 @@ export function BusinessLivePreview({
             </div>
           </BusinessPreviewPhoto>
 
-          <div className="flex min-w-0 flex-col gap-1 break-words">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 p-4 pb-3 break-words">
             <p className="text-xs font-semibold text-muted">{model.categoryName}</p>
-            <h3 className="font-display text-xl leading-tight font-bold text-ink">{model.name}</h3>
-            {model.description && <p className="text-sm text-muted">{model.description}</p>}
+            <h3 className="font-display text-lg leading-snug font-bold text-ink">{model.name}</h3>
+            {model.localityName && (
+              <p className="text-xs font-medium text-muted">{model.localityName}</p>
+            )}
+            <span
+              className={cx(
+                'mt-1 w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                model.offersDelivery ? 'bg-mint text-brand' : 'bg-paper text-muted',
+              )}
+            >
+              {model.offersDelivery ? 'Hace envíos' : 'Solo en local'}
+            </span>
           </div>
 
-          <div className="flex items-center justify-between border-t border-line/20 pt-2.5 text-xs font-semibold text-brand">
-            <span>{model.offersDelivery ? 'Hace entregas' : 'Solo en el local'}</span>
-            <span aria-hidden="true">Ver ficha →</span>
+          <div className="mt-auto flex items-center justify-between border-t border-line/15 px-3.5 py-2.5">
+            <span aria-hidden="true" className="text-sm font-bold text-brand">
+              Ver ficha →
+            </span>
           </div>
         </div>
       ) : (

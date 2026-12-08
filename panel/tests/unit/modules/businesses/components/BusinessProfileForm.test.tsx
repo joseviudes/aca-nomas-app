@@ -88,7 +88,9 @@ describe('BusinessProfileForm', () => {
     expect((screen.getByLabelText('Localidad') as HTMLSelectElement).value).toBe('mantilla');
     expect(screen.getByText('22 / 80')).toBeTruthy();
     expect((screen.getByLabelText('Efectivo') as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText('Mercado Pago') as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByLabelText('Transferencia') as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByLabelText('Tarjeta') as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByLabelText('Mercado Pago')).toBeNull();
     expect((screen.getByLabelText('Hago entregas a domicilio') as HTMLInputElement).checked).toBe(
       false,
     );
@@ -149,7 +151,7 @@ describe('BusinessProfileForm', () => {
       target: { value: '@laespiga.ok' },
     });
     fireEvent.click(screen.getByRole('checkbox', { name: /Instagram/i }));
-    fireEvent.click(screen.getByLabelText('Mercado Pago'));
+    fireEvent.click(screen.getByLabelText('Transferencia'));
     fireEvent.click(screen.getByLabelText('Hago entregas a domicilio'));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
@@ -159,7 +161,7 @@ describe('BusinessProfileForm', () => {
       localitySlug: 'bella-vista',
       instagram: 'laespiga.ok',
       instagramPublic: false,
-      paymentMethods: ['cash', 'mercado_pago'],
+      paymentMethods: ['cash', 'transfer'],
       offersDelivery: true,
     });
   });
@@ -267,12 +269,18 @@ describe('BusinessProfileForm', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Panadería La Espiga' })).toBeTruthy();
   });
 
-  it('shows creation hint instead of map when isCreating is true and supports setting, clearing, and discarding location when editing', () => {
+  it('allows setting location when creating a business and supports setting, clearing, and discarding location', () => {
     const onSubmit = vi.fn();
-    const { rerender } = render(
+    render(
       <BusinessProfileForm
-        initialValues={EMPTY_BUSINESS_FORM}
+        initialValues={{
+          ...EMPTY_BUSINESS_FORM,
+          name: 'Panadería Nueva',
+          categorySlug: 'panaderia',
+          localitySlug: 'mantilla',
+        }}
         categories={CATEGORIES_FIXTURE}
+        localities={LOCALITIES_FIXTURE}
         isCreating={true}
         isSaving={false}
         saveError={null}
@@ -281,32 +289,18 @@ describe('BusinessProfileForm', () => {
       />,
     );
 
-    expect(
-      screen.getByText('Guardá tu ficha primero para marcar la ubicación de tu local en el mapa.'),
-    ).toBeTruthy();
-    expect(screen.queryByTestId('leaflet-map-mock')).toBeNull();
+    expect(screen.getByTestId('leaflet-map-mock')).toBeTruthy();
 
-    rerender(
-      <BusinessProfileForm
-        initialValues={initialValues}
-        categories={CATEGORIES_FIXTURE}
-        isCreating={false}
-        isSaving={false}
-        saveError={null}
-        saveSuccess={null}
-        onSubmit={onSubmit}
-      />,
-    );
-
-    // Al cambiar de modo creación a edición en el mismo mount, descartar sincroniza con initialValues.
-    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
     fireEvent.click(screen.getByTestId('leaflet-map-mock'));
     expect(screen.getByText('Ubicación marcada')).toBeTruthy();
     expect(screen.getByText('Los vecinos podrán ver cómo llegar desde el mapa.')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear ficha' }));
     expect(onSubmit).toHaveBeenCalledWith({
-      ...initialValues,
+      ...EMPTY_BUSINESS_FORM,
+      name: 'Panadería Nueva',
+      categorySlug: 'panaderia',
+      localitySlug: 'mantilla',
       lat: -28.7506123,
       lng: -58.6537456,
     });
