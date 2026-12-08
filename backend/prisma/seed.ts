@@ -531,6 +531,60 @@ const REVIEWS: SeedReview[] = [
     rating: 5,
     comment: 'Café de especialidad excelente y linda vista.',
   },
+  {
+    businessSlug: 'cafe-de-la-estacion',
+    customerEmail: 'customer1@example.com',
+    rating: 5,
+    comment: 'Muy rico el café y súper tranquilo para merendar frente a la plaza.',
+  },
+  {
+    businessSlug: 'cafe-de-la-estacion',
+    customerEmail: 'customer3@example.com',
+    rating: 4,
+    comment: null,
+  },
+  {
+    businessSlug: 'verduleria-los-naranjos',
+    customerEmail: 'customer2@example.com',
+    rating: 5,
+    comment: 'Fruta siempre fresca y buena atención.',
+  },
+  {
+    businessSlug: 'kiosco-la-esquina',
+    customerEmail: 'customer3@example.com',
+    rating: 4,
+    comment: null,
+  },
+  {
+    businessSlug: 'rotiseria-sabores-del-litoral',
+    customerEmail: 'customer1@example.com',
+    rating: 5,
+    comment: 'Las tartas caseras del mediodía son un diez.',
+  },
+  {
+    businessSlug: 'farmacia-san-juan',
+    customerEmail: 'customer2@example.com',
+    rating: 4,
+    comment: 'Rápida atención y aceptan varias obras sociales.',
+  },
+  {
+    businessSlug: 'panaderia-trigo-dorado',
+    customerEmail: 'customer2@example.com',
+    rating: 5,
+    comment: 'El chipá recién salido del horno es imperdible.',
+  },
+  {
+    businessSlug: 'panaderia-trigo-dorado',
+    customerEmail: 'customer3@example.com',
+    rating: 5,
+    comment: 'Muy buenos bizcochos y pan francés.',
+  },
+  {
+    businessSlug: 'verduleria-la-naranja',
+    customerEmail: 'customer1@example.com',
+    rating: 4,
+    comment: 'Excelentes naranjas de quinta y precios accesibles.',
+  },
 ];
 
 const CUSTOMER1_FAVORITES = [
