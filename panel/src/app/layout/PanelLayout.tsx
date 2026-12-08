@@ -87,7 +87,7 @@ function PanelShellFrame({
         </button>
       </header>
 
-      <aside className="hidden w-64 shrink-0 flex-col justify-between bg-brand px-5 py-6 text-paper md:flex">
+      <aside className="hidden w-64 shrink-0 flex-col justify-between bg-brand px-5 py-6 text-paper md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto">
         <div className="flex flex-col gap-6">
           <div>
             <span className="block font-display text-2xl leading-none font-bold tracking-tight">

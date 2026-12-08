@@ -2776,6 +2776,25 @@ export interface components {
          *       "approvalStatus": "pending",
          *       "rejectionReason": null,
          *       "createdAt": "2026-12-08T11:00:00.000Z",
+         *       "lat": -28.7506,
+         *       "lng": -58.6537,
+         *       "offersDelivery": true,
+         *       "paymentMethods": [
+         *         "cash",
+         *         "transfer"
+         *       ],
+         *       "contactChannels": [
+         *         {
+         *           "type": "whatsapp",
+         *           "value": "+5493794123456",
+         *           "isPublic": true
+         *         },
+         *         {
+         *           "type": "instagram",
+         *           "value": "laespiga.ctes",
+         *           "isPublic": false
+         *         }
+         *       ],
          *       "category": {
          *         "slug": "panaderia",
          *         "name": "Panadería"
@@ -2801,6 +2820,16 @@ export interface components {
             rejectionReason: string | null;
             /** Format: date-time */
             createdAt: string;
+            lat: number | null;
+            lng: number | null;
+            offersDelivery: boolean;
+            paymentMethods: ("cash" | "transfer" | "card" | "mercado_pago")[];
+            contactChannels: {
+                /** @enum {string} */
+                type: "whatsapp" | "instagram";
+                value: string;
+                isPublic: boolean;
+            }[];
             category: {
                 slug: string;
                 name: string;

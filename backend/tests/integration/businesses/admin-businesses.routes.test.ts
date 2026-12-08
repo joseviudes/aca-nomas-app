@@ -127,6 +127,14 @@ describe('/api/admin/businesses', () => {
       name: 'Pendiente 1',
       approvalStatus: 'pending',
       createdAt: new Date('2026-12-08T09:00:00Z'),
+      latitude: -28.7506,
+      longitude: -58.6537,
+      offersDelivery: true,
+      paymentMethods: ['cash', 'card'],
+      channels: [
+        { type: 'whatsapp', value: '+5493794123456', isPublic: true },
+        { type: 'instagram', value: 'pendiente.uno', isPublic: false },
+      ],
     });
     api.store.seed({
       ownerId: 'owner-2',
@@ -150,6 +158,16 @@ describe('/api/admin/businesses', () => {
     const pendingBody = adminBusinessListResponseSchema.parse(await pendingRes.json());
     expect(pendingRes.status).toBe(200);
     expect(pendingBody.data.map((item) => item.slug)).toEqual(['pendiente-1']);
+    expect(pendingBody.data[0]).toMatchObject({
+      lat: -28.7506,
+      lng: -58.6537,
+      offersDelivery: true,
+      paymentMethods: ['cash', 'card'],
+      contactChannels: [
+        { type: 'whatsapp', value: '+5493794123456', isPublic: true },
+        { type: 'instagram', value: 'pendiente.uno', isPublic: false },
+      ],
+    });
 
     const approvedRes = await api.send('GET', '/admin/businesses?status=approved', {
       cookie: adminCookie,
