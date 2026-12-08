@@ -20,11 +20,16 @@ export interface AdminBusinessEntry {
   owner: { email: string; name: string | null };
 }
 
+export interface AdminBusinessRejectionResult {
+  previousStatus: BusinessApprovalStatus;
+  entry: AdminBusinessEntry;
+}
+
 export interface AdminBusinessRepository {
   // Lista comercios por estado de moderación, ordenados del más reciente al más antiguo.
   findByApprovalStatus(status: BusinessApprovalStatus): Promise<AdminBusinessEntry[]>;
   // Aprueba un comercio y limpia el motivo de rechazo. null si el slug no existe.
   approve(slug: string): Promise<AdminBusinessEntry | null>;
-  // Rechaza un comercio con motivo opcional. null si el slug no existe.
-  reject(slug: string, reason: string | null): Promise<AdminBusinessEntry | null>;
+  // Rechaza o da de baja un comercio con motivo opcional y devuelve su estado previo. null si el slug no existe.
+  reject(slug: string, reason: string | null): Promise<AdminBusinessRejectionResult | null>;
 }
