@@ -2,15 +2,21 @@
 // borra todo y vuelve a cargar, así la base siempre queda igual.
 // Cada negocio cubre un caso que el código tiene que resolver (turno partido, medianoche, pausa…).
 
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcrypt';
 import { env } from '../src/config/env.js';
 import type { Prisma } from '../src/generated/prisma/client.js';
 import { prisma } from '../src/infrastructure/database/prisma.js';
+import { LocalStorageService } from '../src/infrastructure/storage/local-storage.service.js';
+import { SupabaseStorageService } from '../src/infrastructure/storage/supabase-storage.service.js';
 import {
   paymentMethodsSchema,
   type PaymentMethod,
 } from '../src/modules/businesses/schemas/business.schema.js';
 import { assertValidTimezone } from '../src/modules/opening-hours/domain/invalid-timezone.error.js';
+import type { StorageService } from '../src/shared/ports/storage.service.js';
 
 // Contraseña de todas las cuentas del seed. Es pública a propósito: solo existe en la base local.
 const SEED_PASSWORD = 'acanomas123';
@@ -491,12 +497,37 @@ const CUSTOMER1_FAVORITES = [
   'cafe-de-la-estacion',
 ] as const;
 
+const SEED_ASSETS_DIR = fileURLToPath(new URL('./seed-assets', import.meta.url));
+
+function createSeedStorage(): StorageService {
+  return env.STORAGE.driver === 'supabase'
+    ? new SupabaseStorageService({
+        url: env.STORAGE.url,
+        serviceRoleKey: env.STORAGE.serviceRoleKey,
+        bucket: env.STORAGE.bucket,
+      })
+    : new LocalStorageService(env.STORAGE);
+}
+
+async function uploadSeedPhotos(storage: StorageService): Promise<Map<string, string>> {
+  const entries = await Promise.all(
+    BUSINESSES.map(async (business) => {
+      const key = `businesses/${business.slug}/seed.webp`;
+      const body = await readFile(join(SEED_ASSETS_DIR, `${business.slug}.webp`));
+      await storage.upload({ key, body, contentType: 'image/webp' });
+      return [business.slug, key] as const;
+    }),
+  );
+  return new Map(entries);
+}
+
 async function main(): Promise<void> {
   if (env.NODE_ENV === 'production') {
     throw new Error('El seed carga datos ficticios: no se corre en producción.');
   }
 
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, 10);
+  const photoKeys = await uploadSeedPhotos(createSeedStorage());
 
   await prisma.$transaction(
     async (tx) => {
@@ -550,6 +581,7 @@ async function main(): Promise<void> {
             description: business.description,
             latitude,
             longitude,
+            photoKey: photoKeys.get(business.slug) ?? null,
             // Misma validación que va a usar la API antes de guardar (D-22).
             paymentMethods: paymentMethodsSchema.parse(business.paymentMethods),
             offersDelivery: business.offersDelivery ?? false,
