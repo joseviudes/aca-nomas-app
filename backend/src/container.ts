@@ -39,12 +39,15 @@ import { PrismaReviewRepository } from './modules/reviews/repositories/prisma-re
 import { ReviewService } from './modules/reviews/services/review.service.js';
 import { SessionCookie } from './shared/http/session-cookie.js';
 import { createLoginRateLimit } from './shared/middlewares/login-rate-limit.js';
+import { createRegisterRateLimit } from './shared/middlewares/register-rate-limit.js';
 import { createRequireAuth } from './shared/middlewares/require-auth.js';
 import { createRequireBusinessOwner } from './shared/middlewares/require-business-owner.js';
 import { createRequireRole } from './shared/middlewares/require-role.js';
 
 // Login: 10 intentos fallidos por IP cada 15 minutos (D-10).
 const LOGIN_RATE_LIMIT = { windowMs: 15 * 60 * 1000, maxFailedAttempts: 10 };
+// Registro: 10 solicitudes por IP cada 15 minutos para frenar creación masiva de cuentas.
+const REGISTER_RATE_LIMIT = { windowMs: 15 * 60 * 1000, maxRequests: 10 };
 
 // Raíz de composición (D-06): el único lugar que conoce las implementaciones concretas.
 // Cada módulo se conecta acá por constructor, de abajo hacia arriba.
@@ -125,6 +128,7 @@ export const container = {
   requireAdminRole: createRequireRole('admin'),
   requireBusinessOwner: createRequireBusinessOwner(businessService),
   loginRateLimit: createLoginRateLimit(LOGIN_RATE_LIMIT),
+  registerRateLimit: createRegisterRateLimit(REGISTER_RATE_LIMIT),
   adminBusinessController: new AdminBusinessController(adminBusinessService),
   businessController: new BusinessController(businessService),
   ownerBusinessController: new OwnerBusinessController(ownerBusinessService),

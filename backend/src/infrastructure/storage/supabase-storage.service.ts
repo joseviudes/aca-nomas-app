@@ -1,5 +1,7 @@
 import type { StorageService, StorageUpload } from '../../shared/ports/storage.service.js';
 
+const DEFAULT_TIMEOUT_MS = 15_000;
+
 export interface SupabaseStorageOptions {
   // https://<proyecto>.supabase.co, sin `/` final.
   url: string;
@@ -7,6 +9,8 @@ export interface SupabaseStorageOptions {
   serviceRoleKey: string;
   // Bucket público: las fotos de los negocios las ve cualquiera (RN-06 no las oculta).
   bucket: string;
+  // Tiempo máximo de espera por solicitud HTTP en milisegundos.
+  timeoutMs?: number;
   // Para poder probarlo sin red.
   fetchFn?: typeof fetch;
 }
@@ -17,12 +21,20 @@ export class SupabaseStorageService implements StorageService {
   private readonly baseUrl: string;
   private readonly serviceRoleKey: string;
   private readonly bucket: string;
+  private readonly timeoutMs: number;
   private readonly fetchFn: typeof fetch;
 
-  constructor({ url, serviceRoleKey, bucket, fetchFn = fetch }: SupabaseStorageOptions) {
+  constructor({
+    url,
+    serviceRoleKey,
+    bucket,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    fetchFn = fetch,
+  }: SupabaseStorageOptions) {
     this.baseUrl = `${url.replace(/\/+$/, '')}/storage/v1/object`;
     this.serviceRoleKey = serviceRoleKey;
     this.bucket = bucket;
+    this.timeoutMs = timeoutMs;
     this.fetchFn = fetchFn;
   }
 
@@ -31,6 +43,7 @@ export class SupabaseStorageService implements StorageService {
       method: 'POST',
       headers: { ...this.authHeaders(), 'Content-Type': contentType, 'x-upsert': 'true' },
       body: new Uint8Array(body),
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
     await this.assertOk(response, 'subir', key);
   }
@@ -39,6 +52,7 @@ export class SupabaseStorageService implements StorageService {
     const response = await this.fetchFn(this.objectUrl(key), {
       method: 'DELETE',
       headers: this.authHeaders(),
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
     // Un archivo que ya no está no es un error (el puerto lo promete).
     if (response.status === 404) return;

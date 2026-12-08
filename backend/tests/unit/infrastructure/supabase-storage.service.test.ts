@@ -31,6 +31,7 @@ describe('SupabaseStorageService', () => {
       'Content-Type': 'image/jpeg',
     });
     expect(Buffer.from(init?.body as Uint8Array)).toEqual(body);
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it('si Supabase rechaza la subida, falla con el motivo para el log', async () => {
@@ -51,6 +52,7 @@ describe('SupabaseStorageService', () => {
       'https://proyecto.supabase.co/storage/v1/object/business-photos/businesses/panaderia/a.jpg',
     );
     expect(init?.method).toBe('DELETE');
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it('borrar un archivo que no existe no es un error', async () => {

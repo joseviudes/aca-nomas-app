@@ -22,6 +22,8 @@ import { requestLogger } from './shared/middlewares/request-logger.js';
 export interface AppOptions {
   // Swagger UI y /api/openapi.json. Por defecto, en todos los entornos menos producción (D-34).
   apiDocs?: boolean;
+  // Cantidad de proxies inversos delante de la API (0 desactiva trust proxy).
+  trustProxy?: number;
   // Los arma container.ts (D-06). Sin ellos, la app arranca sin esas rutas (por ejemplo, en pruebas).
   authController?: AuthController;
   adminBusinessController?: AdminBusinessController;
@@ -39,10 +41,12 @@ export interface AppOptions {
   requireAdminRole?: RequestHandler;
   requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
+  registerRateLimit?: RequestHandler;
 }
 
 export function createApp({
   apiDocs = env.NODE_ENV !== 'production',
+  trustProxy = env.TRUST_PROXY,
   authController,
   adminBusinessController,
   businessController,
@@ -58,8 +62,13 @@ export function createApp({
   requireAdminRole,
   requireBusinessOwner,
   loginRateLimit,
+  registerRateLimit,
 }: AppOptions = {}): Express {
   const app = express();
+
+  if (trustProxy > 0) {
+    app.set('trust proxy', trustProxy);
+  }
 
   app.use(requestLogger);
   // Encabezados de seguridad (D-10). Con Swagger activo se desactiva la política de contenido, porque
@@ -108,6 +117,7 @@ export function createApp({
       requireAdminRole,
       requireBusinessOwner,
       loginRateLimit,
+      registerRateLimit,
     }),
   );
 

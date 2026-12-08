@@ -359,6 +359,14 @@ export class InMemoryBusinessStore
     return Promise.resolve();
   }
 
+  resubmitIfRejected(slug: string): Promise<boolean> {
+    const business = this.activeBySlug(slug);
+    if (!business || business.approvalStatus !== 'rejected') return Promise.resolve(false);
+    business.approvalStatus = 'pending';
+    business.rejectionReason = null;
+    return Promise.resolve(true);
+  }
+
   // --- AdminBusinessRepository ---
 
   findByApprovalStatus(status: BusinessApprovalStatus): Promise<AdminBusinessEntry[]> {

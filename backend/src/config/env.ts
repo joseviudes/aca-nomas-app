@@ -126,6 +126,8 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    // Cantidad de proxies inversos delante de la API (0 desactiva trust proxy). En producción es 1 por defecto.
+    TRUST_PROXY: z.string().regex(/^\d+$/).transform(Number).optional(),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     CORS_ORIGINS: z.string().optional(),
     JWT_SECRET: z.string().min(MIN_JWT_SECRET_LENGTH).optional(),
@@ -195,9 +197,11 @@ const envSchema = z
       env.ADMIN_NOTIFICATION_EMAIL ??
       (env.NODE_ENV === 'production' ? undefined : DEV_ADMIN_NOTIFICATION_EMAIL);
     const panelUrl = env.PANEL_URL.replace(/\/+$/, '');
+    const trustProxy = env.TRUST_PROXY ?? (env.NODE_ENV === 'production' ? 1 : 0);
 
     return {
       ...env,
+      TRUST_PROXY: trustProxy,
       CORS_ORIGINS: origins.data,
       JWT_SECRET: jwtSecret,
       STORAGE: storage,

@@ -19,4 +19,12 @@ export class PrismaOwnerPhotoRepository implements OwnerPhotoRepository {
       select: { id: true },
     });
   }
+
+  async resubmitIfRejected(slug: string): Promise<boolean> {
+    const result = await this.prisma.business.updateMany({
+      where: { slug, deletedAt: null, approvalStatus: 'rejected' },
+      data: { approvalStatus: 'pending', rejectionReason: null },
+    });
+    return result.count > 0;
+  }
 }

@@ -43,6 +43,7 @@ export interface ApiRouterOptions {
   requireAdminRole?: RequestHandler;
   requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
+  registerRateLimit?: RequestHandler;
 }
 
 // Registro central de rutas (D-23): cada módulo suma su router acá y app.ts lo monta bajo /api.
@@ -62,6 +63,7 @@ export function createApiRouter({
   requireAdminRole = container.requireAdminRole,
   requireBusinessOwner = container.requireBusinessOwner,
   loginRateLimit = container.loginRateLimit,
+  registerRateLimit = container.registerRateLimit,
 }: ApiRouterOptions): Router {
   const router = Router();
 
@@ -69,7 +71,10 @@ export function createApiRouter({
     res.json({ status: 'ok' });
   });
 
-  router.use('/auth', createAuthRouter(authController, { requireAuth, loginRateLimit }));
+  router.use(
+    '/auth',
+    createAuthRouter(authController, { requireAuth, loginRateLimit, registerRateLimit }),
+  );
   router.use(
     '/admin/businesses',
     createAdminBusinessesRouter(adminBusinessController, { requireAuth, requireAdminRole }),

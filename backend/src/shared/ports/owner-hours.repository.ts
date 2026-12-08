@@ -20,4 +20,6 @@ export interface OwnerHoursRepository {
   // Fecha local `AAAA-MM-DD` en que no abre, o null para quitar la marca.
   setClosedTodayDate(slug: string, date: string | null): Promise<void>;
   setPaused(slug: string, isPaused: boolean): Promise<void>;
+  // Si el negocio estaba rechazado, vuelve a pendiente y limpia el motivo de rechazo.
+  resubmitIfRejected(slug: string): Promise<boolean>;
 }

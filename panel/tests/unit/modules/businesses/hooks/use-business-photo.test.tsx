@@ -174,4 +174,47 @@ describe('useBusinessPhoto', () => {
     resolveUpload({ photoUrl: 'https://cdn.example.com/late.jpg' });
     expect(await uploadPromise).toBe(false);
   });
+
+  it('resets uploaded photo, local preview, and errors when slug changes to null after soft delete', async () => {
+    const adapter: BusinessPhotoAdapter = {
+      uploadPhoto: vi.fn().mockResolvedValue({ photoUrl: 'https://cdn.example.com/uploaded.jpg' }),
+    };
+
+    const { result, rerender } = renderHook(
+      ({ slug, savedPhotoUrl }: { slug: string | null; savedPhotoUrl: string | null }) =>
+        useBusinessPhoto({ slug, savedPhotoUrl, adapter }),
+      {
+        initialProps: {
+          slug: 'panaderia-la-espiga' as string | null,
+          savedPhotoUrl: null as string | null,
+        },
+      },
+    );
+
+    act(() => {
+      result.current.selectFile(createImageFile('frente.jpg', 'image/jpeg', 1024));
+    });
+    await act(async () => {
+      await result.current.uploadPhoto();
+    });
+    expect(result.current.uploadedPhotoUrl).toBe('https://cdn.example.com/uploaded.jpg');
+    expect(result.current.photoUrl).toBe('https://cdn.example.com/uploaded.jpg');
+
+    // Selecciona otra foto pendiente para verificar que también revoca el object URL al cambiar el slug.
+    act(() => {
+      result.current.selectFile(createImageFile('pendiente.png', 'image/png', 1024));
+    });
+    expect(result.current.localPreviewUrl).toBe('blob:preview-2');
+
+    rerender({ slug: null, savedPhotoUrl: null });
+
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:preview-2');
+    expect(result.current.uploadedPhotoUrl).toBeNull();
+    expect(result.current.selectedFile).toBeNull();
+    expect(result.current.localPreviewUrl).toBeNull();
+    expect(result.current.validationError).toBeNull();
+    expect(result.current.uploadError).toBeNull();
+    expect(result.current.uploadSuccess).toBeNull();
+    expect(result.current.photoUrl).toBeNull();
+  });
 });

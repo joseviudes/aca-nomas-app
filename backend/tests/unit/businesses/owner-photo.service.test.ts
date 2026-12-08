@@ -123,4 +123,24 @@ describe('OwnerPhotoService.upload', () => {
     expect(store.bySlug('panaderia')?.photoKey).toBe(currentKey);
     expect(storage.files.has(currentKey ?? '')).toBe(true);
   });
+
+  it('resets a rejected business back to pending and clears rejectionReason on upload', async () => {
+    store.seed({
+      ownerId: 'user-2',
+      slug: 'rotiseria',
+      approvalStatus: 'rejected',
+      rejectionReason: 'La foto se ve borrosa',
+    });
+
+    await service.upload('rotiseria', JPEG);
+
+    expect(store.bySlug('rotiseria')?.approvalStatus).toBe('pending');
+    expect(store.bySlug('rotiseria')?.rejectionReason).toBeNull();
+  });
+
+  it('keeps an approved business as approved when uploading a new photo', async () => {
+    await service.upload('panaderia', JPEG);
+
+    expect(store.bySlug('panaderia')?.approvalStatus).toBe('approved');
+  });
 });
