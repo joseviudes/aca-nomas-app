@@ -10,6 +10,10 @@ const slugOf = (req: Request): string => (req.params as BusinessSlugParams).slug
 export class OwnerHoursController {
   constructor(private readonly ownerHoursService: OwnerHoursService) {}
 
+  getSchedule = async (req: Request, res: Response): Promise<void> => {
+    res.json(await this.ownerHoursService.getSchedule(slugOf(req)));
+  };
+
   saveSchedule = async (req: Request, res: Response): Promise<void> => {
     res.json(
       await this.ownerHoursService.saveSchedule(slugOf(req), req.body as UpdateOpeningHoursBody),

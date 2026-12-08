@@ -86,8 +86,9 @@ beforeEach(async () => {
 
 afterEach(() => api.close());
 
-// Las seis rutas piden sesión del dueño del negocio (US-14).
+// Las siete rutas piden sesión del dueño del negocio (US-14).
 const ROUTES: [string, string, unknown?][] = [
+  ['GET', '/businesses/panaderia/opening-hours'],
   ['PUT', '/businesses/panaderia/opening-hours', week()],
   ['GET', '/businesses/panaderia/status'],
   ['PUT', '/businesses/panaderia/closed-today'],
@@ -132,6 +133,55 @@ describe('control de acceso', () => {
       expect(((await response.json()) as ErrorBody).error.code).toBe('BUSINESS_NOT_FOUND');
     },
   );
+});
+
+describe('GET /api/businesses/:slug/opening-hours (US-21)', () => {
+  it('returns the weekly schedule (200) for a pending or rejected business even though public detail returns 404', async () => {
+    api.store.seed({
+      ownerId: 'user-1',
+      slug: 'pendiente',
+      approvalStatus: 'pending',
+      shifts: [{ dayOfWeek: 1, opensAt: '09:00', closesAt: '13:00' }],
+    });
+    api.store.seed({
+      ownerId: 'user-1',
+      slug: 'rechazado',
+      approvalStatus: 'rejected',
+      rejectionReason: 'Faltan horarios',
+    });
+
+    // La ficha pública oculta negocios pendientes y rechazados.
+    expect((await api.send('GET', '/businesses/pendiente')).status).toBe(404);
+    expect((await api.send('GET', '/businesses/rechazado')).status).toBe(404);
+
+    const pendingRes = await api.send('GET', '/businesses/pendiente/opening-hours', {
+      cookie: api.owner,
+    });
+    expect(pendingRes.status).toBe(200);
+    expect(await pendingRes.json()).toMatchObject({
+      timezone: 'America/Argentina/Buenos_Aires',
+      today: 2,
+      days: [
+        { dayOfWeek: 1, shifts: [{ opensAt: '09:00', closesAt: '13:00' }] },
+        { dayOfWeek: 2, shifts: [] },
+        { dayOfWeek: 3, shifts: [] },
+        { dayOfWeek: 4, shifts: [] },
+        { dayOfWeek: 5, shifts: [] },
+        { dayOfWeek: 6, shifts: [] },
+        { dayOfWeek: 7, shifts: [] },
+      ],
+    });
+
+    const rejectedRes = await api.send('GET', '/businesses/rechazado/opening-hours', {
+      cookie: api.owner,
+    });
+    expect(rejectedRes.status).toBe(200);
+    expect(await rejectedRes.json()).toMatchObject({
+      timezone: 'America/Argentina/Buenos_Aires',
+      today: 2,
+      days: [1, 2, 3, 4, 5, 6, 7].map((dayOfWeek) => ({ dayOfWeek, shifts: [] })),
+    });
+  });
 });
 
 describe('PUT /api/businesses/:slug/opening-hours (US-21)', () => {

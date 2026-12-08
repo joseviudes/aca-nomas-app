@@ -30,6 +30,55 @@ describe('OwnerHoursService', () => {
     service = new OwnerHoursService(store, new OpeningHoursService(() => now));
   });
 
+  describe('getSchedule (US-21)', () => {
+    it('returns the weekly schedule with today for an existing business', async () => {
+      await service.saveSchedule('panaderia', week({ 7: [] }));
+
+      const schedule = await service.getSchedule('panaderia');
+
+      expect(schedule.timezone).toBe('America/Argentina/Buenos_Aires');
+      expect(schedule.today).toBe(2);
+      expect(schedule.days).toHaveLength(7);
+      expect(schedule.days[0]).toEqual({
+        dayOfWeek: 1,
+        shifts: [{ opensAt: '08:00', closesAt: '20:00' }],
+      });
+      expect(schedule.days[6]).toEqual({ dayOfWeek: 7, shifts: [] });
+    });
+
+    it('returns the weekly schedule for pending and rejected businesses', async () => {
+      store.seed({
+        ownerId: 'user-1',
+        slug: 'en-revision',
+        approvalStatus: 'pending',
+        shifts: [{ dayOfWeek: 1, opensAt: '09:00', closesAt: '13:00' }],
+      });
+      store.seed({
+        ownerId: 'user-1',
+        slug: 'rechazado',
+        approvalStatus: 'rejected',
+        rejectionReason: 'Falta horario',
+        shifts: [],
+      });
+
+      const pendingSchedule = await service.getSchedule('en-revision');
+      expect(pendingSchedule.days[0]).toEqual({
+        dayOfWeek: 1,
+        shifts: [{ opensAt: '09:00', closesAt: '13:00' }],
+      });
+
+      const rejectedSchedule = await service.getSchedule('rechazado');
+      expect(rejectedSchedule.days.every((day) => day.shifts.length === 0)).toBe(true);
+    });
+
+    it('throws 404 when the business does not exist', async () => {
+      await expect(service.getSchedule('no-existe')).rejects.toMatchObject({
+        statusCode: 404,
+        code: 'BUSINESS_NOT_FOUND',
+      });
+    });
+  });
+
   describe('saveSchedule (US-21)', () => {
     it('guarda los turnos y devuelve el horario semanal con el día de hoy', async () => {
       const schedule = await service.saveSchedule('panaderia', week({ 7: [] }));
