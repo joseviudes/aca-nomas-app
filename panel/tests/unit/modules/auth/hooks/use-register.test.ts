@@ -94,6 +94,7 @@ describe('useRegister', () => {
     expect(hook.current.registeredUser).toBeNull();
 
     await hook.current.submitRegister({
+      name: 'María López',
       email: 'duena@ejemplo.com',
       password: 'una-clave-segura',
     });
@@ -119,6 +120,7 @@ describe('useRegister', () => {
     const hook = mountUseRegister();
 
     await hook.current.submitRegister({
+      name: 'María López',
       email: 'duena@ejemplo.com',
       password: 'una-clave-segura',
     });
@@ -133,6 +135,7 @@ describe('useRegister', () => {
     const hook = mountUseRegister();
 
     await hook.current.submitRegister({
+      name: 'María López',
       email: 'duena@ejemplo.com',
       password: 'una-clave-segura',
     });

@@ -284,6 +284,51 @@ describe('panel authentication flows', () => {
     });
   });
 
+  it('registers a new owner sending name and shows the confirmation view', async () => {
+    const fetchMock = vi.fn<(input: string | URL, init?: RequestInit) => Promise<Response>>(
+      (input) => {
+        const url = String(input);
+        if (url.endsWith('/auth/me')) return Promise.resolve(unauthorizedResponse());
+        if (url.endsWith('/auth/register')) {
+          return Promise.resolve(
+            json(
+              { id: 'owner-new-1', email: 'maria@ejemplo.com', name: 'María López', role: 'owner' },
+              201,
+            ),
+          );
+        }
+        return Promise.resolve(json({}, 404));
+      },
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPanelAt('/registro');
+
+    fireEvent.change(await screen.findByLabelText('Tu nombre'), {
+      target: { value: 'María López' },
+    });
+    fireEvent.change(screen.getByLabelText('Correo electrónico'), {
+      target: { value: 'maria@ejemplo.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Contraseña'), {
+      target: { value: 'una-clave-segura' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear mi cuenta' }));
+
+    expect(await screen.findByRole('heading', { name: 'Tu cuenta ya está lista' })).toBeTruthy();
+    const registerCall = fetchMock.mock.calls.find(([input]) =>
+      String(input).endsWith('/auth/register'),
+    );
+    expect(registerCall?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'María López',
+        email: 'maria@ejemplo.com',
+        password: 'una-clave-segura',
+      }),
+    });
+  });
+
   it('redirects an already authenticated user from /registro to /', async () => {
     vi.stubGlobal(
       'fetch',

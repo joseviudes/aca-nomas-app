@@ -28,10 +28,11 @@ afterEach(() => {
 });
 
 describe('registerOwner', () => {
-  it('envía POST /auth/register y devuelve el usuario validado', async () => {
+  it('sends POST /auth/register with name and returns the validated user', async () => {
     const fetchMock = mockFetch(json(registerOwnerFixture, 201));
 
     const result = await registerOwner({
+      name: 'María López',
       email: 'duena@ejemplo.com',
       password: 'una-clave-segura',
     });
@@ -43,6 +44,7 @@ describe('registerOwner', () => {
         method: 'POST',
         credentials: 'include',
         body: JSON.stringify({
+          name: 'María López',
           email: 'duena@ejemplo.com',
           password: 'una-clave-segura',
         }),
@@ -50,7 +52,7 @@ describe('registerOwner', () => {
     );
   });
 
-  it('lanza ApiError con code EMAIL_TAKEN cuando la API responde 409', async () => {
+  it('throws ApiError with EMAIL_TAKEN when the API responds 409', async () => {
     mockFetch(
       json(
         {
@@ -65,6 +67,7 @@ describe('registerOwner', () => {
     );
 
     const error = await registerOwner({
+      name: 'María López',
       email: 'duena@ejemplo.com',
       password: 'una-clave-segura',
     }).catch((e: unknown) => e);
@@ -76,10 +79,11 @@ describe('registerOwner', () => {
     });
   });
 
-  it('lanza ApiError con code INVALID_RESPONSE si la respuesta no cumple el esquema', async () => {
+  it('throws ApiError with INVALID_RESPONSE if the response does not match the schema', async () => {
     mockFetch(json({ id: '123', email: 'no-es-un-email' }, 201));
 
     const error = await registerOwner({
+      name: 'María López',
       email: 'duena@ejemplo.com',
       password: 'una-clave-segura',
     }).catch((e: unknown) => e);
