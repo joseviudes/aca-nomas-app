@@ -78,9 +78,49 @@ describe('BusinessReviewsSection', () => {
     });
 
     expect(getOwnReviewMock).not.toHaveBeenCalled();
+    expect(container.querySelector('#calificaciones')).not.toBeNull();
     expect(container.querySelector('ul')).not.toBeNull();
     expect(container.querySelectorAll('li')).toHaveLength(1);
     expect(container.querySelector('article')).toBeNull();
+  });
+
+  it('updates live rating label on hover and selection', async () => {
+    authState = {
+      status: 'authenticated',
+      user: { id: 'u1', email: 'vecino@ejemplo.com', role: 'customer' },
+    };
+    listReviewsMock.mockResolvedValue({
+      data: [],
+      page: 1,
+      limit: 10,
+      total: 0,
+      ratingAverage: null,
+      ratingCount: 0,
+    });
+
+    render(
+      <BusinessReviewsSection
+        slug="panaderia-la-espiga"
+        initialRatingAverage={null}
+        initialRatingCount={0}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(listReviewsMock).toHaveBeenCalled();
+    });
+
+    expect(screen.getByText('Tocá una estrella para elegir tu puntaje')).toBeTruthy();
+
+    const star5 = screen.getByRole('button', { name: '5 estrellas' });
+    fireEvent.mouseEnter(star5);
+    expect(screen.getByText('5 · Excelente')).toBeTruthy();
+
+    fireEvent.mouseLeave(screen.getByRole('group', { name: 'Elegir estrellas' }));
+    expect(screen.getByText('Tocá una estrella para elegir tu puntaje')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '3 estrellas' }));
+    expect(screen.getByText('3 · Bueno')).toBeTruthy();
   });
 
   it('preloads own review stars, comment, and delete button for authenticated users', async () => {

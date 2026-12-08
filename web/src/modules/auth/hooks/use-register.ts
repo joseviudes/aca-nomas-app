@@ -22,7 +22,7 @@ export function useRegister(nextPath?: string | null) {
       try {
         // Registra como customer e inicia sesión en seguida para dejar la cookie httpOnly activa.
         await registerCustomer(values);
-        const user = await loginCustomer(values);
+        const user = await loginCustomer({ email: values.email, password: values.password });
         setSessionUser(user);
         router.push(safeRedirect(nextPath));
       } catch (err) {

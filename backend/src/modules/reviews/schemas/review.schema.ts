@@ -43,8 +43,8 @@ export const reviewItemSchema = z
       .nullable()
       .meta({ example: 'Excelente atención y productos frescos.' }),
     authorLabel: z.string().meta({
-      description: 'Identificador anonimizado del autor (sin exponer su email completo)',
-      example: 'cu***@example.com',
+      description: 'Nombre visible del autor, o "Vecino" si no cargó nombre',
+      example: 'Lucía Gómez',
     }),
     createdAt: z.iso.datetime().meta({ example: '2026-11-17T13:00:00.000Z' }),
     updatedAt: z.iso.datetime().meta({ example: '2026-11-17T13:00:00.000Z' }),
@@ -73,7 +73,7 @@ export const reviewListResponseSchema = z
           id: '0195f1c2-0000-7000-8000-000000000001',
           rating: 5,
           comment: 'Excelente pan casero y muy buena atención.',
-          authorLabel: 'cu***@example.com',
+          authorLabel: 'Lucía Gómez',
           createdAt: '2026-11-17T13:00:00.000Z',
           updatedAt: '2026-11-17T13:00:00.000Z',
         },
@@ -97,7 +97,7 @@ export const ownReviewResponseSchema = z
         id: '0195f1c2-0000-7000-8000-000000000001',
         rating: 5,
         comment: 'Excelente atención y productos frescos.',
-        authorLabel: 'cu***@example.com',
+        authorLabel: 'Lucía Gómez',
         createdAt: '2026-11-17T13:00:00.000Z',
         updatedAt: '2026-11-17T13:00:00.000Z',
       },

@@ -7,7 +7,7 @@ export interface ReviewEntry {
   id: string;
   rating: number;
   comment: string | null;
-  authorEmail: string;
+  authorName: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

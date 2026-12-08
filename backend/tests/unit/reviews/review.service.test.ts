@@ -21,7 +21,7 @@ class InMemoryReviewRepository implements ReviewRepository {
 
   constructor(
     private readonly businesses: ReadonlyMap<string, ReviewBusinessRef>,
-    private readonly userEmails: ReadonlyMap<string, string>,
+    private readonly userNames: ReadonlyMap<string, string | null>,
   ) {}
 
   findBusinessBySlug(slug: string): Promise<ReviewBusinessRef | null> {
@@ -64,7 +64,7 @@ class InMemoryReviewRepository implements ReviewRepository {
           userId: input.userId,
           rating: input.rating,
           comment: input.comment,
-          authorEmail: this.userEmails.get(input.userId) ?? 'user@example.com',
+          authorName: this.userNames.get(input.userId) ?? null,
           createdAt: now,
           updatedAt: now,
         };
@@ -82,8 +82,8 @@ function setup() {
   const repository = new InMemoryReviewRepository(
     new Map([['panaderia-la-espiga', { id: 'biz-1', ownerId: 'owner-1' }]]),
     new Map([
-      ['customer-1', 'customer1@example.com'],
-      ['customer-2', 'customer2@example.com'],
+      ['customer-1', 'Lucía Gómez'],
+      ['customer-2', null],
     ]),
   );
   return { repository, service: new ReviewService(repository) };
@@ -116,7 +116,7 @@ describe('ReviewService', () => {
     expect(created).toMatchObject({
       rating: 5,
       comment: 'Excelente pan.',
-      authorLabel: 'cu***@example.com',
+      authorLabel: 'Lucía Gómez',
     });
     expect(reviewItemSchema.safeParse(created).success).toBe(true);
 
@@ -188,6 +188,7 @@ describe('ReviewService', () => {
     const before = await service.listByBusinessSlug('panaderia-la-espiga', { page: 1, limit: 20 });
     expect(before.ratingAverage).toBe(4.5);
     expect(before.ratingCount).toBe(2);
+    expect(before.data.map((item) => item.authorLabel)).toContain('Vecino');
 
     await service.removeOwn('panaderia-la-espiga', 'customer-1');
     await expect(service.removeOwn('panaderia-la-espiga', 'customer-1')).resolves.toBeUndefined();

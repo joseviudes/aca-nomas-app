@@ -1,10 +1,26 @@
 import { z } from 'zod';
 import {
+  CONTROL_CHARACTERS,
   MAX_PASSWORD_LENGTH,
+  MAX_USER_NAME_LENGTH,
   MIN_PASSWORD_LENGTH,
   REGISTERABLE_ROLES,
   USER_ROLES,
 } from '../../../shared/contract/constants.js';
+
+const userNameSchema = z
+  .string()
+  .refine((value) => !CONTROL_CHARACTERS.test(value), {
+    message: 'No puede contener caracteres de control',
+  })
+  .trim()
+  .max(MAX_USER_NAME_LENGTH)
+  .nullable()
+  .transform((value) => (value === null || value === '' ? null : value))
+  .meta({
+    description: `Nombre visible del usuario (opcional, hasta ${MAX_USER_NAME_LENGTH} caracteres)`,
+    example: 'Lucía Gómez',
+  });
 
 // Cuerpo de POST /api/auth/register (US-12).
 export const registerBodySchema = z
@@ -17,6 +33,7 @@ export const registerBodySchema = z
       .min(MIN_PASSWORD_LENGTH)
       .max(MAX_PASSWORD_LENGTH)
       .meta({ example: 'una-clave-segura' }),
+    name: userNameSchema.optional(),
     // Si no se envía, crea una cuenta de dueño para mantener compatibilidad con el panel.
     role: z.enum(REGISTERABLE_ROLES).optional().meta({
       example: 'owner',
@@ -30,6 +47,7 @@ export const registerResponseSchema = z
   .object({
     id: z.string().meta({ example: 'b3f1c2d4-0000-4000-8000-000000000000' }),
     email: z.email().meta({ example: 'duena@ejemplo.com' }),
+    name: z.string().nullable().meta({ example: 'Lucía Gómez' }),
     role: z.enum(USER_ROLES).meta({ example: 'owner' }),
   })
   .meta({ id: 'RegisterResponse' });
@@ -49,6 +67,7 @@ export const sessionUserSchema = z
   .object({
     id: z.string().meta({ example: 'b3f1c2d4-0000-4000-8000-000000000000' }),
     email: z.email().meta({ example: 'duena@ejemplo.com' }),
+    name: z.string().nullable().meta({ example: 'Lucía Gómez' }),
     role: z.enum(USER_ROLES).meta({ example: 'owner' }),
   })
   .meta({ id: 'SessionUser' });

@@ -51,6 +51,9 @@ export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) 
   }
 
   const isAuthenticated = status === 'authenticated' && user !== null;
+  const trimmedName = user?.name?.trim() || '';
+  const displayName = trimmedName || 'Vecino';
+  const triggerLabel = trimmedName.split(/\s+/)[0] || 'Mi cuenta';
 
   return (
     <div ref={containerRef} className="relative">
@@ -102,7 +105,9 @@ export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) 
             />
           )}
         </span>
-        <span className="hidden sm:inline">{isAuthenticated ? 'Mi cuenta' : 'Cuenta'}</span>
+        <span className="hidden max-w-28 truncate sm:inline">
+          {isAuthenticated ? triggerLabel : 'Cuenta'}
+        </span>
         <svg
           aria-hidden="true"
           viewBox="0 0 20 20"
@@ -129,8 +134,8 @@ export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) 
             <div className="flex flex-col gap-1">
               <div className="border-b border-line/15 px-3 py-2">
                 <p className="text-xs font-semibold text-muted">Sesión iniciada</p>
-                <p className="truncate text-sm font-bold text-ink" title={user.email}>
-                  {user.email}
+                <p className="truncate text-sm font-bold text-ink" title={displayName}>
+                  {displayName}
                 </p>
               </div>
               <Link

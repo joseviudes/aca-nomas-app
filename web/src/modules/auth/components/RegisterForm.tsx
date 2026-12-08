@@ -14,13 +14,14 @@ type RegisterFormProps = {
 type FieldErrors = Partial<Record<keyof RegisterFormValues, string>>;
 
 export function RegisterForm({ onSubmit, isSubmitting, serverError }: RegisterFormProps) {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = registerFormSchema.safeParse({ email, password });
+    const parsed = registerFormSchema.safeParse({ name, email, password });
 
     if (!parsed.success) {
       const nextErrors: FieldErrors = {};
@@ -46,6 +47,19 @@ export function RegisterForm({ onSubmit, isSubmitting, serverError }: RegisterFo
           {serverError}
         </p>
       )}
+
+      <Input
+        id="register-name"
+        label="Tu nombre"
+        type="text"
+        autoComplete="name"
+        placeholder="Ej: Lucía Gómez"
+        hint="Es el nombre que verán otros vecinos en tus calificaciones"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        error={fieldErrors.name}
+        disabled={isSubmitting}
+      />
 
       <Input
         id="register-email"

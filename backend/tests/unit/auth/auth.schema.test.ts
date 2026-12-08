@@ -49,19 +49,51 @@ describe('registerBodySchema', () => {
       }).success,
     ).toBe(false);
   });
+  it('normaliza name recortando espacios, convierte vacío en null y rechaza caracteres de control', () => {
+    expect(
+      registerBodySchema.parse({
+        email: 'cliente@ejemplo.com',
+        password: 'una-clave-segura',
+        name: '  Lucía Gómez  ',
+      }).name,
+    ).toBe('Lucía Gómez');
+    expect(
+      registerBodySchema.parse({
+        email: 'cliente@ejemplo.com',
+        password: 'una-clave-segura',
+        name: '   ',
+      }).name,
+    ).toBeNull();
+    expect(
+      registerBodySchema.safeParse({
+        email: 'cliente@ejemplo.com',
+        password: 'una-clave-segura',
+        name: 'Lucía\nGómez',
+      }).success,
+    ).toBe(false);
+    expect(
+      registerBodySchema.safeParse({
+        email: 'cliente@ejemplo.com',
+        password: 'una-clave-segura',
+        name: 'a'.repeat(81),
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe('registerResponseSchema', () => {
-  it('valida la respuesta pública con id, email y role', () => {
+  it('valida la respuesta pública con id, email, name y role', () => {
     expect(
       registerResponseSchema.parse({
         id: 'user-1',
         email: 'duena@ejemplo.com',
+        name: 'Lucía Gómez',
         role: 'owner',
       }),
     ).toEqual({
       id: 'user-1',
       email: 'duena@ejemplo.com',
+      name: 'Lucía Gómez',
       role: 'owner',
     });
   });

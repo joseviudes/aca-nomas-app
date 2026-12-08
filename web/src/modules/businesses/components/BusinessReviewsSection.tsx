@@ -30,6 +30,15 @@ const RATING_VALUES = Array.from(
   (_, index) => MIN_REVIEW_RATING + index,
 );
 
+const RATING_LABELS: Record<number, string> = {
+  0: 'Tocá una estrella para elegir tu puntaje',
+  1: '1 · Malo',
+  2: '2 · Regular',
+  3: '3 · Bueno',
+  4: '4 · Muy bueno',
+  5: '5 · Excelente',
+};
+
 function formatReviewDate(isoDate: string): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return '';
@@ -78,9 +87,11 @@ export function BusinessReviewsSection({
 
   // Borrador local solo cuando el usuario edita; si es null, refleja la calificación pre-cargada.
   const [draft, setDraft] = useState<ReviewDraft | null>(null);
+  const [hoveredRating, setHoveredRating] = useState<number | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const rating = draft ? draft.rating : (ownReview?.rating ?? 0);
+  const displayRating = hoveredRating ?? rating;
   const comment = draft ? draft.comment : (ownReview?.comment ?? '');
   const loginHref = `/ingresar?siguiente=${encodeURIComponent(`/negocios/${slug}`)}`;
 
@@ -119,8 +130,9 @@ export function BusinessReviewsSection({
 
   return (
     <section
+      id="calificaciones"
       aria-labelledby="business-reviews-heading"
-      className="flex min-w-0 flex-col gap-5 rounded-card border border-line/20 bg-surface p-5 shadow-card sm:p-6"
+      className="flex min-w-0 scroll-mt-24 flex-col gap-5 rounded-card border border-line/20 bg-surface p-5 shadow-card sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2
@@ -146,34 +158,47 @@ export function BusinessReviewsSection({
             <span className="text-sm font-bold text-ink">
               {hasOwnReview ? 'Tu calificación actual' : 'Tu calificación'}
             </span>
-            <div
-              className="flex flex-wrap items-center gap-1.5"
-              role="group"
-              aria-label="Elegir estrellas"
-            >
-              {RATING_VALUES.map((value) => {
-                const active = value <= rating;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => {
-                      setDraft({ rating: value, comment });
-                      setValidationError(null);
-                    }}
-                    aria-pressed={rating === value}
-                    aria-label={`${value} ${value === 1 ? 'estrella' : 'estrellas'}`}
-                    className={cx(
-                      'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-field border text-xl transition-colors duration-150',
-                      active
-                        ? 'border-brand bg-brand text-accent'
-                        : 'border-line/35 bg-surface text-muted hover:border-brand/45 hover:bg-mint hover:text-brand',
-                    )}
-                  >
-                    ★
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center gap-3">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="Elegir estrellas"
+                onMouseLeave={() => setHoveredRating(null)}
+              >
+                {RATING_VALUES.map((value) => {
+                  const active = value <= displayRating;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      onMouseEnter={() => setHoveredRating(value)}
+                      onClick={() => {
+                        setDraft({ rating: value, comment });
+                        setValidationError(null);
+                      }}
+                      aria-pressed={rating === value}
+                      aria-label={`${value} ${value === 1 ? 'estrella' : 'estrellas'}`}
+                      className={cx(
+                        'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-field border text-xl transition-colors duration-150 motion-safe:transition-transform motion-safe:duration-150 motion-safe:hover:scale-110 motion-safe:active:scale-95',
+                        active
+                          ? 'border-brand bg-brand text-accent'
+                          : 'border-line/35 bg-surface text-muted hover:border-brand/45 hover:bg-mint hover:text-brand',
+                      )}
+                    >
+                      ★
+                    </button>
+                  );
+                })}
+              </div>
+              <span
+                aria-live="polite"
+                className={cx(
+                  'text-sm',
+                  displayRating > 0 ? 'font-bold text-brand' : 'font-medium text-muted',
+                )}
+              >
+                {RATING_LABELS[displayRating]}
+              </span>
             </div>
           </div>
 
@@ -208,7 +233,7 @@ export function BusinessReviewsSection({
           {submitSuccess && (
             <p
               role="status"
-              className="rounded-field bg-mint px-3.5 py-2 text-sm font-semibold text-brand"
+              className="rounded-field bg-mint px-3.5 py-2 text-sm font-semibold text-brand motion-safe:animate-fade-up"
             >
               {submitSuccess}
             </p>
@@ -264,7 +289,7 @@ export function BusinessReviewsSection({
             {reviews.map((review) => (
               <li
                 key={review.id}
-                className="flex flex-col gap-1.5 rounded-field border border-line/15 bg-paper/60 p-3.5"
+                className="flex flex-col gap-1.5 rounded-field border border-line/15 bg-paper/60 p-3.5 motion-safe:animate-fade-up"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">

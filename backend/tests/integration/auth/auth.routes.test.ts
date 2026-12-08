@@ -86,14 +86,20 @@ describe('POST /api/auth/register', () => {
     const body = (await response.json()) as Record<string, unknown>;
 
     expect(response.status).toBe(201);
-    expect(body).toEqual({ id: expect.any(String), email: account.email, role: 'owner' });
+    expect(body).toEqual({
+      id: expect.any(String),
+      email: account.email,
+      name: null,
+      role: 'owner',
+    });
     expect(body).not.toHaveProperty('passwordHash');
   });
 
-  it('crea una cuenta customer (201) cuando se envía role customer', async () => {
+  it('crea una cuenta customer (201) con name cuando se envía role customer y name', async () => {
     const response = await api.register({
       email: 'cliente@ejemplo.com',
       password: account.password,
+      name: '  Lucía Gómez  ',
       role: 'customer',
     });
     const body = (await response.json()) as Record<string, unknown>;
@@ -102,6 +108,7 @@ describe('POST /api/auth/register', () => {
     expect(body).toEqual({
       id: expect.any(String),
       email: 'cliente@ejemplo.com',
+      name: 'Lucía Gómez',
       role: 'customer',
     });
   });
@@ -153,7 +160,12 @@ describe('POST /api/auth/login', () => {
     const body = (await response.json()) as Record<string, unknown>;
 
     expect(response.status).toBe(200);
-    expect(body).toEqual({ id: expect.any(String), email: account.email, role: 'owner' });
+    expect(body).toEqual({
+      id: expect.any(String),
+      email: account.email,
+      name: null,
+      role: 'owner',
+    });
     expect(JSON.stringify(body)).not.toMatch(/token|hash|password/i);
   });
 
@@ -226,6 +238,7 @@ describe('GET /api/auth/me', () => {
     expect(await response.json()).toEqual({
       id: expect.any(String),
       email: account.email,
+      name: null,
       role: 'owner',
     });
   });

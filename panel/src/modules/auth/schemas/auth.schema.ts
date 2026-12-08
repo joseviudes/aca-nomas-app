@@ -46,6 +46,7 @@ export const registerResponseSchema = z.object({
 export const sessionUserSchema = z.object({
   id: z.string(),
   email: z.email(),
+  name: z.string().nullable(),
   role: z.enum(USER_ROLES),
 });
 

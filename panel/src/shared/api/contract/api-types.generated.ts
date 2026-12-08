@@ -2124,6 +2124,11 @@ export interface components {
             /** @example una-clave-segura */
             password: string;
             /**
+             * @description Nombre visible del usuario (opcional, hasta 80 caracteres)
+             * @example Lucía Gómez
+             */
+            name?: string | null;
+            /**
              * @description Rol de la cuenta: owner (por defecto) o customer. Nunca admin
              * @example owner
              * @enum {string}
@@ -2351,6 +2356,8 @@ export interface components {
              * @example duena@ejemplo.com
              */
             email: string;
+            /** @example Lucía Gómez */
+            name: string | null;
             /**
              * @example owner
              * @enum {string}
@@ -2365,6 +2372,8 @@ export interface components {
              * @example duena@ejemplo.com
              */
             email: string;
+            /** @example Lucía Gómez */
+            name: string | null;
             /**
              * @example owner
              * @enum {string}
@@ -2905,7 +2914,7 @@ export interface components {
          *           "id": "0195f1c2-0000-7000-8000-000000000001",
          *           "rating": 5,
          *           "comment": "Excelente pan casero y muy buena atención.",
-         *           "authorLabel": "cu***@example.com",
+         *           "authorLabel": "Lucía Gómez",
          *           "createdAt": "2026-11-17T13:00:00.000Z",
          *           "updatedAt": "2026-11-17T13:00:00.000Z"
          *         }
@@ -2936,8 +2945,8 @@ export interface components {
             /** @example Excelente atención y productos frescos. */
             comment: string | null;
             /**
-             * @description Identificador anonimizado del autor (sin exponer su email completo)
-             * @example cu***@example.com
+             * @description Nombre visible del autor, o "Vecino" si no cargó nombre
+             * @example Lucía Gómez
              */
             authorLabel: string;
             /**
@@ -2957,7 +2966,7 @@ export interface components {
          *         "id": "0195f1c2-0000-7000-8000-000000000001",
          *         "rating": 5,
          *         "comment": "Excelente atención y productos frescos.",
-         *         "authorLabel": "cu***@example.com",
+         *         "authorLabel": "Lucía Gómez",
          *         "createdAt": "2026-11-17T13:00:00.000Z",
          *         "updatedAt": "2026-11-17T13:00:00.000Z"
          *       }

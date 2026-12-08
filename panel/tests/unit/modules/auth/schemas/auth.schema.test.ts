@@ -103,16 +103,18 @@ describe('registerResponseSchema', () => {
 });
 
 describe('sessionUserSchema', () => {
-  it('accepts owner and admin roles', () => {
+  it('accepts owner and admin roles with nullable name', () => {
     expect(
       sessionUserSchema.parse({
         id: 'b3f1c2d4-0000-4000-8000-000000000000',
         email: 'duena@ejemplo.com',
+        name: 'María',
         role: 'owner',
       }),
     ).toEqual({
       id: 'b3f1c2d4-0000-4000-8000-000000000000',
       email: 'duena@ejemplo.com',
+      name: 'María',
       role: 'owner',
     });
 
@@ -120,11 +122,13 @@ describe('sessionUserSchema', () => {
       sessionUserSchema.parse({
         id: 'b3f1c2d4-0000-4000-8000-000000000001',
         email: 'admin@ejemplo.com',
+        name: null,
         role: 'admin',
       }),
     ).toEqual({
       id: 'b3f1c2d4-0000-4000-8000-000000000001',
       email: 'admin@ejemplo.com',
+      name: null,
       role: 'admin',
     });
   });
@@ -134,6 +138,7 @@ describe('sessionUserSchema', () => {
       sessionUserSchema.safeParse({
         id: '123',
         email: 'duena@ejemplo.com',
+        name: null,
         role: 'guest',
       }).success,
     ).toBe(false);
@@ -142,6 +147,7 @@ describe('sessionUserSchema', () => {
       sessionUserSchema.safeParse({
         id: '123',
         email: 'no-es-email',
+        name: null,
         role: 'owner',
       }).success,
     ).toBe(false);

@@ -5,11 +5,13 @@ export type { UserRole };
 export interface UserRecord {
   id: string;
   email: string;
+  name: string | null;
   role: UserRole;
 }
 
 export interface NewUser {
   email: string;
+  name: string | null;
   passwordHash: string;
   role: UserRole;
 }

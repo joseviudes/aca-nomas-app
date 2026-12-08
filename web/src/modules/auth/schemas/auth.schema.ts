@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   MAX_PASSWORD_LENGTH,
+  MAX_USER_NAME_LENGTH,
   MIN_PASSWORD_LENGTH,
   USER_ROLES,
 } from '@/shared/api/contract/api-constants.generated';
@@ -26,6 +27,11 @@ export const loginFormSchema = z.object({
 
 // Esquema del formulario de registro del cliente en la web pública.
 export const registerFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Ingresá tu nombre')
+    .max(MAX_USER_NAME_LENGTH, `El nombre no puede superar los ${MAX_USER_NAME_LENGTH} caracteres`),
   email: normalizedEmailSchema,
   password: z
     .string()
@@ -39,6 +45,7 @@ export const registerFormSchema = z.object({
 // Respuesta 201 de POST /api/auth/register.
 export const registerResponseSchema = z.object({
   id: z.string(),
+  name: z.string().nullable().default(null),
   email: z.email(),
   role: z.enum(USER_ROLES),
 });
@@ -46,6 +53,7 @@ export const registerResponseSchema = z.object({
 // Respuesta 200 de POST /api/auth/login y GET /api/auth/me.
 export const sessionUserSchema = z.object({
   id: z.string(),
+  name: z.string().nullable().default(null),
   email: z.email(),
   role: z.enum(USER_ROLES),
 });

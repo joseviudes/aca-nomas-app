@@ -66,4 +66,26 @@ describe('BusinessDetail', () => {
     expect(screen.queryByRole('heading', { level: 2, name: 'Pagos y entregas' })).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Horario' })).toBeTruthy();
   });
+
+  it('links the RatingBadge to #calificaciones when the business has ratings', () => {
+    const { rerender } = render(
+      <BusinessDetail
+        business={{ ...baseBusiness, ratingAverage: 4.8, ratingCount: 5 }}
+        now={NOW}
+      />,
+    );
+
+    const anchor = screen.getByRole<HTMLAnchorElement>('link', {
+      name: /Calificación 4,8 de 5/i,
+    });
+    expect(anchor.getAttribute('href')).toBe('#calificaciones');
+
+    rerender(
+      <BusinessDetail
+        business={{ ...baseBusiness, ratingAverage: null, ratingCount: 0 }}
+        now={NOW}
+      />,
+    );
+    expect(screen.queryByRole('link', { name: /Calificación/i })).toBeNull();
+  });
 });

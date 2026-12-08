@@ -19,33 +19,58 @@ describe('auth.schema', () => {
     });
   });
 
-  it('requires at least 8 characters for password in registerFormSchema', () => {
-    const shortResult = registerFormSchema.safeParse({
-      email: 'vecino@ejemplo.com',
-      password: 'short',
-    });
-    expect(shortResult.success).toBe(false);
+  it('requires name (min 2 chars) and password (min 8 chars) in registerFormSchema', () => {
+    expect(
+      registerFormSchema.safeParse({
+        name: 'A',
+        email: 'vecino@ejemplo.com',
+        password: 'password-segura',
+      }).success,
+    ).toBe(false);
 
-    const validResult = registerFormSchema.safeParse({
+    expect(
+      registerFormSchema.safeParse({
+        name: 'Lucía Gómez',
+        email: 'vecino@ejemplo.com',
+        password: 'short',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      registerFormSchema.parse({
+        name: '  Lucía Gómez  ',
+        email: 'vecino@ejemplo.com',
+        password: 'password-segura',
+      }),
+    ).toEqual({
+      name: 'Lucía Gómez',
       email: 'vecino@ejemplo.com',
       password: 'password-segura',
     });
-    expect(validResult.success).toBe(true);
   });
 
   it('rejects passwords longer than 72 characters', () => {
     const tooLong = 'a'.repeat(73);
     expect(loginFormSchema.safeParse({ email: 'a@b.com', password: tooLong }).success).toBe(false);
-    expect(registerFormSchema.safeParse({ email: 'a@b.com', password: tooLong }).success).toBe(
-      false,
-    );
+    expect(
+      registerFormSchema.safeParse({ name: 'Lucía', email: 'a@b.com', password: tooLong }).success,
+    ).toBe(false);
   });
 
-  it('validates sessionUserSchema and registerResponseSchema with USER_ROLES', () => {
-    const user = { id: 'u1', email: 'vecino@ejemplo.com', role: 'customer' };
-    expect(sessionUserSchema.parse(user)).toEqual(user);
-    expect(registerResponseSchema.parse(user)).toEqual(user);
+  it('validates sessionUserSchema and registerResponseSchema with name default null and USER_ROLES', () => {
+    const userWithName = {
+      id: 'u1',
+      name: 'Lucía Gómez',
+      email: 'vecino@ejemplo.com',
+      role: 'customer',
+    };
+    expect(sessionUserSchema.parse(userWithName)).toEqual(userWithName);
+    expect(registerResponseSchema.parse(userWithName)).toEqual(userWithName);
 
-    expect(sessionUserSchema.safeParse({ ...user, role: 'unknown' }).success).toBe(false);
+    const legacyUser = { id: 'u2', email: 'legacy@ejemplo.com', role: 'customer' };
+    expect(sessionUserSchema.parse(legacyUser)).toEqual({ ...legacyUser, name: null });
+    expect(registerResponseSchema.parse(legacyUser)).toEqual({ ...legacyUser, name: null });
+
+    expect(sessionUserSchema.safeParse({ ...userWithName, role: 'unknown' }).success).toBe(false);
   });
 });

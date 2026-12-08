@@ -26,7 +26,12 @@ afterEach(() => {
 
 describe('auth.api', () => {
   it('requests the current session from /auth/me without cache', async () => {
-    const user = { id: 'u1', email: 'vecino@ejemplo.com', role: 'customer' as const };
+    const user = {
+      id: 'u1',
+      name: 'Lucía Gómez',
+      email: 'vecino@ejemplo.com',
+      role: 'customer' as const,
+    };
     const fetchMock = mockFetch(json(user));
 
     await expect(getCurrentSession()).resolves.toEqual(user);
@@ -37,7 +42,12 @@ describe('auth.api', () => {
   });
 
   it('logs in a customer via POST /auth/login', async () => {
-    const user = { id: 'u1', email: 'vecino@ejemplo.com', role: 'customer' as const };
+    const user = {
+      id: 'u1',
+      name: 'Lucía Gómez',
+      email: 'vecino@ejemplo.com',
+      role: 'customer' as const,
+    };
     const fetchMock = mockFetch(json(user));
 
     await expect(
@@ -52,18 +62,28 @@ describe('auth.api', () => {
     );
   });
 
-  it('registers explicitly with role customer', async () => {
-    const created = { id: 'u2', email: 'nuevo@ejemplo.com', role: 'customer' as const };
+  it('registers explicitly with name and role customer', async () => {
+    const created = {
+      id: 'u2',
+      name: 'Lucía Gómez',
+      email: 'nuevo@ejemplo.com',
+      role: 'customer' as const,
+    };
     const fetchMock = mockFetch(json(created, 201));
 
     await expect(
-      registerCustomer({ email: 'nuevo@ejemplo.com', password: 'una-clave-segura' }),
+      registerCustomer({
+        name: 'Lucía Gómez',
+        email: 'nuevo@ejemplo.com',
+        password: 'una-clave-segura',
+      }),
     ).resolves.toEqual(created);
     expect(fetchMock).toHaveBeenCalledWith(
       `${API_URL}/auth/register`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
+          name: 'Lucía Gómez',
           email: 'nuevo@ejemplo.com',
           password: 'una-clave-segura',
           role: 'customer',

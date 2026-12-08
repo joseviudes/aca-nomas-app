@@ -31,13 +31,32 @@ function setup() {
 const body = { email: 'duena@ejemplo.com', password: 'una-clave-segura' };
 
 describe('AuthService.register', () => {
-  it('crea la cuenta y devuelve id, email y role', async () => {
+  it('crea la cuenta y devuelve id, email, name y role', async () => {
     const { service } = setup();
 
     const result = await service.register(body);
 
-    expect(result).toEqual({ id: expect.any(String), email: body.email, role: 'owner' });
+    expect(result).toEqual({
+      id: expect.any(String),
+      email: body.email,
+      name: null,
+      role: 'owner',
+    });
     expect(result).not.toHaveProperty('passwordHash');
+  });
+
+  it('guarda y devuelve name cuando se envía en el registro', async () => {
+    const { repository, service } = setup();
+
+    const result = await service.register({ ...body, name: 'Lucía Gómez', role: 'customer' });
+
+    expect(result).toEqual({
+      id: expect.any(String),
+      email: body.email,
+      name: 'Lucía Gómez',
+      role: 'customer',
+    });
+    expect(repository.users[0]?.name).toBe('Lucía Gómez');
   });
 
   it('guarda la contraseña con hash, no en texto plano', async () => {
@@ -86,7 +105,7 @@ describe('AuthService.login', () => {
 
     const result = await service.login(body);
 
-    expect(result.user).toEqual({ id, email: body.email, role: 'owner' });
+    expect(result.user).toEqual({ id, email: body.email, name: null, role: 'owner' });
     expect(result.token).toBe(`token-de-${id}`);
     expect(tokens.signed).toEqual([{ id, role: 'owner' }]);
   });
@@ -141,6 +160,7 @@ describe('AuthService.getSessionUser', () => {
     await expect(service.getSessionUser(id)).resolves.toEqual({
       id,
       email: body.email,
+      name: null,
       role: 'owner',
     });
   });

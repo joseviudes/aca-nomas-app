@@ -87,7 +87,7 @@ export class ReviewService {
       id: entry.id,
       rating: entry.rating,
       comment: entry.comment,
-      authorLabel: toAuthorLabel(entry.authorEmail),
+      authorLabel: toAuthorLabel(entry.authorName),
       createdAt: entry.createdAt.toISOString(),
       updatedAt: entry.updatedAt.toISOString(),
     };

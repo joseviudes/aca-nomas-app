@@ -45,7 +45,17 @@ export function BusinessDetailHeader({ business, now }: BusinessDetailProps) {
           <p className="self-start rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-brand uppercase">
             {business.category.name} · {business.locality.name}
           </p>
-          <RatingBadge ratingAverage={business.ratingAverage} ratingCount={business.ratingCount} />
+          {business.ratingAverage !== null && business.ratingCount > 0 && (
+            <a
+              href="#calificaciones"
+              className="inline-flex w-fit items-center gap-1 rounded-full transition-opacity duration-150 hover:opacity-80"
+            >
+              <RatingBadge
+                ratingAverage={business.ratingAverage}
+                ratingCount={business.ratingCount}
+              />
+            </a>
+          )}
         </div>
         <h1 className="font-display text-3xl leading-tight font-bold text-balance md:text-4xl">
           {business.name}
