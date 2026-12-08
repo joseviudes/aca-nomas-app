@@ -32,6 +32,10 @@ describe('parseEnv', () => {
         directory: 'uploads',
         publicUrl: 'http://localhost:3000/uploads',
       },
+      EMAIL_DRIVER: 'console',
+      EMAIL: { driver: 'console' },
+      ADMIN_NOTIFICATION_EMAIL: 'admin@example.com',
+      PANEL_URL: 'http://localhost:3002',
     });
   });
 
@@ -160,6 +164,54 @@ describe('parseEnv', () => {
 
     it('rechaza un driver desconocido', () => {
       expect(() => parseEnv({ DATABASE_URL, STORAGE_DRIVER: 's3' })).toThrow(EnvValidationError);
+    });
+  });
+
+  describe('email and moderation settings', () => {
+    it('uses console driver by default and strips trailing slash from PANEL_URL', () => {
+      const env = parseEnv({ DATABASE_URL, PANEL_URL: 'https://panel.acanomas.com/' });
+      expect(env.EMAIL).toEqual({ driver: 'console' });
+      expect(env.PANEL_URL).toBe('https://panel.acanomas.com');
+    });
+
+    it('builds resend config when EMAIL_DRIVER=resend with required fields', () => {
+      const env = parseEnv({
+        DATABASE_URL,
+        EMAIL_DRIVER: 'resend',
+        RESEND_API_KEY: 're_test_123',
+        EMAIL_FROM: 'AcáNomás <hola@acanomas.com>',
+      });
+      expect(env.EMAIL).toEqual({
+        driver: 'resend',
+        apiKey: 're_test_123',
+        from: 'AcáNomás <hola@acanomas.com>',
+      });
+    });
+
+    it.each(['RESEND_API_KEY', 'EMAIL_FROM'])('requires %s when EMAIL_DRIVER=resend', (missing) => {
+      const source = {
+        DATABASE_URL,
+        EMAIL_DRIVER: 'resend',
+        RESEND_API_KEY: 're_test_123',
+        EMAIL_FROM: 'AcáNomás <hola@acanomas.com>',
+        [missing]: undefined,
+      };
+      expect(() => parseEnv(source)).toThrow(new RegExp(missing));
+    });
+
+    it('leaves ADMIN_NOTIFICATION_EMAIL undefined in production when not set', () => {
+      const env = parseEnv({
+        ...PRODUCTION,
+        STORAGE_DRIVER: 'supabase',
+        ...SUPABASE,
+      });
+      expect(env.ADMIN_NOTIFICATION_EMAIL).toBeUndefined();
+    });
+
+    it('rejects an invalid ADMIN_NOTIFICATION_EMAIL', () => {
+      expect(() => parseEnv({ DATABASE_URL, ADMIN_NOTIFICATION_EMAIL: 'no-es-un-email' })).toThrow(
+        EnvValidationError,
+      );
     });
   });
 });

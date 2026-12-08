@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OwnerBusinessService } from '../../../src/modules/businesses/services/owner-business.service.js';
 import {
   createBusinessBodySchema,
@@ -10,6 +10,7 @@ import {
 } from '../../../src/modules/businesses/schemas/owner-business.schema.js';
 import { ConflictError, ValidationError } from '../../../src/shared/errors/http-errors.js';
 import { InMemoryBusinessStore } from '../../support/in-memory-business.store.js';
+import { InMemoryEmailService } from '../../support/in-memory-email.service.js';
 import { InMemoryStorageService } from '../../support/in-memory-storage.service.js';
 
 const storage = new InMemoryStorageService();
@@ -23,11 +24,17 @@ const bakery = { name: 'Panadería La Espiga', categorySlug: 'panaderia' };
 
 describe('OwnerBusinessService.create', () => {
   let store: InMemoryBusinessStore;
+  let emailService: InMemoryEmailService;
   let service: OwnerBusinessService;
 
   beforeEach(() => {
     store = new InMemoryBusinessStore();
-    service = new OwnerBusinessService(store, storage);
+    emailService = new InMemoryEmailService();
+    service = new OwnerBusinessService(store, storage, {
+      emailService,
+      adminNotificationEmail: 'admin@example.com',
+      panelUrl: 'http://localhost:3002',
+    });
   });
 
   it('guarda el negocio del dueño y lo devuelve como lo ve el panel', async () => {
@@ -59,6 +66,8 @@ describe('OwnerBusinessService.create', () => {
       paymentMethods: ['cash', 'mercado_pago'],
       offersDelivery: true,
       isPaused: false,
+      approvalStatus: 'pending',
+      rejectionReason: null,
       // La ubicación se marca después, al editar (US-18).
       lat: null,
       lng: null,
@@ -66,6 +75,37 @@ describe('OwnerBusinessService.create', () => {
       ratingCount: 0,
     });
     expect(ownerBusinessSchema.safeParse(business).success).toBe(true);
+    expect(emailService.sent).toHaveLength(1);
+    expect(emailService.sent[0]).toMatchObject({
+      to: 'admin@example.com',
+      subject: expect.stringContaining('Panadería La Espiga'),
+    });
+    expect(emailService.sent[0]?.text).toContain('http://localhost:3002/admin/solicitudes');
+    expect(emailService.sent[0]?.html).toContain('http://localhost:3002/admin/solicitudes');
+  });
+
+  it('still creates the business when the notification email fails (best-effort)', async () => {
+    emailService.failure = new Error('SMTP down');
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const business = await service.create(OWNER, create(bakery));
+
+    expect(business.approvalStatus).toBe('pending');
+    expect(store.businesses).toHaveLength(1);
+    expect(errorSpy).toHaveBeenCalledOnce();
+    errorSpy.mockRestore();
+  });
+
+  it('skips admin email when adminNotificationEmail is not configured', async () => {
+    const quietService = new OwnerBusinessService(store, storage, {
+      emailService,
+      adminNotificationEmail: undefined,
+      panelUrl: 'http://localhost:3002',
+    });
+
+    await quietService.create(OWNER, create(bakery));
+
+    expect(emailService.sent).toHaveLength(0);
   });
 
   it('creates a business in the requested localitySlug and rejects unknown localitySlug', async () => {
@@ -390,6 +430,50 @@ describe('OwnerBusinessService.update', () => {
     store.update = () => Promise.reject(failure);
 
     await expect(update({ offersDelivery: true })).rejects.toBe(failure);
+  });
+
+  it('resets rejected business to pending, clears rejectionReason and notifies admin on update', async () => {
+    const emailService = new InMemoryEmailService();
+    const moderatedService = new OwnerBusinessService(store, storage, {
+      emailService,
+      adminNotificationEmail: 'admin@example.com',
+      panelUrl: 'http://localhost:3002',
+    });
+    store.seed({
+      ownerId: 'user-rejected',
+      slug: 'kiosco-rechazado',
+      name: 'Kiosco Rechazado',
+      approvalStatus: 'rejected',
+      rejectionReason: 'Falta descripción',
+    });
+
+    const updated = await moderatedService.update(
+      'kiosco-rechazado',
+      edit({ description: 'Kiosco abierto todo el día.' }),
+    );
+
+    expect(updated.approvalStatus).toBe('pending');
+    expect(updated.rejectionReason).toBeNull();
+    expect(emailService.sent).toHaveLength(1);
+    expect(emailService.sent[0]?.subject).toContain('reenviada');
+    expect(emailService.sent[0]?.text).toContain('http://localhost:3002/admin/solicitudes');
+  });
+
+  it('keeps approved business approved and does not email admin on normal update', async () => {
+    const emailService = new InMemoryEmailService();
+    const moderatedService = new OwnerBusinessService(store, storage, {
+      emailService,
+      adminNotificationEmail: 'admin@example.com',
+      panelUrl: 'http://localhost:3002',
+    });
+
+    const updated = await moderatedService.update(
+      'panaderia-la-espiga',
+      edit({ name: 'La Espiga Renovada' }),
+    );
+
+    expect(updated.approvalStatus).toBe('approved');
+    expect(emailService.sent).toHaveLength(0);
   });
 });
 

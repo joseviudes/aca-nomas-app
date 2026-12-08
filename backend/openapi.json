@@ -261,6 +261,288 @@
         }
       }
     },
+    "/admin/businesses": {
+      "get": {
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Lista comercios según su estado de moderación",
+        "description": "Solo para administradores. Filtra por status (pending por defecto, approved o rejected), ordenados del más reciente al más antiguo.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "default": "pending",
+              "description": "Estado de moderación a listar (por defecto pending)",
+              "example": "pending",
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ]
+            },
+            "description": "Estado de moderación a listar (por defecto pending)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado de comercios en el estado pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBusinessListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El parámetro status no es válido (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La cuenta no tiene rol de administrador (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "No tenés permiso para esta acción",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/businesses/{slug}/approve": {
+      "post": {
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Aprueba un comercio para su publicación pública",
+        "description": "Solo para administradores. Pasa approvalStatus a approved, limpia rejectionReason y envía un correo de confirmación al dueño.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comercio aprobado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBusinessActionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La cuenta no tiene rol de administrador (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "No tenés permiso para esta acción",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/businesses/{slug}/reject": {
+      "post": {
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Rechaza un comercio con motivo opcional",
+        "description": "Solo para administradores. Pasa approvalStatus a rejected, guarda el motivo opcional y envía un correo de aviso al dueño para que pueda corregir y reenviar.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectBusinessBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Comercio rechazado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBusinessActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El motivo de rechazo no es válido (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La cuenta no tiene rol de administrador (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "No tenés permiso para esta acción",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/businesses": {
       "get": {
         "tags": [
@@ -379,7 +661,7 @@
           "Panel del dueño"
         ],
         "summary": "Crea la ficha del negocio del dueño con sesión",
-        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre (\"Panadería La Espiga\" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). La ficha se publica de inmediato: sin horarios figura cerrada hasta que el dueño los cargue.",
+        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre (\"Panadería La Espiga\" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). La ficha nace en estado pending y aparece en el directorio público una vez aprobada por un administrador.",
         "security": [
           {
             "sessionCookie": []
@@ -625,7 +907,7 @@
           "Panel del dueño"
         ],
         "summary": "Edita la ficha de un negocio del dueño",
-        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño de ese negocio: sin sesión, 401; sobre el negocio de otro dueño, 403 (US-14). Se manda solo lo que cambia; el cuerpo tiene que traer al menos un dato. El slug no cambia aunque se edite el nombre (RN-05). description en null o vacía borra la descripción. En channels, un canal sin la clave queda como está y con null se borra; si se manda, value e isPublic van los dos. paymentMethods reemplaza la lista entera. lat (-90 a 90) y lng (-180 a 180) (US-18) son la ubicación del negocio, el pin del mapa público: van juntas, y mandar una sola da 400. Sin las claves la ubicación queda como está, y con las dos en null se borra.",
+        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño de ese negocio: sin sesión, 401; sobre el negocio de otro dueño, 403 (US-14). Se manda solo lo que cambia; el cuerpo tiene que traer al menos un dato. El slug no cambia aunque se edite el nombre (RN-05). description en null o vacía borra la descripción. En channels, un canal sin la clave queda como está y con null se borra; si se manda, value e isPublic van los dos. paymentMethods reemplaza la lista entera. lat (-90 a 90) y lng (-180 a 180) (US-18) son la ubicación del negocio, el pin del mapa público: van juntas, y mandar una sola da 400. Sin las claves la ubicación queda como está, y con las dos en null se borra. Si el negocio estaba rechazado (rejected), al editar vuelve a pending y limpia rejectionReason para una nueva revisión.",
         "security": [
           {
             "sessionCookie": []
@@ -2151,6 +2433,24 @@
           "password"
         ]
       },
+      "RejectBusinessBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "description": "Motivo opcional del rechazo, hasta 200 caracteres. Vacío o null se guarda como null",
+            "example": "Falta completar los datos de contacto.",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "CreateBusinessBody": {
         "type": "object",
         "properties": {
@@ -2650,6 +2950,182 @@
         ],
         "additionalProperties": false
       },
+      "AdminBusinessListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminBusinessItem"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "AdminBusinessItem": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approvalStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "rejectionReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "category": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "locality": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "province": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name",
+              "province"
+            ],
+            "additionalProperties": false
+          },
+          "owner": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "email",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "description",
+          "photoUrl",
+          "approvalStatus",
+          "rejectionReason",
+          "createdAt",
+          "category",
+          "locality",
+          "owner"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "slug": "panaderia-la-espiga",
+          "name": "Panadería La Espiga",
+          "description": "Pan casero, facturas y tortas por encargo.",
+          "photoUrl": null,
+          "approvalStatus": "pending",
+          "rejectionReason": null,
+          "createdAt": "2026-12-08T11:00:00.000Z",
+          "category": {
+            "slug": "panaderia",
+            "name": "Panadería"
+          },
+          "locality": {
+            "slug": "mantilla",
+            "name": "Mantilla",
+            "province": "Corrientes"
+          },
+          "owner": {
+            "email": "owner1@example.com",
+            "name": "Juan Pérez"
+          }
+        }
+      },
+      "AdminBusinessActionResponse": {
+        "type": "object",
+        "properties": {
+          "business": {
+            "$ref": "#/components/schemas/AdminBusinessItem"
+          }
+        },
+        "required": [
+          "business"
+        ],
+        "additionalProperties": false
+      },
       "BusinessListResponse": {
         "type": "object",
         "properties": {
@@ -3052,6 +3528,27 @@
           "isPaused": {
             "type": "boolean"
           },
+          "approvalStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "description": "Estado de moderación del negocio: pending (en revisión), approved (visible al público) o rejected (rechazado)"
+          },
+          "rejectionReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Motivo del rechazo cargado por el administrador, o null"
+          },
           "lat": {
             "anyOf": [
               {
@@ -3107,6 +3604,8 @@
           "paymentMethods",
           "offersDelivery",
           "isPaused",
+          "approvalStatus",
+          "rejectionReason",
           "lat",
           "lng",
           "ratingAverage",
@@ -3143,6 +3642,8 @@
           ],
           "offersDelivery": true,
           "isPaused": false,
+          "approvalStatus": "approved",
+          "rejectionReason": null,
           "lat": -28.7506,
           "lng": -58.6537,
           "ratingAverage": 4.5,

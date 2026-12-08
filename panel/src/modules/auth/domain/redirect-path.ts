@@ -1,8 +1,15 @@
+import type { SessionUser } from '../schemas/auth.schema';
+
+// Ruta inicial por defecto según el rol autenticado en el panel.
+export function getDefaultPathForRole(role: SessionUser['role'] | undefined): string {
+  return role === 'admin' ? '/admin/solicitudes' : '/';
+}
+
 // Resuelve una ruta interna segura desde location.state.from para evitar open redirects
 // (como //sitio-externo.com) y bucles hacia las pantallas públicas de autenticación.
-export function getSafeRedirectPath(state: unknown): string {
+export function getSafeRedirectPath(state: unknown, defaultPath = '/'): string {
   if (!state || typeof state !== 'object' || !('from' in state)) {
-    return '/';
+    return defaultPath;
   }
 
   const { from } = state as { from?: unknown };
@@ -26,7 +33,7 @@ export function getSafeRedirectPath(state: unknown): string {
     candidate === '/ingresar' ||
     candidate === '/registro'
   ) {
-    return '/';
+    return defaultPath;
   }
 
   return candidate;

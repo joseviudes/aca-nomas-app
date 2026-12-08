@@ -21,7 +21,7 @@ export class PrismaFavoriteRepository implements FavoriteRepository {
   ): Promise<FavoritePage> {
     const [rows, total] = await Promise.all([
       this.prisma.favorite.findMany({
-        where: { userId },
+        where: { userId, business: { approvalStatus: 'approved' } },
         orderBy: { createdAt: 'desc' },
         skip,
         take,
@@ -41,7 +41,9 @@ export class PrismaFavoriteRepository implements FavoriteRepository {
           },
         },
       }),
-      this.prisma.favorite.count({ where: { userId } }),
+      this.prisma.favorite.count({
+        where: { userId, business: { approvalStatus: 'approved' } },
+      }),
     ]);
 
     if (rows.length === 0) {
@@ -87,8 +89,8 @@ export class PrismaFavoriteRepository implements FavoriteRepository {
   }
 
   async findBusinessIdBySlug(slug: string): Promise<string | null> {
-    const business = await this.prisma.business.findUnique({
-      where: { slug },
+    const business = await this.prisma.business.findFirst({
+      where: { slug, approvalStatus: 'approved' },
       select: { id: true },
     });
     return business?.id ?? null;

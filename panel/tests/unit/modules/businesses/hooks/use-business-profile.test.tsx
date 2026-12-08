@@ -47,6 +47,8 @@ const OWNER_BUSINESS_FIXTURE: OwnerBusiness = {
   paymentMethods: ['cash', 'transfer', 'mercado_pago'],
   offersDelivery: true,
   isPaused: false,
+  approvalStatus: 'approved',
+  rejectionReason: null,
   lat: -28.7506,
   lng: -58.6537,
   ratingAverage: 4.5,

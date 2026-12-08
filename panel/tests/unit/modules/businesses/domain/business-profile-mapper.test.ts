@@ -24,6 +24,8 @@ const BASE_PROFILE: OwnerBusiness = {
   paymentMethods: ['cash', 'card'],
   offersDelivery: true,
   isPaused: false,
+  approvalStatus: 'approved',
+  rejectionReason: null,
   lat: -28.7506,
   lng: -58.6537,
   ratingAverage: 4.5,

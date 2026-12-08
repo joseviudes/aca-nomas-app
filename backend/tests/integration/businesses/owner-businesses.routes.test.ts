@@ -105,6 +105,8 @@ describe('POST /api/businesses', () => {
       paymentMethods: ['cash', 'transfer'],
       offersDelivery: true,
       isPaused: false,
+      approvalStatus: 'pending',
+      rejectionReason: null,
       // La ubicación se marca después, al editar (US-18).
       lat: null,
       lng: null,
@@ -114,11 +116,16 @@ describe('POST /api/businesses', () => {
     expect(api.store.bySlug('panaderia-la-espiga')?.ownerId).toBe('user-1');
   });
 
-  it('lo guardado se ve en la ficha pública', async () => {
+  it('nace pendiente (oculta al público) y se ve en la ficha pública recién al aprobarse', async () => {
     await api.send('POST', '/businesses', {
       cookie: api.asUser('user-1'),
       body: { ...bakery, paymentMethods: ['card'], offersDelivery: true },
     });
+
+    const beforeApproval = await api.send('GET', '/businesses/panaderia-la-espiga');
+    expect(beforeApproval.status).toBe(404);
+
+    await api.store.approve('panaderia-la-espiga');
 
     const response = await api.send('GET', '/businesses/panaderia-la-espiga');
     const body = (await response.json()) as Record<string, unknown>;
@@ -601,6 +608,8 @@ describe('GET /api/me/businesses', () => {
           paymentMethods: ['cash'],
           offersDelivery: true,
           isPaused: false,
+          approvalStatus: 'approved',
+          rejectionReason: null,
           lat: null,
           lng: null,
           ratingAverage: null,

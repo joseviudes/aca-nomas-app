@@ -83,9 +83,11 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
     };
   }, []);
 
-  const publicBusinessUrl = snapshot
-    ? `${env.VITE_WEB_URL}/negocios/${encodeURIComponent(snapshot.business.slug)}`
-    : null;
+  const isApproved = snapshot?.business.approvalStatus === 'approved';
+  const publicBusinessUrl =
+    snapshot && isApproved
+      ? `${env.VITE_WEB_URL}/negocios/${encodeURIComponent(snapshot.business.slug)}`
+      : null;
 
   async function handleCopyPublicLink() {
     if (!publicBusinessUrl || !navigator.clipboard?.writeText) return;
@@ -195,6 +197,47 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
 
       {viewState === 'ready' && snapshot && (
         <>
+          {snapshot.business.approvalStatus === 'pending' && (
+            <section
+              aria-label="Estado de revisión"
+              className="flex flex-col gap-1.5 rounded-card border border-brand/20 bg-sand/70 p-5 shadow-card"
+            >
+              <span className="caps-label text-brand">En revisión</span>
+              <h2 className="font-display text-xl leading-tight font-bold text-ink">
+                Tu negocio está en revisión
+              </h2>
+              <p className="text-sm leading-relaxed text-muted-strong">
+                Revisamos cada comercio antes de publicarlo en AcáNomás. Mientras tanto podés
+                completar tus horarios, foto y medios de pago.
+              </p>
+            </section>
+          )}
+
+          {snapshot.business.approvalStatus === 'rejected' && (
+            <section
+              role="alert"
+              className="flex flex-col items-start gap-3 rounded-card border border-ink/20 bg-alert/80 p-5 shadow-card"
+            >
+              <div className="flex flex-col gap-1.5">
+                <span className="caps-label text-ink">Acción requerida</span>
+                <h2 className="font-display text-xl leading-tight font-bold text-ink">
+                  Tu negocio necesita ajustes antes de publicarse
+                </h2>
+                {snapshot.business.rejectionReason && (
+                  <p className="text-sm leading-relaxed text-ink">
+                    <strong>Motivo:</strong> {snapshot.business.rejectionReason}
+                  </p>
+                )}
+              </div>
+              <Link
+                to="/mi-ficha"
+                className="inline-flex min-h-11 items-center justify-center rounded-field bg-brand px-4 text-sm font-bold text-paper transition-opacity hover:opacity-90"
+              >
+                Editar datos y volver a enviar
+              </Link>
+            </section>
+          )}
+
           <BusinessStatusCard
             status={snapshot.status}
             pendingAction={pendingAction}

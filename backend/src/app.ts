@@ -5,6 +5,7 @@ import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import type { AuthController } from './modules/auth/controllers/auth.controller.js';
+import type { AdminBusinessController } from './modules/businesses/controllers/admin-business.controller.js';
 import type { BusinessController } from './modules/businesses/controllers/business.controller.js';
 import type { OwnerBusinessController } from './modules/businesses/controllers/owner-business.controller.js';
 import type { OwnerHoursController } from './modules/businesses/controllers/owner-hours.controller.js';
@@ -23,6 +24,7 @@ export interface AppOptions {
   apiDocs?: boolean;
   // Los arma container.ts (D-06). Sin ellos, la app arranca sin esas rutas (por ejemplo, en pruebas).
   authController?: AuthController;
+  adminBusinessController?: AdminBusinessController;
   businessController?: BusinessController;
   ownerBusinessController?: OwnerBusinessController;
   ownerHoursController?: OwnerHoursController;
@@ -34,6 +36,7 @@ export interface AppOptions {
   localUploads?: { directory: string } | undefined;
   requireAuth?: RequestHandler;
   requireOwnerRole?: RequestHandler;
+  requireAdminRole?: RequestHandler;
   requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
 }
@@ -41,6 +44,7 @@ export interface AppOptions {
 export function createApp({
   apiDocs = env.NODE_ENV !== 'production',
   authController,
+  adminBusinessController,
   businessController,
   ownerBusinessController,
   ownerHoursController,
@@ -51,6 +55,7 @@ export function createApp({
   localUploads,
   requireAuth,
   requireOwnerRole,
+  requireAdminRole,
   requireBusinessOwner,
   loginRateLimit,
 }: AppOptions = {}): Express {
@@ -90,6 +95,7 @@ export function createApp({
     createApiRouter({
       apiDocs,
       authController,
+      adminBusinessController,
       businessController,
       ownerBusinessController,
       ownerHoursController,
@@ -99,6 +105,7 @@ export function createApp({
       reviewController,
       requireAuth,
       requireOwnerRole,
+      requireAdminRole,
       requireBusinessOwner,
       loginRateLimit,
     }),

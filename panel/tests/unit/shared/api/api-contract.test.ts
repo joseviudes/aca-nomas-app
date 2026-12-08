@@ -2,6 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+  adminBusinessActionResponseSchema,
+  adminBusinessItemSchema,
+  adminBusinessListResponseSchema,
+  type AdminBusinessActionResponse,
+  type AdminBusinessItem,
+  type AdminBusinessListResponse,
+} from '../../../../src/modules/admin-moderation/schemas/admin-moderation.schema';
+import {
   loginFormSchema,
   registerFormSchema,
   registerResponseSchema,
@@ -203,6 +211,14 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
     expectTypeOf<
       ApiSchemas['OwnerBusinessListResponse']
     >().toExtend<BusinessStatusOwnerListResponse>();
+  });
+
+  it('aligns admin-moderation Zod schemas with generated contract types', () => {
+    expectTypeOf<ApiSchemas['AdminBusinessItem']>().toExtend<AdminBusinessItem>();
+    expectTypeOf<ApiSchemas['AdminBusinessListResponse']>().toExtend<AdminBusinessListResponse>();
+    expectTypeOf<
+      ApiSchemas['AdminBusinessActionResponse']
+    >().toExtend<AdminBusinessActionResponse>();
   });
 });
 
@@ -413,5 +429,19 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
       total: 1,
     };
     expect(listExample).toMatchObject(businessStatusOwnerListResponseSchema.parse(listExample));
+  });
+
+  it('AdminBusinessItem example passes admin-moderation schemas', () => {
+    const example = document.components?.schemas?.AdminBusinessItem?.example as Record<
+      string,
+      unknown
+    >;
+    expect(example).toMatchObject(adminBusinessItemSchema.parse(example));
+    expect({ data: [example] }).toMatchObject(
+      adminBusinessListResponseSchema.parse({ data: [example] }),
+    );
+    expect({ business: example }).toMatchObject(
+      adminBusinessActionResponseSchema.parse({ business: example }),
+    );
   });
 });

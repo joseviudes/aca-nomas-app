@@ -322,6 +322,296 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/businesses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista comercios según su estado de moderación
+         * @description Solo para administradores. Filtra por status (pending por defecto, approved o rejected), ordenados del más reciente al más antiguo.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Estado de moderación a listar (por defecto pending) */
+                    status?: "pending" | "approved" | "rejected";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Listado de comercios en el estado pedido */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBusinessListResponse"];
+                    };
+                };
+                /** @description El parámetro status no es válido (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description La cuenta no tiene rol de administrador (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "No tenés permiso para esta acción",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/businesses/{slug}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprueba un comercio para su publicación pública
+         * @description Solo para administradores. Pasa approvalStatus a approved, limpia rejectionReason y envía un correo de confirmación al dueño.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Comercio aprobado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBusinessActionResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description La cuenta no tiene rol de administrador (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "No tenés permiso para esta acción",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/businesses/{slug}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rechaza un comercio con motivo opcional
+         * @description Solo para administradores. Pasa approvalStatus a rejected, guarda el motivo opcional y envía un correo de aviso al dueño para que pueda corregir y reenviar.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RejectBusinessBody"];
+                };
+            };
+            responses: {
+                /** @description Comercio rechazado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBusinessActionResponse"];
+                    };
+                };
+                /** @description El motivo de rechazo no es válido (VALIDATION_ERROR) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No hay sesión o venció (UNAUTHORIZED) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "UNAUTHORIZED",
+                         *         "message": "Necesitás iniciar sesión",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description La cuenta no tiene rol de administrador (FORBIDDEN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "FORBIDDEN",
+                         *         "message": "No tenés permiso para esta acción",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description No existe un negocio con ese slug (BUSINESS_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "BUSINESS_NOT_FOUND",
+                         *         "message": "No se encontró el negocio",
+                         *         "details": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/businesses": {
         parameters: {
             query?: never;
@@ -388,7 +678,7 @@ export interface paths {
         put?: never;
         /**
          * Crea la ficha del negocio del dueño con sesión
-         * @description Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre ("Panadería La Espiga" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). La ficha se publica de inmediato: sin horarios figura cerrada hasta que el dueño los cargue.
+         * @description Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre ("Panadería La Espiga" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). La ficha nace en estado pending y aparece en el directorio público una vez aprobada por un administrador.
          */
         post: {
             parameters: {
@@ -642,7 +932,7 @@ export interface paths {
         head?: never;
         /**
          * Edita la ficha de un negocio del dueño
-         * @description Panel (US-15, US-16 y US-17). Con sesión del dueño de ese negocio: sin sesión, 401; sobre el negocio de otro dueño, 403 (US-14). Se manda solo lo que cambia; el cuerpo tiene que traer al menos un dato. El slug no cambia aunque se edite el nombre (RN-05). description en null o vacía borra la descripción. En channels, un canal sin la clave queda como está y con null se borra; si se manda, value e isPublic van los dos. paymentMethods reemplaza la lista entera. lat (-90 a 90) y lng (-180 a 180) (US-18) son la ubicación del negocio, el pin del mapa público: van juntas, y mandar una sola da 400. Sin las claves la ubicación queda como está, y con las dos en null se borra.
+         * @description Panel (US-15, US-16 y US-17). Con sesión del dueño de ese negocio: sin sesión, 401; sobre el negocio de otro dueño, 403 (US-14). Se manda solo lo que cambia; el cuerpo tiene que traer al menos un dato. El slug no cambia aunque se edite el nombre (RN-05). description en null o vacía borra la descripción. En channels, un canal sin la clave queda como está y con null se borra; si se manda, value e isPublic van los dos. paymentMethods reemplaza la lista entera. lat (-90 a 90) y lng (-180 a 180) (US-18) son la ubicación del negocio, el pin del mapa público: van juntas, y mandar una sola da 400. Sin las claves la ubicación queda como está, y con las dos en null se borra. Si el negocio estaba rechazado (rejected), al editar vuelve a pending y limpia rejectionReason para una nueva revisión.
          */
         patch: {
             parameters: {
@@ -2141,6 +2431,13 @@ export interface components {
             /** @example una-clave-segura */
             password: string;
         };
+        RejectBusinessBody: {
+            /**
+             * @description Motivo opcional del rechazo, hasta 200 caracteres. Vacío o null se guarda como null
+             * @example Falta completar los datos de contacto.
+             */
+            reason?: string | null;
+        };
         CreateBusinessBody: {
             name: string;
             /**
@@ -2380,6 +2677,61 @@ export interface components {
              */
             role: "owner" | "admin" | "customer";
         };
+        AdminBusinessListResponse: {
+            data: components["schemas"]["AdminBusinessItem"][];
+        };
+        /**
+         * @example {
+         *       "slug": "panaderia-la-espiga",
+         *       "name": "Panadería La Espiga",
+         *       "description": "Pan casero, facturas y tortas por encargo.",
+         *       "photoUrl": null,
+         *       "approvalStatus": "pending",
+         *       "rejectionReason": null,
+         *       "createdAt": "2026-12-08T11:00:00.000Z",
+         *       "category": {
+         *         "slug": "panaderia",
+         *         "name": "Panadería"
+         *       },
+         *       "locality": {
+         *         "slug": "mantilla",
+         *         "name": "Mantilla",
+         *         "province": "Corrientes"
+         *       },
+         *       "owner": {
+         *         "email": "owner1@example.com",
+         *         "name": "Juan Pérez"
+         *       }
+         *     }
+         */
+        AdminBusinessItem: {
+            slug: string;
+            name: string;
+            description: string | null;
+            photoUrl: string | null;
+            /** @enum {string} */
+            approvalStatus: "pending" | "approved" | "rejected";
+            rejectionReason: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            category: {
+                slug: string;
+                name: string;
+            };
+            locality: {
+                slug: string;
+                name: string;
+                province: string;
+            };
+            owner: {
+                /** Format: email */
+                email: string;
+                name: string | null;
+            };
+        };
+        AdminBusinessActionResponse: {
+            business: components["schemas"]["AdminBusinessItem"];
+        };
         /**
          * @example {
          *       "data": [
@@ -2519,6 +2871,8 @@ export interface components {
          *       ],
          *       "offersDelivery": true,
          *       "isPaused": false,
+         *       "approvalStatus": "approved",
+         *       "rejectionReason": null,
          *       "lat": -28.7506,
          *       "lng": -58.6537,
          *       "ratingAverage": 4.5,
@@ -2547,6 +2901,13 @@ export interface components {
             paymentMethods: ("cash" | "transfer" | "card" | "mercado_pago")[];
             offersDelivery: boolean;
             isPaused: boolean;
+            /**
+             * @description Estado de moderación del negocio: pending (en revisión), approved (visible al público) o rejected (rechazado)
+             * @enum {string}
+             */
+            approvalStatus: "pending" | "approved" | "rejected";
+            /** @description Motivo del rechazo cargado por el administrador, o null */
+            rejectionReason: string | null;
             lat: number | null;
             lng: number | null;
             /** @description Promedio de calificaciones redondeado a 1 decimal, o null si no tiene reseñas */

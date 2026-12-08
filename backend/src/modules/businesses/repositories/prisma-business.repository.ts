@@ -80,8 +80,9 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 
   // Cada filtro suma una condición y el negocio tiene que cumplirlas todas.
+  // Solo los negocios aprobados son visibles en el directorio público.
   private async toWhere(filters: BusinessListFilters): Promise<Prisma.BusinessWhereInput> {
-    const conditions: Prisma.BusinessWhereInput[] = [];
+    const conditions: Prisma.BusinessWhereInput[] = [{ approvalStatus: 'approved' }];
     if (filters.category) conditions.push({ category: { slug: filters.category } });
     if (filters.locality) conditions.push({ locality: { slug: filters.locality } });
     if (filters.q !== undefined) {
@@ -117,8 +118,8 @@ export class PrismaBusinessRepository implements BusinessRepository {
   }
 
   async findBySlug(slug: string): Promise<BusinessDetailEntry | null> {
-    const row = await this.prisma.business.findUnique({
-      where: { slug },
+    const row = await this.prisma.business.findFirst({
+      where: { slug, approvalStatus: 'approved' },
       select: {
         id: true,
         slug: true,

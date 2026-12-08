@@ -1,4 +1,5 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
+import { AdminModerationPage } from '../modules/admin-moderation';
 import { LoginPage, ProtectedRoute, RegisterPage } from '../modules/auth';
 import { BusinessStatusPage } from '../modules/business-status';
 import { BusinessProfilePage } from '../modules/businesses';
@@ -18,7 +19,7 @@ export const panelRoutes: RouteObject[] = [
       { path: '/ingresar', Component: LoginPage },
       { path: '/registro', Component: RegisterPage },
       {
-        Component: ProtectedRoute,
+        element: <ProtectedRoute allowedRoles={['owner']} />,
         children: [
           {
             Component: PanelLayout,
@@ -27,6 +28,15 @@ export const panelRoutes: RouteObject[] = [
               { path: '/mi-ficha', Component: BusinessProfilePage },
               { path: '/horarios', Component: OpeningHoursPage },
             ],
+          },
+        ],
+      },
+      {
+        element: <ProtectedRoute allowedRoles={['admin']} />,
+        children: [
+          {
+            Component: PanelLayout,
+            children: [{ path: '/admin/solicitudes', Component: AdminModerationPage }],
           },
         ],
       },

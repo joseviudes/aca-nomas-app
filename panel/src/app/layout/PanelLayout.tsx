@@ -1,7 +1,7 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { env } from '../../config/env';
-import { useLogout } from '../../modules/auth';
+import { useLogout, useSession } from '../../modules/auth';
 import {
   OwnerBusinessProvider,
   STATUS_LABELS,
@@ -9,6 +9,7 @@ import {
 } from '../../modules/business-status';
 import { cx } from '../../shared/ui/class-names';
 import {
+  ClipboardCheckIcon,
   ClockIcon,
   ExternalLinkIcon,
   HomeIcon,
@@ -22,10 +23,14 @@ type PanelNavItem = {
   Icon: ComponentType<{ className?: string }>;
 };
 
-const navItems: PanelNavItem[] = [
+const ownerNavItems: PanelNavItem[] = [
   { to: '/', label: 'Inicio', Icon: HomeIcon },
   { to: '/mi-ficha', label: 'Mi ficha', Icon: StoreIcon },
   { to: '/horarios', label: 'Horarios', Icon: ClockIcon },
+];
+
+const adminNavItems: PanelNavItem[] = [
+  { to: '/admin/solicitudes', label: 'Solicitudes', Icon: ClipboardCheckIcon },
 ];
 
 const STATUS_DOT_STYLES = {
@@ -42,13 +47,23 @@ function desktopNavLinkClass(isActive: boolean) {
   );
 }
 
-function PanelShell() {
+interface PanelShellFrameProps {
+  roleLabel: string;
+  mobileSubtitle: string | null;
+  navItems: PanelNavItem[];
+  sidebarSummary?: ReactNode;
+  publicBusinessUrl?: string | null;
+}
+
+function PanelShellFrame({
+  roleLabel,
+  mobileSubtitle,
+  navItems,
+  sidebarSummary,
+  publicBusinessUrl,
+}: PanelShellFrameProps) {
   const { isLoggingOut, logoutError, submitLogout } = useLogout();
-  const { snapshot } = useOwnerBusinessContext();
   const logoutLabel = isLoggingOut ? 'Cerrando sesión…' : 'Cerrar sesión';
-  const publicBusinessUrl = snapshot
-    ? `${env.VITE_WEB_URL}/negocios/${encodeURIComponent(snapshot.business.slug)}`
-    : null;
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
@@ -57,10 +72,8 @@ function PanelShell() {
           <span className="block font-display text-xl leading-none font-bold tracking-tight">
             AcáNomás
           </span>
-          {snapshot && (
-            <p className="mt-0.5 max-w-[200px] truncate text-xs text-paper/80">
-              {snapshot.business.name}
-            </p>
+          {mobileSubtitle && (
+            <p className="mt-0.5 max-w-[200px] truncate text-xs text-paper/80">{mobileSubtitle}</p>
           )}
         </div>
         <button
@@ -80,21 +93,10 @@ function PanelShell() {
             <span className="block font-display text-2xl leading-none font-bold tracking-tight">
               AcáNomás
             </span>
-            <p className="caps-label mt-1.5 text-paper/70">Panel del dueño</p>
+            <p className="caps-label mt-1.5 text-paper/70">{roleLabel}</p>
           </div>
 
-          {snapshot && (
-            <div className="rounded-field border border-paper/15 bg-paper/10 px-3.5 py-3">
-              <p className="truncate text-sm font-semibold text-paper">{snapshot.business.name}</p>
-              <div className="mt-1.5 flex items-center gap-2 text-xs text-paper/80">
-                <span
-                  aria-hidden="true"
-                  className={cx('size-2 rounded-full', STATUS_DOT_STYLES[snapshot.status.state])}
-                />
-                <span>{STATUS_LABELS[snapshot.status.state]}</span>
-              </div>
-            </div>
-          )}
+          {sidebarSummary}
 
           <nav aria-label="Panel" className="flex flex-col gap-1">
             {navItems.map(({ to, label, Icon }) => (
@@ -178,12 +180,64 @@ function PanelShell() {
   );
 }
 
+function OwnerPanelShell() {
+  const { snapshot } = useOwnerBusinessContext();
+  const isApproved = snapshot?.business.approvalStatus === 'approved';
+  const publicBusinessUrl =
+    snapshot && isApproved
+      ? `${env.VITE_WEB_URL}/negocios/${encodeURIComponent(snapshot.business.slug)}`
+      : null;
+
+  return (
+    <PanelShellFrame
+      roleLabel="Panel del dueño"
+      mobileSubtitle={snapshot?.business.name ?? null}
+      navItems={ownerNavItems}
+      publicBusinessUrl={publicBusinessUrl}
+      sidebarSummary={
+        snapshot && (
+          <div className="rounded-field border border-paper/15 bg-paper/10 px-3.5 py-3">
+            <p className="truncate text-sm font-semibold text-paper">{snapshot.business.name}</p>
+            <div className="mt-1.5 flex items-center gap-2 text-xs text-paper/80">
+              <span
+                aria-hidden="true"
+                className={cx('size-2 rounded-full', STATUS_DOT_STYLES[snapshot.status.state])}
+              />
+              <span>{STATUS_LABELS[snapshot.status.state]}</span>
+            </div>
+          </div>
+        )
+      }
+    />
+  );
+}
+
+function AdminPanelShell() {
+  return (
+    <PanelShellFrame
+      roleLabel="Administración"
+      mobileSubtitle="Administración"
+      navItems={adminNavItems}
+    />
+  );
+}
+
 // Estructura del panel (docs/diseno.md, sección 9): en escritorio, menú lateral; en el celular,
 // barra superior con la marca y "Cerrar sesión", y barra de pestañas fija abajo.
 export function PanelLayout() {
+  const { user } = useSession();
+
+  if (user?.role === 'admin') {
+    return <AdminPanelShell />;
+  }
+
+  if (user?.role !== 'owner') {
+    return null;
+  }
+
   return (
     <OwnerBusinessProvider>
-      <PanelShell />
+      <OwnerPanelShell />
     </OwnerBusinessProvider>
   );
 }

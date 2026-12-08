@@ -3,10 +3,12 @@ import swaggerUi from 'swagger-ui-express';
 import { container } from './container.js';
 import type { AuthController } from './modules/auth/controllers/auth.controller.js';
 import { createAuthRouter } from './modules/auth/routes/auth.routes.js';
+import type { AdminBusinessController } from './modules/businesses/controllers/admin-business.controller.js';
 import type { BusinessController } from './modules/businesses/controllers/business.controller.js';
 import type { OwnerBusinessController } from './modules/businesses/controllers/owner-business.controller.js';
 import type { OwnerHoursController } from './modules/businesses/controllers/owner-hours.controller.js';
 import type { OwnerPhotoController } from './modules/businesses/controllers/owner-photo.controller.js';
+import { createAdminBusinessesRouter } from './modules/businesses/routes/admin-businesses.routes.js';
 import { createBusinessesRouter } from './modules/businesses/routes/businesses.routes.js';
 import { createCategoriesRouter } from './modules/businesses/routes/categories.routes.js';
 import {
@@ -28,6 +30,7 @@ export interface ApiRouterOptions {
   apiDocs: boolean;
   // Los arma container.ts. Son opcionales para poder armar la app en pruebas que no usan la base.
   authController?: AuthController;
+  adminBusinessController?: AdminBusinessController;
   businessController?: BusinessController;
   ownerBusinessController?: OwnerBusinessController;
   ownerHoursController?: OwnerHoursController;
@@ -37,6 +40,7 @@ export interface ApiRouterOptions {
   reviewController?: ReviewController;
   requireAuth?: RequestHandler;
   requireOwnerRole?: RequestHandler;
+  requireAdminRole?: RequestHandler;
   requireBusinessOwner?: RequestHandler;
   loginRateLimit?: RequestHandler;
 }
@@ -45,6 +49,7 @@ export interface ApiRouterOptions {
 export function createApiRouter({
   apiDocs,
   authController = container.authController,
+  adminBusinessController = container.adminBusinessController,
   businessController = container.businessController,
   ownerBusinessController = container.ownerBusinessController,
   ownerHoursController = container.ownerHoursController,
@@ -54,6 +59,7 @@ export function createApiRouter({
   reviewController = container.reviewController,
   requireAuth = container.requireAuth,
   requireOwnerRole = container.requireOwnerRole,
+  requireAdminRole = container.requireAdminRole,
   requireBusinessOwner = container.requireBusinessOwner,
   loginRateLimit = container.loginRateLimit,
 }: ApiRouterOptions): Router {
@@ -64,6 +70,10 @@ export function createApiRouter({
   });
 
   router.use('/auth', createAuthRouter(authController, { requireAuth, loginRateLimit }));
+  router.use(
+    '/admin/businesses',
+    createAdminBusinessesRouter(adminBusinessController, { requireAuth, requireAdminRole }),
+  );
   router.use('/businesses', createBusinessesRouter(businessController));
   router.use(
     '/businesses',

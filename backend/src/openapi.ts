@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createDocument, type ZodOpenApiPathsObject } from 'zod-openapi';
 import { authPaths } from './modules/auth/routes/auth.openapi.js';
+import { adminBusinessesPaths } from './modules/businesses/routes/admin-businesses.openapi.js';
 import { businessesPaths } from './modules/businesses/routes/businesses.openapi.js';
 import { categoriesPaths } from './modules/businesses/routes/categories.openapi.js';
 import { ownerHoursPaths } from './modules/businesses/routes/owner-hours.openapi.js';
@@ -45,6 +46,7 @@ export function createOpenApiDocument() {
     paths: {
       ...healthPaths,
       ...authPaths,
+      ...adminBusinessesPaths,
       ...businessesPaths,
       ...ownerHoursPaths,
       ...ownerPhotoPaths,

@@ -60,6 +60,8 @@ describe('business-profile.schema', () => {
       paymentMethods: ['cash'],
       offersDelivery: false,
       isPaused: false,
+      approvalStatus: 'approved',
+      rejectionReason: null,
       lat: null,
       lng: null,
       ratingAverage: null,

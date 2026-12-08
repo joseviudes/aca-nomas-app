@@ -1,5 +1,5 @@
 import type { PrismaClient } from '../../../generated/prisma/client.js';
-import { CHANNEL_TYPES } from '../../../shared/contract/constants.js';
+import { CHANNEL_TYPES, type BusinessApprovalStatus } from '../../../shared/contract/constants.js';
 import { toRatingSummary, type RatingSummary } from '../../../shared/domain/rating.js';
 import type {
   BusinessChanges,
@@ -19,6 +19,8 @@ const OWNER_BUSINESS_SELECT = {
   paymentMethods: true,
   offersDelivery: true,
   isPaused: true,
+  approvalStatus: true,
+  rejectionReason: true,
   latitude: true,
   longitude: true,
   category: { select: { slug: true, name: true } },
@@ -35,6 +37,8 @@ interface OwnerBusinessRow {
   paymentMethods: unknown;
   offersDelivery: boolean;
   isPaused: boolean;
+  approvalStatus: BusinessApprovalStatus;
+  rejectionReason: string | null;
   latitude: number | null;
   longitude: number | null;
   category: { slug: string; name: string };
@@ -56,6 +60,8 @@ function toEntry(row: OwnerBusinessRow, rating: RatingSummary): OwnerBusinessEnt
     paymentMethods: toPaymentMethods(row.paymentMethods),
     offersDelivery: row.offersDelivery,
     isPaused: row.isPaused,
+    approvalStatus: row.approvalStatus,
+    rejectionReason: row.rejectionReason,
     latitude: row.latitude,
     longitude: row.longitude,
     ratingAverage: rating.ratingAverage,
@@ -115,6 +121,14 @@ export class PrismaOwnerBusinessRepository implements OwnerBusinessRepository {
     return row?.id ?? null;
   }
 
+  async findApprovalStatusBySlug(slug: string): Promise<BusinessApprovalStatus | null> {
+    const row = await this.prisma.business.findUnique({
+      where: { slug },
+      select: { approvalStatus: true },
+    });
+    return row?.approvalStatus ?? null;
+  }
+
   // El negocio y sus canales se guardan juntos: o queda todo o no queda nada.
   async create(data: NewBusiness): Promise<OwnerBusinessEntry> {
     const row = await this.prisma.business.create({
@@ -127,6 +141,7 @@ export class PrismaOwnerBusinessRepository implements OwnerBusinessRepository {
         description: data.description,
         paymentMethods: data.paymentMethods,
         offersDelivery: data.offersDelivery,
+        approvalStatus: 'pending',
         contactChannels: { create: data.channels },
       },
       select: OWNER_BUSINESS_SELECT,
@@ -147,6 +162,8 @@ export class PrismaOwnerBusinessRepository implements OwnerBusinessRepository {
           description: changes.description,
           paymentMethods: changes.paymentMethods,
           offersDelivery: changes.offersDelivery,
+          approvalStatus: changes.approvalStatus,
+          rejectionReason: changes.rejectionReason,
           // Las dos coordenadas se escriben juntas o se borran juntas: el check de la base lo exige.
           ...(changes.location !== undefined && {
             latitude: changes.location?.latitude ?? null,

@@ -41,8 +41,8 @@ export class PrismaReviewRepository implements ReviewRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async findBusinessBySlug(slug: string): Promise<ReviewBusinessRef | null> {
-    const business = await this.prisma.business.findUnique({
-      where: { slug },
+    const business = await this.prisma.business.findFirst({
+      where: { slug, approvalStatus: 'approved' },
       select: { id: true, ownerId: true },
     });
     return business ?? null;

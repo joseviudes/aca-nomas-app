@@ -67,6 +67,9 @@ export const ownerContactChannelSchema = z.object({
   isPublic: z.boolean(),
 });
 
+// Estado de moderación del comercio antes de publicarse en la web pública.
+export const businessApprovalStatusSchema = z.enum(['pending', 'approved', 'rejected']);
+
 // Ficha del negocio del dueño (US-15, US-16, US-17 y US-18).
 export const ownerBusinessSchema = z.object({
   slug: z.string().min(1),
@@ -82,6 +85,8 @@ export const ownerBusinessSchema = z.object({
   paymentMethods: z.array(paymentMethodSchema),
   offersDelivery: z.boolean(),
   isPaused: z.boolean(),
+  approvalStatus: businessApprovalStatusSchema,
+  rejectionReason: z.string().nullable(),
   lat: latitudeSchema.nullable(),
   lng: longitudeSchema.nullable(),
   ratingAverage: z.number().nullable(),
@@ -205,6 +210,7 @@ export type LocalitySummary = z.infer<typeof localitySummarySchema>;
 export type LocalityOption = z.infer<typeof localityOptionSchema>;
 export type LocalityListResponse = z.infer<typeof localityListResponseSchema>;
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
+export type BusinessApprovalStatus = z.infer<typeof businessApprovalStatusSchema>;
 export type OwnerContactChannel = z.infer<typeof ownerContactChannelSchema>;
 export type OwnerBusiness = z.infer<typeof ownerBusinessSchema>;
 export type OwnerBusinessListResponse = z.infer<typeof ownerBusinessListResponseSchema>;
