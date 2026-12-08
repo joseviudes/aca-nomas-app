@@ -36,7 +36,12 @@ test.describe('listado', () => {
     await expect(businessCard(page, CAFE.name)).toBeVisible();
     await expect(businessCard(page, BAKERY.name)).toBeVisible();
     // Los negocios del seed tienen foto WebP precargada.
-    await expect(businessCard(page, BAKERY.name).locator('img')).toBeVisible();
+    await expect(
+      page
+        .getByRole('article')
+        .filter({ has: businessCard(page, BAKERY.name) })
+        .locator('img'),
+    ).toBeVisible();
     // Acceso discreto para dueños en el pie hacia el panel.
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'Acceso al panel' })).toHaveAttribute(
