@@ -4,15 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FavoriteButton } from '@/modules/favorites/components/FavoriteButton';
 import { FavoritesProvider } from '@/modules/favorites/hooks/favorites-context';
 
-const pushMock = vi.fn();
+const openAuthModalMock = vi.fn();
 let authState: {
   status: 'loading' | 'authenticated' | 'guest';
   user: { id: string; email: string; role: 'customer' } | null;
-} = { status: 'guest', user: null };
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: pushMock }),
-}));
+  openAuthModal: (mode: 'login' | 'register', options?: { hint?: string }) => void;
+} = { status: 'guest', user: null, openAuthModal: openAuthModalMock };
 
 vi.mock('@/modules/auth', () => ({
   useAuth: () => authState,
@@ -29,12 +26,11 @@ vi.mock('@/modules/favorites/api/favorites.api', () => ({
 }));
 
 beforeEach(() => {
-  pushMock.mockReset();
+  openAuthModalMock.mockReset();
   listFavoritesMock.mockReset();
   addFavoriteMock.mockReset();
   removeFavoriteMock.mockReset();
-  window.history.replaceState({}, '', '/negocios/panaderia-la-espiga');
-  authState = { status: 'guest', user: null };
+  authState = { status: 'guest', user: null, openAuthModal: openAuthModalMock };
 });
 
 afterEach(() => {
@@ -42,7 +38,7 @@ afterEach(() => {
 });
 
 describe('FavoritesProvider', () => {
-  it('redirects guests to /ingresar with siguiente when toggling a favorite', () => {
+  it('opens the auth modal with a contextual hint when guests toggle a favorite', () => {
     render(
       <FavoritesProvider>
         <FavoriteButton slug="panaderia-la-espiga" businessName="Panadería La Espiga" />
@@ -54,7 +50,9 @@ describe('FavoritesProvider', () => {
     });
     fireEvent.click(button);
 
-    expect(pushMock).toHaveBeenCalledWith('/ingresar?siguiente=%2Fnegocios%2Fpanaderia-la-espiga');
+    expect(openAuthModalMock).toHaveBeenCalledWith('login', {
+      hint: 'Ingresá o creá tu cuenta para guardar negocios favoritos.',
+    });
     expect(addFavoriteMock).not.toHaveBeenCalled();
   });
 
@@ -62,6 +60,7 @@ describe('FavoritesProvider', () => {
     authState = {
       status: 'authenticated',
       user: { id: 'u1', email: 'vecino@ejemplo.com', role: 'customer' },
+      openAuthModal: openAuthModalMock,
     };
     listFavoritesMock.mockResolvedValue({
       data: [{ slug: 'kiosco-el-recreo' }],
@@ -99,6 +98,7 @@ describe('FavoritesProvider', () => {
     authState = {
       status: 'authenticated',
       user: { id: 'u1', email: 'vecino@ejemplo.com', role: 'customer' },
+      openAuthModal: openAuthModalMock,
     };
     listFavoritesMock.mockResolvedValue({ data: [], page: 1, limit: 100, total: 0 });
     addFavoriteMock.mockRejectedValue(new Error('network'));

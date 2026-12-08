@@ -12,7 +12,7 @@ type AccountMenuProps = {
 
 // Menú desplegable de cuenta en el encabezado (estilo Airbnb en móvil: hamburguesa + usuario).
 export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) {
-  const { status, user, logout } = useAuth();
+  const { status, user, logout, openAuthModal } = useAuth();
   const [open, setOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -163,22 +163,28 @@ export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) 
             </div>
           ) : (
             <div className="flex flex-col gap-1">
-              <Link
-                href="/ingresar"
+              <button
+                type="button"
                 role="menuitem"
-                onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center rounded-field px-3 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-mint hover:text-brand"
+                onClick={() => {
+                  setOpen(false);
+                  openAuthModal('login');
+                }}
+                className="flex min-h-11 w-full cursor-pointer items-center rounded-field px-3 text-left text-sm font-semibold text-ink transition-colors duration-150 hover:bg-mint hover:text-brand"
               >
                 Iniciar sesión
-              </Link>
-              <Link
-                href="/registro"
+              </button>
+              <button
+                type="button"
                 role="menuitem"
-                onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center rounded-field px-3 text-sm font-semibold text-brand transition-colors duration-150 hover:bg-mint"
+                onClick={() => {
+                  setOpen(false);
+                  openAuthModal('register');
+                }}
+                className="flex min-h-11 w-full cursor-pointer items-center rounded-field px-3 text-left text-sm font-semibold text-brand transition-colors duration-150 hover:bg-mint"
               >
                 Crear cuenta
-              </Link>
+              </button>
             </div>
           )}
 

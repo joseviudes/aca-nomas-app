@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '@/modules/auth';
 import { Button } from '@/shared/ui/Button';
@@ -55,7 +54,7 @@ export function BusinessReviewsSection({
   initialRatingAverage,
   initialRatingCount,
 }: BusinessReviewsSectionProps) {
-  const { status: authStatus, user } = useAuth();
+  const { status: authStatus, user, openAuthModal } = useAuth();
   const isAuthenticated = authStatus === 'authenticated' && user !== null;
   const userId = isAuthenticated ? user.id : null;
 
@@ -93,7 +92,6 @@ export function BusinessReviewsSection({
   const rating = draft ? draft.rating : (ownReview?.rating ?? 0);
   const displayRating = hoveredRating ?? rating;
   const comment = draft ? draft.comment : (ownReview?.comment ?? '');
-  const loginHref = `/ingresar?siguiente=${encodeURIComponent(`/negocios/${slug}`)}`;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -260,12 +258,17 @@ export function BusinessReviewsSection({
           <p className="text-sm text-muted-strong">
             Iniciá sesión para dejar tu calificación y ayudar a otros vecinos.
           </p>
-          <Link
-            href={loginHref}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-brand px-4 text-sm font-bold text-paper transition-opacity duration-150 hover:opacity-90"
+          <button
+            type="button"
+            onClick={() =>
+              openAuthModal('login', {
+                hint: 'Ingresá o creá tu cuenta para dejar tu calificación.',
+              })
+            }
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-brand px-4 text-sm font-bold text-paper transition-opacity duration-150 hover:opacity-90"
           >
             Iniciar sesión para calificar
-          </Link>
+          </button>
         </div>
       )}
 

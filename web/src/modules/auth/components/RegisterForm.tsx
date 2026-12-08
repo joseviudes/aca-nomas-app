@@ -9,11 +9,17 @@ type RegisterFormProps = {
   onSubmit: (values: RegisterFormValues) => Promise<void> | void;
   isSubmitting: boolean;
   serverError: string | null;
+  idPrefix?: string;
 };
 
 type FieldErrors = Partial<Record<keyof RegisterFormValues, string>>;
 
-export function RegisterForm({ onSubmit, isSubmitting, serverError }: RegisterFormProps) {
+export function RegisterForm({
+  onSubmit,
+  isSubmitting,
+  serverError,
+  idPrefix = 'register',
+}: RegisterFormProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,7 +55,7 @@ export function RegisterForm({ onSubmit, isSubmitting, serverError }: RegisterFo
       )}
 
       <Input
-        id="register-name"
+        id={`${idPrefix}-name`}
         label="Tu nombre"
         type="text"
         autoComplete="name"
@@ -62,7 +68,7 @@ export function RegisterForm({ onSubmit, isSubmitting, serverError }: RegisterFo
       />
 
       <Input
-        id="register-email"
+        id={`${idPrefix}-email`}
         label="Correo electrónico"
         type="email"
         autoComplete="email"
@@ -74,7 +80,7 @@ export function RegisterForm({ onSubmit, isSubmitting, serverError }: RegisterFo
       />
 
       <Input
-        id="register-password"
+        id={`${idPrefix}-password`}
         label="Contraseña"
         type="password"
         autoComplete="new-password"

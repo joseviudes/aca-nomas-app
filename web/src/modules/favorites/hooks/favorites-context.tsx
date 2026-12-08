@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import {
   createContext,
   useCallback,
@@ -39,8 +38,7 @@ const defaultFavoritesContext: FavoritesContextValue = {
 const FavoritesContext = createContext<FavoritesContextValue>(defaultFavoritesContext);
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
-  const { status, user } = useAuth();
-  const router = useRouter();
+  const { status, user, openAuthModal } = useAuth();
 
   const [loaded, setLoaded] = useState<LoadedFavorites | null>(null);
   const [pendingSlugs, setPendingSlugs] = useState<Set<string>>(() => new Set());
@@ -86,11 +84,9 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const toggleFavorite = useCallback(
     async (slug: string) => {
       if (!userId) {
-        const nextPath =
-          typeof window !== 'undefined' && window.location.pathname
-            ? `${window.location.pathname}${window.location.search}`
-            : '/';
-        router.push(`/ingresar?siguiente=${encodeURIComponent(nextPath)}`);
+        openAuthModal('login', {
+          hint: 'Ingresá o creá tu cuenta para guardar negocios favoritos.',
+        });
         return;
       }
 
@@ -135,7 +131,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [favoriteSlugs, router, userId],
+    [favoriteSlugs, openAuthModal, userId],
   );
 
   const value = useMemo<FavoritesContextValue>(

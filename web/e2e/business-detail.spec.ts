@@ -20,8 +20,10 @@ test.describe('ficha', () => {
     await expect(page.getByRole('link', { name: 'Cómo llegar' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Horario' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Pagos y entregas' })).toBeVisible();
-    // Los negocios del seed no tienen foto: la ficha muestra el ícono editorial del rubro.
-    await expect(page.getByRole('article').getByTestId('business-photo-placeholder')).toBeVisible();
+    // Los negocios del seed tienen foto WebP precargada en la ficha.
+    await expect(
+      page.getByRole('article').getByRole('img', { name: `Foto de ${CAFE.name}` }),
+    ).toBeVisible();
     await expectNoHorizontalScroll(page);
   });
 

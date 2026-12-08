@@ -78,6 +78,54 @@ const LOCALITIES = [
     longitude: -59.0445,
     timezone: 'America/Argentina/Buenos_Aires',
   },
+  {
+    slug: 'mercedes',
+    name: 'Mercedes',
+    province: 'Corrientes',
+    latitude: -29.1842,
+    longitude: -58.0752,
+    timezone: 'America/Argentina/Buenos_Aires',
+  },
+  {
+    slug: 'paso-de-los-libres',
+    name: 'Paso de los Libres',
+    province: 'Corrientes',
+    latitude: -29.7125,
+    longitude: -57.0877,
+    timezone: 'America/Argentina/Buenos_Aires',
+  },
+  {
+    slug: 'curuzu-cuatia',
+    name: 'Curuzú Cuatiá',
+    province: 'Corrientes',
+    latitude: -29.7917,
+    longitude: -58.0546,
+    timezone: 'America/Argentina/Buenos_Aires',
+  },
+  {
+    slug: 'santo-tome',
+    name: 'Santo Tomé',
+    province: 'Corrientes',
+    latitude: -28.5494,
+    longitude: -56.0408,
+    timezone: 'America/Argentina/Buenos_Aires',
+  },
+  {
+    slug: 'esquina',
+    name: 'Esquina',
+    province: 'Corrientes',
+    latitude: -30.0144,
+    longitude: -59.5272,
+    timezone: 'America/Argentina/Buenos_Aires',
+  },
+  {
+    slug: 'empedrado',
+    name: 'Empedrado',
+    province: 'Corrientes',
+    latitude: -27.9517,
+    longitude: -58.8069,
+    timezone: 'America/Argentina/Buenos_Aires',
+  },
 ] as const;
 
 type LocalitySlug = (typeof LOCALITIES)[number]['slug'];
@@ -111,12 +159,12 @@ interface SeedBusiness {
   contactChannels: Prisma.ContactChannelCreateWithoutBusinessInput[];
 }
 
-const LOCALITY_CENTERS: Record<LocalitySlug, { latitude: number; longitude: number }> = {
-  mantilla: { latitude: -28.7514, longitude: -58.6531 },
-  'corrientes-capital': { latitude: -27.4692, longitude: -58.8306 },
-  goya: { latitude: -29.1444, longitude: -59.265 },
-  'bella-vista': { latitude: -28.5082, longitude: -59.0445 },
-};
+const LOCALITY_CENTERS = Object.fromEntries(
+  LOCALITIES.map((locality) => [
+    locality.slug,
+    { latitude: locality.latitude, longitude: locality.longitude },
+  ]),
+) as Record<LocalitySlug, { latitude: number; longitude: number }>;
 
 // Ubica un negocio a pocas cuadras del centro de su localidad: cada 0.001 grados son unos 110 m.
 function near(
@@ -488,6 +536,60 @@ const REVIEWS: SeedReview[] = [
     customerEmail: 'customer3@example.com',
     rating: 5,
     comment: 'Café de especialidad excelente y linda vista.',
+  },
+  {
+    businessSlug: 'cafe-de-la-estacion',
+    customerEmail: 'customer1@example.com',
+    rating: 5,
+    comment: 'Muy rico el café y súper tranquilo para merendar frente a la plaza.',
+  },
+  {
+    businessSlug: 'cafe-de-la-estacion',
+    customerEmail: 'customer3@example.com',
+    rating: 4,
+    comment: null,
+  },
+  {
+    businessSlug: 'verduleria-los-naranjos',
+    customerEmail: 'customer2@example.com',
+    rating: 5,
+    comment: 'Fruta siempre fresca y buena atención.',
+  },
+  {
+    businessSlug: 'kiosco-la-esquina',
+    customerEmail: 'customer3@example.com',
+    rating: 4,
+    comment: null,
+  },
+  {
+    businessSlug: 'rotiseria-sabores-del-litoral',
+    customerEmail: 'customer1@example.com',
+    rating: 5,
+    comment: 'Las tartas caseras del mediodía son un diez.',
+  },
+  {
+    businessSlug: 'farmacia-san-juan',
+    customerEmail: 'customer2@example.com',
+    rating: 4,
+    comment: 'Rápida atención y aceptan varias obras sociales.',
+  },
+  {
+    businessSlug: 'panaderia-trigo-dorado',
+    customerEmail: 'customer2@example.com',
+    rating: 5,
+    comment: 'El chipá recién salido del horno es imperdible.',
+  },
+  {
+    businessSlug: 'panaderia-trigo-dorado',
+    customerEmail: 'customer3@example.com',
+    rating: 5,
+    comment: 'Muy buenos bizcochos y pan francés.',
+  },
+  {
+    businessSlug: 'verduleria-la-naranja',
+    customerEmail: 'customer1@example.com',
+    rating: 4,
+    comment: 'Excelentes naranjas de quinta y precios accesibles.',
   },
 ];
 
