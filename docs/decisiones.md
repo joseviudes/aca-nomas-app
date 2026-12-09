@@ -59,6 +59,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.51    | 09/12/2026 | José            | Agrega y acepta D-71: hosting del primer despliegue (Vercel para la web y el panel, Render para la API) y cookie entre dominios. Cierra esos dos temas en D-20 |
 | 0.52    | 09/12/2026 | José            | Agrega y acepta D-72: RLS en todas las tablas con una migración de Prisma y una prueba que exige RLS en las tablas nuevas. Cumple la tarea asociada de D-04 |
 | 0.53    | 09/12/2026 | José            | Agrega y acepta D-73: correos del despliegue con el remitente de prueba de Resend y su alcance para la demo. Completa D-71 |
+| 0.54    | 09/12/2026 | José            | Agrega y acepta D-74: la extensión `unaccent` pasa al esquema `extensions` en Supabase con una migración de Prisma. Corrige la nota de D-55 sobre el esquema |
 
 ## Índice
 
@@ -137,6 +138,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-71 | Hosting del primer despliegue: Vercel (web y panel), Render (API) y cookie entre dominios | Aceptada |
 | D-72 | Seguridad a nivel de fila (RLS) en todas las tablas, con una migración de Prisma | Aceptada |
 | D-73 | Correos del despliegue con el remitente de prueba de Resend | Aceptada |
+| D-74 | La extensión `unaccent` pasa al esquema `extensions` en Supabase, con una migración de Prisma | Aceptada |
 
 ---
 
@@ -733,7 +735,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:**
   - `unaccent` también iguala la `ñ` con la `n`: "nino" encuentra "Niño".
   - Como `unaccent` no es inmutable, la búsqueda no usa índices y recorre todos los negocios. Alcanza para los de una localidad (D-22). Si el catálogo crece mucho, se revisa esta decisión.
-  - En Supabase, la extensión se crea en el esquema `extensions`. Antes del primer despliegue hay que comprobar que la API la encuentra (tarea de EP-06 sobre Supabase). Si no, se llama como `extensions.unaccent`.
+  - ~~En Supabase, la extensión se crea en el esquema `extensions`.~~ **Corregido en D-74:** sin indicar esquema, `CREATE EXTENSION` la deja en `public`, y D-74 la mueve a `extensions`. La API la encuentra en los dos, porque la llamada va sin calificar y el `search_path` de Supabase incluye ambos.
   - Surgió en US-02.
 
 ## D-56 Pruebas de punta a punta de la web con Playwright
@@ -1137,3 +1139,20 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **`example.com` no sirve** como destinatario (Resend responde `422`), así que `ADMIN_NOTIFICATION_EMAIL` no puede quedar con el valor de desarrollo.
   - Los correos desde `resend.dev` suelen caer en spam: se revisa esa carpeta antes de la demo.
   - La prueba manual y los pasos de la cuenta están en `docs/guia-de-despliegue.md`.
+
+## D-74 La extensión `unaccent` pasa al esquema `extensions` en Supabase, con una migración de Prisma
+
+- **Decisión:**
+  - **Migración nueva** (`20261209140000_move_unaccent_to_extensions`) que ejecuta `ALTER EXTENSION unaccent SET SCHEMA extensions`, y solo si el esquema `extensions` existe y la extensión está en `public`. En Supabase la mueve; en el PostgreSQL local de Docker y en la CI no hace nada.
+  - **Sin cambios de código.** `PrismaBusinessRepository.findIdsMatching` sigue llamando a `unaccent(...)` sin calificar. `PrismaPg` no fija un `search_path` propio y el de Supabase es `"$user", public, extensions`, así que la función se encuentra en cualquiera de los dos esquemas.
+  - **La migración de D-55 no se toca** (D-39): sigue creando la extensión sin indicar esquema.
+- **Motivo:** al verificar el despliegue en Supabase se vio que `unaccent` quedó en `public`, no en `extensions` como decía D-55. El Security Advisor lo marca como «Extension in Public», porque lo que vive en `public` queda expuesto por la Data API (D-72). `unaccent` solo transforma texto y no da acceso a datos, pero conviene que `public` quede solo con las tablas del modelo. Con la migración, el cambio queda versionado y se repite igual en cualquier proyecto de Supabase.
+- **Descartado:**
+  - **Aceptar el aviso.** Es inocuo, pero deja una advertencia permanente en el panel que hay que explicar cada vez.
+  - **Moverla a mano desde el SQL Editor.** No queda en el repositorio y un proyecto nuevo repetiría el problema (el mismo motivo de D-72).
+  - **Llamar a `extensions.unaccent` en el código.** Rompería el PostgreSQL local de Docker y la CI, donde ese esquema no existe.
+  - **Editar la migración de D-55.** Ya está en `develop` y en Supabase (D-39).
+- **Nota:**
+  - Se revierte con `ALTER EXTENSION unaccent SET SCHEMA public;`.
+  - Si algún día la API usa un rol o una conexión con otro `search_path` que no incluya `extensions`, la búsqueda de texto falla. Hay que revisar esta decisión.
+  - Completa D-55.
