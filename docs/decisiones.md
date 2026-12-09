@@ -57,6 +57,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.49    | 03/12/2026 | José            | Agrega y acepta D-69: ubicación del negocio (`lat` y `lng` en el listado, en la ficha del dueño y al editar), de US-07·18 BE. Completa D-13 y D-67 |
 | 0.50    | 05/12/2026 | Equipo AcáNomás | Agrega y acepta D-70: múltiples localidades (`GET /api/localities`, filtro `locality` en `GET /api/businesses` y seed ampliado) |
 | 0.51    | 09/12/2026 | José            | Agrega y acepta D-71: hosting del primer despliegue (Vercel para la web y el panel, Render para la API) y cookie entre dominios. Cierra esos dos temas en D-20 |
+| 0.52    | 09/12/2026 | José            | Agrega y acepta D-72: RLS en todas las tablas con una migración de Prisma y una prueba que exige RLS en las tablas nuevas. Cumple la tarea asociada de D-04 |
 
 ## Índice
 
@@ -133,6 +134,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-69 | Ubicación del negocio: `lat` y `lng` en el listado, en la ficha del dueño y al editar | Aceptada                                                  |
 | D-70 | Múltiples localidades: `GET /api/localities`, filtro `locality` en `GET /api/businesses` y seed ampliado | Aceptada |
 | D-71 | Hosting del primer despliegue: Vercel (web y panel), Render (API) y cookie entre dominios | Aceptada |
+| D-72 | Seguridad a nivel de fila (RLS) en todas las tablas, con una migración de Prisma | Aceptada |
 
 ---
 
@@ -164,7 +166,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Tareas asociadas:**
   - Mismo major de PostgreSQL que Supabase.
   - Dos URLs de conexión en Supabase (pooler para la app, directa para migraciones).
-  - Activar RLS en todas las tablas antes del primer despliegue.
+  - Activar RLS en todas las tablas antes del primer despliegue (resuelta en D-72).
   - Seed con datos de prueba y `migrate reset` para volver al estado inicial.
 
 ## D-05 Prisma como ORM
@@ -1094,3 +1096,24 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Pausa de Supabase:** el plan gratuito pausa los proyectos que pasan una semana sin actividad. Se revisa antes de la demo.
   - **Límites de los planes gratuitos:** se confirman al crear cada cuenta, porque pueden cambiar. Si alguno deja de ser gratuito, se reabre esta decisión.
   - La imagen de producción de la API (el `Dockerfile` actual es solo de desarrollo, D-26) se define en la tarea de despliegue.
+
+## D-72 Seguridad a nivel de fila (RLS) en todas las tablas, con una migración de Prisma
+
+- **Decisión:**
+  - **RLS activo en las 9 tablas del esquema `public`:** `localities`, `categories`, `users`, `businesses`, `opening_hours`, `contact_channels`, `favorites`, `business_reviews` y `_prisma_migrations`. No se crea ninguna política: sin políticas, los roles `anon` y `authenticated` de Supabase no ven ni cambian ninguna fila.
+  - **Segunda capa:** la misma migración quita todos los permisos de tabla y de secuencia a `anon` y `authenticated`, y los permisos por defecto de las tablas que se creen después. No toca `service_role`, que usa la API para Supabase Storage.
+  - **Va en una migración de Prisma** (`20261209120000_enable_row_level_security`), no a mano en el SQL Editor de Supabase. Así queda versionada y se repite igual en producción y en cualquier otro proyecto de Supabase.
+  - **Funciona también en Docker y en la CI**, donde no existen `anon` ni `authenticated`: activar RLS no necesita esos roles, y la revocación de permisos corre solo si existen.
+  - **Una prueba unitaria estática** (`backend/tests/unit/prisma/migrations-rls.test.ts`) lee los `migration.sql` y falla si una migración crea una tabla sin su línea `ENABLE ROW LEVEL SECURITY`. Cada tabla nueva suma su propia línea.
+- **Motivo:** Supabase publica el esquema `public` por una API REST (Data API) que cualquiera puede llamar con la clave `anon`, que es pública por diseño. AcáNomás no usa esa API: la API propia entra con Prisma como `postgres`, el dueño de las tablas, que se salta RLS. Entonces RLS no cambia nada para la aplicación y cierra por completo la puerta que no se usa. El repositorio es público y la base guarda datos de los dueños, así que no se deja a la configuración por defecto.
+- **Descartado:**
+  - **Ejecutar el SQL a mano en Supabase.** No queda en el repositorio y hay que acordarse en cada proyecto nuevo.
+  - **Solo activar RLS, sin quitar permisos.** Es una sola capa: una política agregada por error abriría la tabla.
+  - **`FORCE ROW LEVEL SECURITY`.** Haría que RLS también valga para el dueño de la tabla y rompería a Prisma.
+  - **Una prueba de integración contra Postgres.** Las pruebas de `backend/` no usan base (usan repositorios en memoria): obligaría a todos a tener Docker levantado para correr `npm test`.
+  - **Desactivar la Data API del proyecto.** No alcanza como única defensa: depende de un interruptor del panel y no del repositorio.
+- **Nota:**
+  - La opción **Enable RLS on new tables automatically** de Supabase activa RLS en las tablas nuevas, pero solo en ese proyecto. La migración y la prueba cubren el resto.
+  - Cualquier tabla nueva (en una migración posterior) sigue necesitando su línea `ENABLE ROW LEVEL SECURITY`. La prueba lo exige.
+  - La API sigue entrando con el usuario `postgres`. Si algún día se usa otro rol con la API, hay que revisar este cambio (un rol sin `BYPASSRLS` que no sea dueño de las tablas dejaría de ver filas).
+  - Esta decisión cumple la tarea asociada de D-04 («Activar RLS en todas las tablas antes del primer despliegue»).
