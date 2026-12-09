@@ -8,6 +8,7 @@ Pasos para poner AcáNomás en línea con el hosting elegido en D-71: Supabase p
 |---|---|---|---|
 | 0.1 | 09/12/2026 | José | Versión inicial: proyecto de Supabase y migraciones de Prisma |
 | 0.2 | 09/12/2026 | José | Suma la sección de RLS (D-72): cómo aplicar la migración y cómo verificar que `anon` y `authenticated` no acceden |
+| 0.3 | 09/12/2026 | José | Suma la sección de Supabase Storage (D-68): bucket público, clave secreta y prueba manual de subida, lectura y borrado |
 
 ## Índice
 
@@ -19,6 +20,10 @@ Pasos para poner AcáNomás en línea con el hosting elegido en D-71: Supabase p
   - [Cargar los datos iniciales](#cargar-los-datos-iniciales)
   - [Comprobar que quedó bien](#comprobar-que-quedó-bien)
   - [Activar RLS](#activar-rls)
+- [Supabase: las fotos (Storage)](#supabase-las-fotos-storage)
+  - [Crear el bucket](#crear-el-bucket)
+  - [Copiar la URL y la clave](#copiar-la-url-y-la-clave)
+  - [Probar a mano](#probar-a-mano)
 - [Problemas comunes](#problemas-comunes)
 
 ## Antes de empezar
@@ -171,6 +176,69 @@ Además, en el panel de Supabase, **Advisors > Security Advisor** no debería ma
 
 **Tablas nuevas en el futuro:** cada migración que cree una tabla debe sumar su línea `ALTER TABLE "<tabla>" ENABLE ROW LEVEL SECURITY;`. La prueba `backend/tests/unit/prisma/migrations-rls.test.ts` falla si falta.
 
+## Supabase: las fotos (Storage)
+
+Las fotos de los negocios se guardan en un bucket de Supabase Storage (D-68). La API sube y borra con una clave secreta; el navegador las lee por la URL pública del bucket, sin clave.
+
+### Crear el bucket
+
+1. En el panel de Supabase, abrí **Storage > New bucket**.
+2. Nombre: `business-photos`.
+3. Activá **Public bucket**. Las fotos son públicas por diseño (la ficha las muestra a cualquiera).
+4. Guardá. No hace falta crear políticas: la API usa la clave secreta y se salta RLS; la lectura pública la da el propio bucket.
+
+### Copiar la URL y la clave
+
+1. **Project URL**: en **Project Settings > Data API** (o en **Connect**). Tiene la forma `https://<proyecto>.supabase.co`.
+2. **Clave secreta**: en **Project Settings > API Keys**. Hay dos formatos y la API acepta los dos:
+   - **Nueva:** empieza con `sb_secret_`. Es la que Supabase muestra hoy.
+   - **Clásica:** la `service_role`, un JWT que empieza con `eyJ`. Puede aparecer en la pestaña de claves legacy.
+3. Guardalas en el administrador de contraseñas. La clave es secreta: **nunca** va al repositorio, a un PR, a una captura ni al navegador.
+
+Las variables se cargan en Render al desplegar la API:
+
+| Variable | Valor |
+|---|---|
+| `STORAGE_DRIVER` | `supabase` |
+| `SUPABASE_URL` | La Project URL, sin `/` final |
+| `SUPABASE_STORAGE_BUCKET` | `business-photos` |
+| `SUPABASE_SERVICE_ROLE_KEY` | La clave secreta (`sb_secret_...` o `eyJ...`) |
+
+### Probar a mano
+
+Esta prueba comprueba el bucket y la clave antes de desplegar. Corré los comandos en PowerShell, sin escribir la clave en ningún archivo. Copiala al portapapeles y leela de ahí:
+
+```powershell
+$key = (Get-Clipboard).Trim()
+$url = "https://<proyecto>.supabase.co"   # tu Project URL
+$key.Length; $key.Substring(0,3)           # verificá solo el largo y el comienzo
+```
+
+1. **Subir** un PNG de 1x1 (`x-upsert` permite repetir la prueba):
+
+   ```powershell
+   $png = [Convert]::FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+   $h = @{ apikey = $key; "x-upsert" = "true" }
+   if (-not $key.StartsWith("sb_")) { $h["Authorization"] = "Bearer $key" }
+   Invoke-RestMethod "$url/storage/v1/object/business-photos/prueba/prueba.png" -Method Post -Headers $h -ContentType "image/png" -Body $png
+   ```
+
+   Devuelve `Key: business-photos/prueba/prueba.png`.
+2. **Leer** sin clave. Debe dar `200`:
+
+   ```powershell
+   (Invoke-WebRequest "$url/storage/v1/object/public/business-photos/prueba/prueba.png" -Method Head).StatusCode
+   ```
+
+3. **Borrar** el archivo de prueba (con los mismos headers del paso 1, sin `x-upsert`) o desde **Storage** en el panel:
+
+   ```powershell
+   $h.Remove("x-upsert")
+   Invoke-RestMethod "$url/storage/v1/object/business-photos/prueba/prueba.png" -Method Delete -Headers $h
+   ```
+
+Al terminar, `Remove-Variable key`.
+
 ## Problemas comunes
 
 | Síntoma | Causa probable | Solución |
@@ -183,3 +251,5 @@ Además, en el panel de Supabase, **Advisors > Security Advisor** no debería ma
 | Prisma avisa que la base no está vacía o pide resetear | La base ya tenía tablas | No resetear. Revisar con el equipo qué tiene la base antes de seguir |
 | Las tablas aparecen como "sin RLS" o expuestas | Todavía no se aplicó la migración de RLS (D-72) | Aplicarla como se explica en [Activar RLS](#activar-rls) antes de compartir la dirección de la API |
 | Después de activar RLS, la API devuelve listas vacías o errores de permisos | La API se conecta con un usuario que no es `postgres` (sin `BYPASSRLS`) | Usar el usuario del pooler de `postgres` tal cual lo da el botón **Connect** (`postgres.<proyecto>`). No crear políticas para arreglar esto sin hablarlo con el equipo |
+| Storage responde `400 Bad Request` con cuerpo vacío al subir o borrar | Una clave `sb_secret_...` enviada en `Authorization: Bearer` (ya corregido en la API, D-68) | Usar una API actualizada. A mano, mandar solo el header `apikey` con esa clave |
+| La URL pública de la foto responde `400` o `404` | El bucket no es público, el nombre no coincide con `SUPABASE_STORAGE_BUCKET` o el archivo no existe | Revisar **Public bucket** en Storage y el nombre del bucket |
