@@ -4,7 +4,7 @@ import { hasNextPage, hasPreviousPage, totalPages } from '../domain/pagination';
 
 // Al menos 44 px de alto (docs/diseno.md, sección 6), con el estilo del botón secundario.
 const linkClass =
-  'inline-flex min-h-11 items-center rounded-full border-2 border-brand px-4 text-base font-bold text-brand transition-[transform,background-color] duration-150 hover:bg-mint motion-safe:active:scale-[0.98]';
+  'inline-flex min-h-11 items-center rounded-full border-2 border-brand px-4 text-base font-bold text-brand transition-[transform,background-color] duration-150 hover:bg-mint motion-safe:active:scale-[0.98] dark:border-brand-light dark:text-brand-light';
 
 export function ListPagination({
   page,

@@ -245,8 +245,8 @@ function BusinessListClientView({
               className={cx(
                 'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 motion-safe:active:scale-[0.98]',
                 activeFiltersCount > 0
-                  ? 'border-brand bg-mint text-brand'
-                  : 'border-line/35 bg-surface text-ink hover:border-brand/40 hover:bg-mint hover:text-brand',
+                  ? 'border-brand bg-mint text-brand dark:border-brand-light/40 dark:text-mint-light'
+                  : 'border-line/35 bg-surface text-ink hover:border-brand/40 hover:bg-mint hover:text-brand dark:hover:border-brand-light/40 dark:hover:text-mint-light',
               )}
             >
               <svg
@@ -275,7 +275,7 @@ function BusinessListClientView({
         {isListBusy && (
           <div
             role="status"
-            className="inline-flex items-center gap-2 self-start rounded-full border border-brand/25 bg-mint/70 px-3.5 py-1.5 text-xs font-semibold text-brand"
+            className="inline-flex items-center gap-2 self-start rounded-full border border-brand/25 bg-mint/70 px-3.5 py-1.5 text-xs font-semibold text-brand dark:border-brand-light/30 dark:text-mint-light"
           >
             <span
               aria-hidden="true"

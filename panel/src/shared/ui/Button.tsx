@@ -6,9 +6,10 @@ import { cx } from './class-names';
 type ButtonVariant = 'primary' | 'brand' | 'secondary';
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-ink hover:opacity-90',
-  brand: 'bg-brand text-paper hover:opacity-90',
-  secondary: 'border-2 border-brand bg-transparent text-brand hover:bg-mint',
+  primary: 'bg-accent text-accent-ink hover:opacity-90',
+  brand: 'bg-brand text-on-brand hover:opacity-90 dark:bg-accent dark:text-accent-ink',
+  secondary:
+    'border-2 border-brand bg-transparent text-brand hover:bg-mint dark:border-brand-light dark:text-brand-light',
 };
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {

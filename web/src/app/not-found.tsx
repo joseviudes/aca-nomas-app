@@ -10,7 +10,7 @@ export default function NotFound() {
         tone="surface"
         className="flex flex-col items-center gap-4 border border-line/20 text-center shadow-card"
       >
-        <p className="caps-label text-brand">Error 404</p>
+        <p className="caps-label text-brand dark:text-brand-light">Error 404</p>
         <h1 className="font-display text-3xl leading-tight font-bold tracking-tight text-ink sm:text-4xl">
           No encontramos esta página
         </h1>
@@ -19,7 +19,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/"
-          className="mt-1 inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-base font-bold text-paper transition-opacity duration-150 hover:opacity-90"
+          className="mt-1 inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-base font-bold text-on-brand transition-opacity duration-150 hover:opacity-90 dark:bg-accent dark:text-accent-ink"
         >
           Volver al inicio
         </Link>

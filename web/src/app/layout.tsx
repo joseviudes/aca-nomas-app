@@ -29,9 +29,15 @@ export const metadata: Metadata = {
   description: 'Directorio de negocios locales',
 };
 
+// Aplica la clase `.dark` antes del primer pintado para evitar destello (FOUC).
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('acanomas-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="es" className={`${urbanist.variable} ${figtree.variable}`}>
+    <html lang="es" suppressHydrationWarning className={`${urbanist.variable} ${figtree.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-dvh flex-col">
         {/* La web necesita JavaScript: el contenido de cada <Suspense> llega por streaming y lo
             ubica un script de React (D-54). Sin él, el vecino sabe por qué no ve los negocios. */}
@@ -47,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
                 <div className="flex items-center gap-2">
                   <a
                     href={`${env.NEXT_PUBLIC_PANEL_URL}/registro`}
-                    className="hidden min-h-11 items-center rounded-full border border-brand/25 bg-surface px-4 text-sm font-bold text-brand transition-colors duration-150 hover:bg-mint sm:inline-flex"
+                    className="hidden min-h-11 items-center rounded-full border border-brand/25 bg-surface px-4 text-sm font-bold text-brand transition-colors duration-150 hover:bg-mint sm:inline-flex dark:border-brand-light/30 dark:text-brand-light"
                   >
                     Sumá tu negocio
                   </a>

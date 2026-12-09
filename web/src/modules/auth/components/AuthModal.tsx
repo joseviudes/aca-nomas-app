@@ -72,7 +72,7 @@ export function AuthModal({ mode, hint, onModeChange, onClose, onSuccess }: Auth
     <div
       data-testid="auth-modal-backdrop"
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-accent-ink/45 p-4 backdrop-blur-sm dark:bg-accent-ink/70"
     >
       <div
         role="dialog"
@@ -95,7 +95,7 @@ export function AuthModal({ mode, hint, onModeChange, onClose, onSuccess }: Auth
             aria-label="Cerrar"
             disabled={isSubmitting}
             onClick={onClose}
-            className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line/25 bg-paper text-ink transition-colors duration-150 hover:border-brand/40 hover:bg-mint hover:text-brand disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line/25 bg-paper text-ink transition-colors duration-150 hover:border-brand/40 hover:bg-mint hover:text-brand disabled:cursor-not-allowed disabled:opacity-50 dark:hover:border-brand-light/40 dark:hover:text-brand-light"
           >
             <svg
               aria-hidden="true"
@@ -127,7 +127,7 @@ export function AuthModal({ mode, hint, onModeChange, onClose, onSuccess }: Auth
             className={cx(
               'min-h-10 cursor-pointer rounded-full px-3 text-sm font-bold transition-colors duration-150 disabled:cursor-not-allowed',
               mode === 'login'
-                ? 'bg-brand text-paper shadow-card'
+                ? 'bg-brand text-on-brand shadow-card dark:bg-accent dark:text-accent-ink'
                 : 'text-muted-strong hover:text-ink',
             )}
           >
@@ -142,7 +142,7 @@ export function AuthModal({ mode, hint, onModeChange, onClose, onSuccess }: Auth
             className={cx(
               'min-h-10 cursor-pointer rounded-full px-3 text-sm font-bold transition-colors duration-150 disabled:cursor-not-allowed',
               mode === 'register'
-                ? 'bg-brand text-paper shadow-card'
+                ? 'bg-brand text-on-brand shadow-card dark:bg-accent dark:text-accent-ink'
                 : 'text-muted-strong hover:text-ink',
             )}
           >
@@ -151,7 +151,7 @@ export function AuthModal({ mode, hint, onModeChange, onClose, onSuccess }: Auth
         </div>
 
         {hint && (
-          <p className="mb-4 rounded-field border border-brand/20 bg-mint/60 px-3.5 py-2.5 text-sm font-medium text-brand">
+          <p className="mb-4 rounded-field border border-brand/20 bg-mint/60 px-3.5 py-2.5 text-sm font-medium text-brand dark:border-brand-light/25 dark:text-mint-light">
             {hint}
           </p>
         )}

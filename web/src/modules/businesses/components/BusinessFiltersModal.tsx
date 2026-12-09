@@ -75,7 +75,7 @@ function BusinessFiltersModalDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-accent-ink/45 p-4 backdrop-blur-[2px] dark:bg-accent-ink/70"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -113,7 +113,7 @@ function BusinessFiltersModalDialog({
                 className={cx(
                   'col-span-2 flex min-h-11 cursor-pointer items-center gap-2 rounded-field border px-3 py-2 text-left text-sm transition-colors duration-150',
                   !draftCategory
-                    ? 'border-brand bg-brand font-bold text-paper'
+                    ? 'border-brand bg-brand font-bold text-on-brand dark:border-accent dark:bg-accent dark:text-accent-ink'
                     : 'border-line/30 bg-paper/60 font-medium text-ink hover:border-brand/50 hover:bg-mint/50',
                 )}
               >
@@ -131,7 +131,7 @@ function BusinessFiltersModalDialog({
                     className={cx(
                       'flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-field border px-3 py-2 text-left text-sm transition-colors duration-150',
                       isSelected
-                        ? 'border-brand bg-brand font-bold text-paper'
+                        ? 'border-brand bg-brand font-bold text-on-brand dark:border-accent dark:bg-accent dark:text-accent-ink'
                         : 'border-line/30 bg-paper/60 font-medium text-ink hover:border-brand/50 hover:bg-mint/50',
                     )}
                   >
@@ -218,7 +218,7 @@ function BusinessFiltersModalDialog({
           <button
             type="button"
             onClick={handleConfirm}
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-field bg-brand px-5 text-sm font-bold text-paper transition-opacity duration-150 hover:opacity-95"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-field bg-brand px-5 text-sm font-bold text-on-brand transition-opacity duration-150 hover:opacity-95 dark:bg-accent dark:text-accent-ink"
           >
             Ver resultados
           </button>

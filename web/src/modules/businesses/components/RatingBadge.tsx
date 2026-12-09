@@ -21,7 +21,7 @@ export function RatingBadge({ ratingAverage, ratingCount, className }: RatingBad
         className,
       )}
     >
-      <span aria-hidden="true" className="text-brand">
+      <span aria-hidden="true" className="text-brand dark:text-accent">
         ★
       </span>
       <span>{formattedAverage}</span>

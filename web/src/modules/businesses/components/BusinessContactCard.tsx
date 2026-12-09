@@ -86,7 +86,9 @@ export function BusinessContactCard({ channels, directionsUrl }: BusinessContact
       className="flex flex-col gap-3.5 border border-line/20 p-5 shadow-card md:p-5"
     >
       <div className="flex flex-col gap-1">
-        <p className="text-[11px] font-bold tracking-wider text-brand uppercase">Contacto</p>
+        <p className="text-[11px] font-bold tracking-wider text-brand uppercase dark:text-brand-light">
+          Contacto
+        </p>
         <h2 id="contacto-titulo" className="text-lg leading-snug font-bold tracking-tight">
           Hablá directo con el local
         </h2>
@@ -128,7 +130,7 @@ export function BusinessContactCard({ channels, directionsUrl }: BusinessContact
             href={safeDirectionsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-brand/30 bg-surface px-4 text-sm font-bold text-brand transition-[transform,background-color,border-color] duration-150 hover:border-brand hover:bg-paper motion-safe:active:scale-[0.98]"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-brand/30 bg-surface px-4 text-sm font-bold text-brand transition-[transform,background-color,border-color] duration-150 hover:border-brand hover:bg-paper motion-safe:active:scale-[0.98] dark:border-brand-light/35 dark:text-brand-light dark:hover:border-brand-light"
           >
             <MapPinIcon />
             Cómo llegar

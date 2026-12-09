@@ -62,7 +62,7 @@ export function WeeklyHoursEditor({
                       {dayLabel}
                     </h2>
                     {isToday && (
-                      <span className="rounded-[5px] bg-accent px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider text-ink uppercase">
+                      <span className="rounded-[5px] bg-accent px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider text-accent-ink uppercase">
                         Hoy
                       </span>
                     )}
@@ -143,7 +143,7 @@ export function WeeklyHoursEditor({
                                 type="button"
                                 disabled={disabled}
                                 onClick={() => onAddSecondShift(day.dayOfWeek)}
-                                className="inline-flex min-h-11 cursor-pointer items-center rounded-field px-3 text-xs font-semibold text-brand transition-colors hover:bg-mint/40 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex min-h-11 cursor-pointer items-center rounded-field px-3 text-xs font-semibold text-brand transition-colors hover:bg-mint/40 hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-brand-light"
                               >
                                 + 2° turno
                               </button>
@@ -160,7 +160,7 @@ export function WeeklyHoursEditor({
                     type="button"
                     disabled={disabled}
                     onClick={() => onRequestCopyDay(day.dayOfWeek)}
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-field px-2.5 text-xs font-semibold text-muted-strong transition-colors hover:bg-sand/40 hover:text-brand disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-field px-2.5 text-xs font-semibold text-muted-strong transition-colors hover:bg-sand/40 hover:text-brand disabled:cursor-not-allowed disabled:opacity-50 dark:hover:text-brand-light"
                   >
                     <CopyIcon />
                     <span>Copiar a todos</span>

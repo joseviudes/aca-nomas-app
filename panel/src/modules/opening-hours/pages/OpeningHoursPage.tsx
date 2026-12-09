@@ -104,7 +104,7 @@ export function OpeningHoursPage() {
           </p>
           <Link
             to="/mi-ficha"
-            className="inline-flex min-h-11 items-center justify-center rounded-field bg-brand px-5 text-base font-bold text-paper transition-opacity hover:opacity-90"
+            className="inline-flex min-h-11 items-center justify-center rounded-field bg-brand px-5 text-base font-bold text-on-brand transition-opacity hover:opacity-90 dark:bg-accent dark:text-accent-ink"
           >
             Crear mi ficha
           </Link>
@@ -148,7 +148,7 @@ export function OpeningHoursPage() {
             <strong className="font-semibold text-ink">«Hoy no abro»</strong> desde{' '}
             <Link
               to="/"
-              className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4"
+              className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4 dark:text-brand-light"
             >
               Inicio
             </Link>
