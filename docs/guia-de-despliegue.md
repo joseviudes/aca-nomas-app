@@ -1,0 +1,121 @@
+# Guía de despliegue
+
+Pasos para poner AcáNomás en línea con el hosting elegido en D-71: Supabase para la base de datos y las fotos, Render para la API y Vercel para la web y el panel. Esta guía crece a medida que se hace cada paso.
+
+## Historial de versiones
+
+| Versión | Fecha | Autor | Cambios |
+|---|---|---|---|
+| 0.1 | 09/12/2026 | José | Versión inicial: proyecto de Supabase y migraciones de Prisma |
+
+## Índice
+
+- [Antes de empezar](#antes-de-empezar)
+- [Supabase: la base de datos](#supabase-la-base-de-datos)
+  - [Crear el proyecto](#crear-el-proyecto)
+  - [Copiar las dos URLs de conexión](#copiar-las-dos-urls-de-conexión)
+  - [Aplicar las migraciones](#aplicar-las-migraciones)
+  - [Cargar los datos iniciales](#cargar-los-datos-iniciales)
+  - [Comprobar que quedó bien](#comprobar-que-quedó-bien)
+- [Problemas comunes](#problemas-comunes)
+
+## Antes de empezar
+
+El repositorio es público. **Ninguna contraseña, clave o URL de conexión se escribe en un archivo del repositorio**, ni en un commit, un PR o una captura. Los valores reales viven solo en un administrador de contraseñas y en las variables del hosting.
+
+Las variables que usa la API están explicadas en `backend/.env.example`.
+
+## Supabase: la base de datos
+
+Supabase ofrece dos formas de conectarse a la misma base. Cada una sirve para una cosa:
+
+| URL | Para qué se usa | Por qué |
+|---|---|---|
+| **Pooler** (intermediario de conexiones) | La API en funcionamiento (`DATABASE_URL` en el hosting) | Una API en la nube abre muchas conexiones cortas. El pooler las comparte y evita llenar el límite de la base |
+| **Directa** | Aplicar las migraciones desde tu computadora | Las migraciones de Prisma necesitan una conexión completa, y el pooler en modo transacción no la da |
+
+### Crear el proyecto
+
+1. Entrar a [supabase.com](https://supabase.com) y crear una cuenta (o iniciar sesión).
+2. Crear una organización si no hay una, en el plan **Free**.
+3. **New project** y completar:
+   - **Name:** `acanomas-staging`.
+   - **Database password:** generar una con el botón del formulario y guardarla en el administrador de contraseñas. Después no se puede volver a ver (solo se puede cambiar).
+   - **Region:** una cercana a la región donde vas a crear la API en Render. Conviene que las dos estén en la misma zona (por ejemplo, las dos en Estados Unidos este) para que las consultas sean rápidas.
+   - **Postgres version:** **17**, la misma que usa el `docker-compose.yml` (D-04). Si el formulario no deja elegir, usar la versión por defecto y anotar cuál es.
+4. Si el formulario muestra opciones de seguridad (por ejemplo, la **Data API**), dejá las que vienen por defecto. La seguridad de las tablas se resuelve en la tarea siguiente (RLS).
+5. Esperar a que el proyecto termine de crearse (uno o dos minutos).
+
+### Copiar las dos URLs de conexión
+
+1. En el proyecto, apretar el botón **Connect** de la parte superior.
+2. Copiar y guardar en el administrador de contraseñas estas dos cadenas, con `[YOUR-PASSWORD]` reemplazado por la contraseña real:
+   - **Transaction pooler** (puerto `6543`): será `DATABASE_URL` de la API.
+   - **Direct connection** (puerto `5432`, host `db.<proyecto>.supabase.co`): se usa solo para migrar.
+3. Si la contraseña tiene caracteres especiales (`@`, `:`, `/`, `#`, `?`), hay que codificarlos en la URL (`@` pasa a `%40`, por ejemplo). Lo más simple es generar una contraseña solo con letras y números.
+
+**Si la conexión directa no funciona desde tu computadora:** la conexión directa de Supabase usa IPv6, y no todas las redes lo soportan. En ese caso usá el **Session pooler** (puerto `5432`, mismo host que el pooler) para migrar. También acepta migraciones.
+
+### Aplicar las migraciones
+
+Las migraciones se aplican desde tu computadora, apuntando temporalmente a la URL directa. `backend/prisma.config.ts` lee `DATABASE_URL` del entorno y una variable ya definida en la terminal tiene prioridad sobre `backend/.env`, así que **no hace falta tocar `.env`** ni el código.
+
+En PowerShell, desde `backend/`:
+
+```powershell
+# Pegar la URL directa (o la del Session pooler) entre las comillas.
+$env:DATABASE_URL = "<URL directa>"
+npm run db:migrate:deploy
+Remove-Item Env:DATABASE_URL
+```
+
+La última línea borra la variable de esa terminal para que, por error, no apunte a Supabase la próxima vez que desarrolles.
+
+Debería listar las migraciones de `backend/prisma/migrations/` y terminar con `All migrations have been successfully applied`.
+
+Dos advertencias:
+
+- Usá `db:migrate:deploy`, **nunca** `db:migrate` ni `prisma migrate reset`. Los dos últimos pueden borrar o resetear la base.
+- Si el comando falla a la mitad, no edites una migración que ya está en `develop` (D-39). Mirá el error y pedí ayuda al equipo.
+
+### Cargar los datos iniciales
+
+`npm run db:bootstrap` carga las localidades, los rubros y la cuenta administradora. Es seguro de repetir: no borra nada (README, sección de scripts). Hace falta para que la API tenga localidades y para entrar al panel como administrador.
+
+```powershell
+$env:DATABASE_URL = "<URL del pooler (puerto 6543) o la directa>"
+$env:ADMIN_EMAIL = "<correo del administrador>"
+$env:ADMIN_PASSWORD = "<contraseña de al menos 8 caracteres>"
+npm run db:bootstrap
+Remove-Item Env:DATABASE_URL, Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD
+```
+
+El seed con negocios ficticios (`npm run db:seed`) **no** se corre aquí: borra los datos existentes antes de cargar los de ejemplo. Si el equipo quiere negocios ficticios para la demo, se decide aparte.
+
+### Comprobar que quedó bien
+
+En el panel de Supabase, **Table Editor** (o **Database > Tables**):
+
+- Aparecen las tablas del modelo de datos (`users`, `businesses`, `localities`, `categories`, etc.) y la tabla `_prisma_migrations`.
+- `_prisma_migrations` tiene una fila por cada carpeta de `backend/prisma/migrations/`, todas con `finished_at` completo.
+- Si corriste `db:bootstrap`, `localities` y `categories` tienen filas.
+
+En **SQL Editor** se puede comprobar `unaccent` (la búsqueda de texto la necesita, D-51):
+
+```sql
+SELECT unaccent('Café');
+```
+
+Debe devolver `Cafe`.
+
+## Problemas comunes
+
+| Síntoma | Causa probable | Solución |
+|---|---|---|
+| `Can't reach database server` al migrar con la URL directa | Tu red no soporta IPv6 | Usar la URL del Session pooler (puerto `5432`) |
+| `password authentication failed` | Contraseña mal copiada o sin codificar | Revisar los caracteres especiales o restablecer la contraseña en **Project Settings > Database** |
+| `self-signed certificate in certificate chain` al arrancar la API con la URL del pooler | El certificado de Supabase no está en la lista de confianza de Node | Probar agregando `?sslmode=no-verify` al final de `DATABASE_URL` en el hosting. Anotarlo en este documento si hizo falta |
+| `Tenant or user not found` | El usuario del pooler es `postgres.<proyecto>`, no solo `postgres` | Copiar la URL tal cual la da el botón **Connect** |
+| La API deja de conectar después de una semana sin uso | Supabase pausa los proyectos gratuitos inactivos (D-71) | Entrar al panel de Supabase y apretar **Restore project** |
+| Prisma avisa que la base no está vacía o pide resetear | La base ya tenía tablas | No resetear. Revisar con el equipo qué tiene la base antes de seguir |
+| Las tablas aparecen como "sin RLS" o expuestas | Es normal antes de la tarea de RLS | Hacer la tarea 3 (activar RLS) antes de compartir la dirección de la API |
