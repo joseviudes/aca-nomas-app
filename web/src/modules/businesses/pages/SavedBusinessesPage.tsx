@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/modules/auth';
 import { listFavorites, useFavorites, type FavoriteItem } from '@/modules/favorites';
@@ -15,8 +16,11 @@ type LoadedSavedState = {
   error: string | null;
 };
 
+const LOGIN_REDIRECT_HREF = '/ingresar?siguiente=%2Fguardados';
+
 // Vista /guardados: lista los negocios favoritos del usuario autenticado con remoción en vivo.
 export function SavedBusinessesPage() {
+  const router = useRouter();
   const { status: authStatus, user } = useAuth();
   const { favoriteSlugs, isLoading: favoritesLoading } = useFavorites();
 
@@ -24,6 +28,12 @@ export function SavedBusinessesPage() {
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const userId = authStatus === 'authenticated' && user ? user.id : null;
+
+  useEffect(() => {
+    if (authStatus === 'guest') {
+      router.replace(LOGIN_REDIRECT_HREF);
+    }
+  }, [authStatus, router]);
 
   useEffect(() => {
     if (!userId) return;
@@ -78,27 +88,22 @@ export function SavedBusinessesPage() {
   if (authStatus === 'guest' || !user) {
     return (
       <main className="mx-auto flex w-full max-w-xl flex-col px-4 py-10 sm:px-6">
-        <Card tone="surface" className="flex flex-col gap-4 border border-line/20 shadow-card">
+        <Card
+          role="status"
+          aria-live="polite"
+          tone="surface"
+          className="flex flex-col items-start gap-4 border border-line/20 shadow-card"
+        >
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             Mis guardados
           </h1>
-          <p className="text-base text-muted-strong">
-            Iniciá sesión para ver y administrar los comercios que guardaste en favoritos.
-          </p>
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              href="/ingresar?siguiente=%2Fguardados"
-              className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-paper transition-opacity duration-150 hover:opacity-90"
-            >
-              Iniciar sesión
-            </Link>
-            <Link
-              href="/registro?siguiente=%2Fguardados"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-brand px-5 text-sm font-bold text-brand transition-colors duration-150 hover:bg-mint"
-            >
-              Crear cuenta
-            </Link>
-          </div>
+          <p className="text-base text-muted-strong">Redirigiendo a iniciar sesión…</p>
+          <Link
+            href={LOGIN_REDIRECT_HREF}
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-paper transition-opacity duration-150 hover:opacity-90"
+          >
+            Iniciar sesión
+          </Link>
         </Card>
       </main>
     );
