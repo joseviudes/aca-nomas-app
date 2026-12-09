@@ -9,6 +9,7 @@ Pasos para poner AcáNomás en línea con el hosting elegido en D-71: Supabase p
 | 0.1 | 09/12/2026 | José | Versión inicial: proyecto de Supabase y migraciones de Prisma |
 | 0.2 | 09/12/2026 | José | Suma la sección de RLS (D-72): cómo aplicar la migración y cómo verificar que `anon` y `authenticated` no acceden |
 | 0.3 | 09/12/2026 | José | Suma la sección de Supabase Storage (D-68): bucket público, clave secreta y prueba manual de subida, lectura y borrado |
+| 0.4 | 09/12/2026 | José | Suma la sección de Resend (D-73): alcance del remitente de prueba, clave con permiso de envío, variables y prueba manual |
 
 ## Índice
 
@@ -24,6 +25,10 @@ Pasos para poner AcáNomás en línea con el hosting elegido en D-71: Supabase p
   - [Crear el bucket](#crear-el-bucket)
   - [Copiar la URL y la clave](#copiar-la-url-y-la-clave)
   - [Probar a mano](#probar-a-mano)
+- [Resend: los correos](#resend-los-correos)
+  - [Qué se puede hacer sin dominio propio](#qué-se-puede-hacer-sin-dominio-propio)
+  - [Crear la cuenta y la clave](#crear-la-cuenta-y-la-clave)
+  - [Probar a mano](#probar-a-mano-1)
 - [Problemas comunes](#problemas-comunes)
 
 ## Antes de empezar
@@ -239,6 +244,83 @@ $key.Length; $key.Substring(0,3)           # verificá solo el largo y el comien
 
 Al terminar, `Remove-Variable key`.
 
+## Resend: los correos
+
+La API manda dos tipos de correo (D-71 y D-73): un aviso al administrador cuando un dueño envía su negocio a revisión, y un mensaje al dueño cuando el administrador lo aprueba, lo rechaza o lo desactiva. En desarrollo salen por consola; en el despliegue salen por Resend, con su plan gratuito.
+
+### Qué se puede hacer sin dominio propio
+
+El despliegue usa los dominios gratuitos del hosting (`*.vercel.app` y `*.onrender.com`), que no se pueden verificar en Resend porque no controlamos su DNS. Entonces el único remitente posible es el de prueba, `onboarding@resend.dev`, con estas reglas:
+
+- Solo envía al **email con el que se creó la cuenta de Resend**. A cualquier otro destinatario responde `403`.
+- Rechaza dominios de ejemplo como `example.com` con un `422`. Por eso `ADMIN_NOTIFICATION_EMAIL` no puede ser el `admin@example.com` de desarrollo.
+- Los correos desde `resend.dev` suelen caer en la carpeta de spam.
+- El plan gratuito permite 100 correos por día y 3.000 por mes (se confirma en el panel, porque puede cambiar).
+
+Para la demo, esto se resuelve así:
+
+| Cuenta | Email | Recibe |
+|---|---|---|
+| Administrador (`ADMIN_EMAIL` de `db:bootstrap`) | Cualquiera, no necesita recibir nada | Nada: el aviso lo recibe `ADMIN_NOTIFICATION_EMAIL`, que es independiente |
+| Dueño de la demo | El mismo email de la cuenta de Resend | Los correos de aprobación, rechazo y desactivación |
+| `ADMIN_NOTIFICATION_EMAIL` | El mismo email de la cuenta de Resend | El aviso de «negocio para revisar» |
+
+Un vecino real que se registre como dueño **no recibe** correos. Para eso haría falta un dominio propio verificado: solo cambiaría `EMAIL_FROM`, sin tocar código.
+
+### Crear la cuenta y la clave
+
+1. Creá la cuenta en [resend.com](https://resend.com). El email de la cuenta es el único destinatario permitido, así que usá el mismo que va a tener el dueño de la demo.
+2. Abrí **API Keys > Create API Key**.
+3. Nombre: `acanomas-staging`. Permiso: **Sending access** (alcanza para enviar y no permite administrar la cuenta). Dominio: **All domains**.
+4. Resend muestra la clave (empieza con `re_`) **una sola vez**. Copiala y guardala en el administrador de contraseñas. **Nunca** va al repositorio, a un PR, a una captura ni al chat.
+
+Las variables se cargan en Render al desplegar la API:
+
+| Variable | Valor |
+|---|---|
+| `EMAIL_DRIVER` | `resend` |
+| `RESEND_API_KEY` | La clave (`re_...`) |
+| `EMAIL_FROM` | `AcáNomás <onboarding@resend.dev>` |
+| `ADMIN_NOTIFICATION_EMAIL` | El email de la cuenta de Resend |
+| `PANEL_URL` | La URL del panel en Vercel, sin `/` final |
+
+Con `EMAIL_DRIVER=resend`, la API no arranca si falta `RESEND_API_KEY` o `EMAIL_FROM`. En producción, `ADMIN_NOTIFICATION_EMAIL` no tiene valor por defecto: si no se define, el aviso al administrador no se envía.
+
+### Probar a mano
+
+Esta prueba comprueba la clave y el remitente antes de desplegar. Corré los comandos en PowerShell, sin escribir la clave en ningún archivo. Copiala al portapapeles y leela de ahí:
+
+```powershell
+$key = (Get-Clipboard).Trim()
+$key.Length; $key.Substring(0,3)   # verificá solo el largo y el comienzo (debe ser "re_")
+```
+
+1. **Enviar a tu propio email.** Debe devolver un `id` y llegar el correo (revisá también spam):
+
+   ```powershell
+   $to = Read-Host "Email de tu cuenta de Resend"
+   $body = @{
+     from    = "AcáNomás <onboarding@resend.dev>"
+     to      = @($to)
+     subject = "Prueba de Resend"
+     text    = "Si lees esto, Resend funciona."
+   } | ConvertTo-Json
+
+   try {
+     Invoke-RestMethod -Uri "https://api.resend.com/emails" -Method Post `
+       -Headers @{ Authorization = "Bearer $key" } `
+       -ContentType "application/json; charset=utf-8" `
+       -Body ([Text.Encoding]::UTF8.GetBytes($body))
+   } catch {
+     $_.Exception.Response.StatusCode.value__
+     $_.ErrorDetails.Message
+   }
+   ```
+
+2. **Comprobar la limitación.** Repetí el comando cambiando `$to` por otro email real que no sea el de la cuenta. Debe responder `403` con un mensaje que dice que solo se puede enviar a la dirección propia, y no enviar nada. Ese mensaje incluye el email de la cuenta: **no lo pegues en un PR ni en una captura**.
+
+Al terminar, `Remove-Variable key`.
+
 ## Problemas comunes
 
 | Síntoma | Causa probable | Solución |
@@ -253,3 +335,7 @@ Al terminar, `Remove-Variable key`.
 | Después de activar RLS, la API devuelve listas vacías o errores de permisos | La API se conecta con un usuario que no es `postgres` (sin `BYPASSRLS`) | Usar el usuario del pooler de `postgres` tal cual lo da el botón **Connect** (`postgres.<proyecto>`). No crear políticas para arreglar esto sin hablarlo con el equipo |
 | Storage responde `400 Bad Request` con cuerpo vacío al subir o borrar | Una clave `sb_secret_...` enviada en `Authorization: Bearer` (ya corregido en la API, D-68) | Usar una API actualizada. A mano, mandar solo el header `apikey` con esa clave |
 | La URL pública de la foto responde `400` o `404` | El bucket no es público, el nombre no coincide con `SUPABASE_STORAGE_BUCKET` o el archivo no existe | Revisar **Public bucket** en Storage y el nombre del bucket |
+| Resend responde `403` «You can only send testing emails to your own email address» | El destinatario no es el email de la cuenta de Resend y el remitente es `onboarding@resend.dev` (D-73) | Usar el email de la cuenta, o verificar un dominio propio en Resend y cambiar `EMAIL_FROM` |
+| Resend responde `422` «Invalid `to` field» | El destinatario es de un dominio de ejemplo (`example.com`) | Usar un email real. `ADMIN_NOTIFICATION_EMAIL` no puede ser `admin@example.com` |
+| Resend responde `401` | La clave está mal copiada o fue borrada | Revisar el largo y que empiece con `re_`. Si hace falta, crear otra en **API Keys** |
+| La API responde bien pero el correo no llega | El envío es *best-effort*: si Resend lo rechaza, la API solo registra el error y no falla | Mirar los logs de Render y buscar «No se pudo enviar». Revisar también la carpeta de spam |

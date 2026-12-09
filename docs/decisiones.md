@@ -58,6 +58,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.50    | 05/12/2026 | Equipo AcáNomás | Agrega y acepta D-70: múltiples localidades (`GET /api/localities`, filtro `locality` en `GET /api/businesses` y seed ampliado) |
 | 0.51    | 09/12/2026 | José            | Agrega y acepta D-71: hosting del primer despliegue (Vercel para la web y el panel, Render para la API) y cookie entre dominios. Cierra esos dos temas en D-20 |
 | 0.52    | 09/12/2026 | José            | Agrega y acepta D-72: RLS en todas las tablas con una migración de Prisma y una prueba que exige RLS en las tablas nuevas. Cumple la tarea asociada de D-04 |
+| 0.53    | 09/12/2026 | José            | Agrega y acepta D-73: correos del despliegue con el remitente de prueba de Resend y su alcance para la demo. Completa D-71 |
 
 ## Índice
 
@@ -135,6 +136,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-70 | Múltiples localidades: `GET /api/localities`, filtro `locality` en `GET /api/businesses` y seed ampliado | Aceptada |
 | D-71 | Hosting del primer despliegue: Vercel (web y panel), Render (API) y cookie entre dominios | Aceptada |
 | D-72 | Seguridad a nivel de fila (RLS) en todas las tablas, con una migración de Prisma | Aceptada |
+| D-73 | Correos del despliegue con el remitente de prueba de Resend | Aceptada |
 
 ---
 
@@ -1118,3 +1120,20 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Cualquier tabla nueva (en una migración posterior) sigue necesitando su línea `ENABLE ROW LEVEL SECURITY`. La prueba lo exige.
   - La API sigue entrando con el usuario `postgres`. Si algún día se usa otro rol con la API, hay que revisar este cambio (un rol sin `BYPASSRLS` que no sea dueño de las tablas dejaría de ver filas).
   - Esta decisión cumple la tarea asociada de D-04 («Activar RLS en todas las tablas antes del primer despliegue»).
+
+## D-73 Correos del despliegue con el remitente de prueba de Resend
+
+- **Decisión:**
+  - **Remitente:** el despliegue envía con `EMAIL_FROM="AcáNomás <onboarding@resend.dev>"`, el remitente de prueba de Resend. No se verifica un dominio.
+  - **Alcance:** con ese remitente, Resend solo entrega al email de la cuenta de Resend. La demo se arma para eso: `ADMIN_NOTIFICATION_EMAIL` y el email del dueño de la demo son el de esa cuenta. La cuenta administradora usa otro email, porque no recibe correos.
+  - **Clave:** se crea con permiso **Sending access**, que solo permite enviar.
+  - **Sin cambios de código:** `ResendEmailService` ya manda `Authorization: Bearer` con la clave `re_...`. Con un dominio propio verificado solo cambiaría `EMAIL_FROM`.
+- **Motivo:** D-71 descartó comprar un dominio y los dominios de Vercel y Render no se pueden verificar en Resend. El remitente de prueba es la única opción gratuita sin DNS, y alcanza para mostrar los dos tipos de correo en la demo.
+- **Descartado:**
+  - **Comprar un dominio solo para los correos.** Cuesta dinero y no se justifica para una demo de una o dos semanas (D-71).
+  - **Dejar `EMAIL_DRIVER=console` en el despliegue.** La demo no mostraría los correos reales, y el log de Render no es algo que se presente.
+- **Nota:**
+  - **Un vecino real no recibe correos.** Resend responde `403` a cualquier otro destinatario. Como el envío es *best-effort* (la decisión de moderación ya se guardó), la API no falla: solo registra el error en el log.
+  - **`example.com` no sirve** como destinatario (Resend responde `422`), así que `ADMIN_NOTIFICATION_EMAIL` no puede quedar con el valor de desarrollo.
+  - Los correos desde `resend.dev` suelen caer en spam: se revisa esa carpeta antes de la demo.
+  - La prueba manual y los pasos de la cuenta están en `docs/guia-de-despliegue.md`.
