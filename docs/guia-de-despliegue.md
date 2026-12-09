@@ -7,6 +7,7 @@ Pasos para poner AcáNomás en línea con el hosting elegido en D-71: Supabase p
 | Versión | Fecha | Autor | Cambios |
 |---|---|---|---|
 | 0.1 | 09/12/2026 | José | Versión inicial: proyecto de Supabase y migraciones de Prisma |
+| 0.2 | 09/12/2026 | José | Suma la sección de RLS (D-72): cómo aplicar la migración y cómo verificar que `anon` y `authenticated` no acceden |
 
 ## Índice
 
@@ -17,6 +18,7 @@ Pasos para poner AcáNomás en línea con el hosting elegido en D-71: Supabase p
   - [Aplicar las migraciones](#aplicar-las-migraciones)
   - [Cargar los datos iniciales](#cargar-los-datos-iniciales)
   - [Comprobar que quedó bien](#comprobar-que-quedó-bien)
+  - [Activar RLS](#activar-rls)
 - [Problemas comunes](#problemas-comunes)
 
 ## Antes de empezar
@@ -108,6 +110,67 @@ SELECT unaccent('Café');
 
 Debe devolver `Cafe`.
 
+### Activar RLS
+
+**RLS** (Row Level Security, seguridad a nivel de fila) es una función de PostgreSQL que decide qué filas puede ver cada rol. Supabase publica el esquema `public` por una API REST (la **Data API**) que se llama con la clave `anon`, que es pública por diseño. AcáNomás no usa esa API, pero sin RLS cualquiera podría leer o cambiar las tablas con ella. La decisión está en D-72.
+
+Con RLS activo y sin políticas, los roles `anon` y `authenticated` no ven ni cambian ninguna fila. La API de AcáNomás no se afecta: Prisma entra como `postgres`, el dueño de las tablas, y el dueño se salta RLS.
+
+**Qué hace la migración** `backend/prisma/migrations/20261209120000_enable_row_level_security/`:
+
+- Activa RLS en las 9 tablas de `public`, incluida `_prisma_migrations`.
+- Quita todos los permisos de tabla y de secuencia a `anon` y `authenticated`, y también los permisos por defecto de las tablas futuras. Es una segunda capa por si alguien agrega una política por error.
+- No crea políticas ni toca `service_role` (la API lo usa para las fotos).
+- En el PostgreSQL local de Docker no existen `anon` ni `authenticated`: la parte de permisos se salta sola. Se puede correr las veces que haga falta.
+
+**Cómo aplicarla en Supabase.** Con la migración ya en `develop` y tu copia actualizada (`git pull`), el mismo procedimiento de [Aplicar las migraciones](#aplicar-las-migraciones), desde `backend/`:
+
+```powershell
+$env:DATABASE_URL = "<URL directa>"
+npm run db:migrate:deploy
+Remove-Item Env:DATABASE_URL
+```
+
+Solo aplica la migración que falta. Debe terminar con `All migrations have been successfully applied`.
+
+**Cómo verificar.** En **SQL Editor** de Supabase, correr cada consulta por separado:
+
+1. RLS activo en todas las tablas. Debe devolver 9 filas, todas con `rls_activo = true`:
+
+   ```sql
+   SELECT c.relname AS tabla, c.relrowsecurity AS rls_activo
+   FROM pg_class c
+   JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+   ORDER BY c.relname;
+   ```
+
+2. `anon` y `authenticated` sin acceso. Debe devolver las mismas 9 filas, todas con `false` en las cuatro columnas:
+
+   ```sql
+   SELECT c.relname AS tabla,
+          has_table_privilege('anon', c.oid, 'SELECT') AS anon_lee,
+          has_table_privilege('anon', c.oid, 'INSERT') AS anon_escribe,
+          has_table_privilege('authenticated', c.oid, 'SELECT') AS auth_lee,
+          has_table_privilege('authenticated', c.oid, 'INSERT') AS auth_escribe
+   FROM pg_class c
+   JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+   ORDER BY c.relname;
+   ```
+
+3. Sin políticas. Debe devolver 0 filas:
+
+   ```sql
+   SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public';
+   ```
+
+Además, en el panel de Supabase, **Advisors > Security Advisor** no debería marcar tablas con RLS desactivado. Puede mostrar avisos informativos de «RLS activo sin políticas»: son intencionales (D-72). Si muestra un aviso por la extensión `unaccent` en el esquema `public`, no afecta a esta tarea; se revisa al verificar la extensión (variables de producción de la API).
+
+**Si desmarcaste «Grant API access to new tables automatically» al crear el proyecto, o no:** no importa para la seguridad. La migración ya quita esos permisos, y la consulta 2 lo comprueba. Si algún día se crean tablas desde el SQL Editor de Supabase, recordá activar RLS en cada una.
+
+**Tablas nuevas en el futuro:** cada migración que cree una tabla debe sumar su línea `ALTER TABLE "<tabla>" ENABLE ROW LEVEL SECURITY;`. La prueba `backend/tests/unit/prisma/migrations-rls.test.ts` falla si falta.
+
 ## Problemas comunes
 
 | Síntoma | Causa probable | Solución |
@@ -118,4 +181,5 @@ Debe devolver `Cafe`.
 | `Tenant or user not found` | El usuario del pooler es `postgres.<proyecto>`, no solo `postgres` | Copiar la URL tal cual la da el botón **Connect** |
 | La API deja de conectar después de una semana sin uso | Supabase pausa los proyectos gratuitos inactivos (D-71) | Entrar al panel de Supabase y apretar **Restore project** |
 | Prisma avisa que la base no está vacía o pide resetear | La base ya tenía tablas | No resetear. Revisar con el equipo qué tiene la base antes de seguir |
-| Las tablas aparecen como "sin RLS" o expuestas | Es normal antes de la tarea de RLS | Hacer la tarea 3 (activar RLS) antes de compartir la dirección de la API |
+| Las tablas aparecen como "sin RLS" o expuestas | Todavía no se aplicó la migración de RLS (D-72) | Aplicarla como se explica en [Activar RLS](#activar-rls) antes de compartir la dirección de la API |
+| Después de activar RLS, la API devuelve listas vacías o errores de permisos | La API se conecta con un usuario que no es `postgres` (sin `BYPASSRLS`) | Usar el usuario del pooler de `postgres` tal cual lo da el botón **Connect** (`postgres.<proyecto>`). No crear políticas para arreglar esto sin hablarlo con el equipo |
