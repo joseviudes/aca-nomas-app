@@ -56,6 +56,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.48    | 03/12/2026 | José            | Agrega y acepta D-68: subida de la foto del negocio (`PUT /api/businesses/:slug/photo`), puerto `StorageService` con adaptador local y de Supabase Storage, y validación por el contenido del archivo, de US-19 BE. Completa D-14 |
 | 0.49    | 03/12/2026 | José            | Agrega y acepta D-69: ubicación del negocio (`lat` y `lng` en el listado, en la ficha del dueño y al editar), de US-07·18 BE. Completa D-13 y D-67 |
 | 0.50    | 05/12/2026 | Equipo AcáNomás | Agrega y acepta D-70: múltiples localidades (`GET /api/localities`, filtro `locality` en `GET /api/businesses` y seed ampliado) |
+| 0.51    | 09/12/2026 | José            | Agrega y acepta D-71: hosting del primer despliegue (Vercel para la web y el panel, Render para la API) y cookie entre dominios. Cierra esos dos temas en D-20 |
 
 ## Índice
 
@@ -131,6 +132,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-68 | Subida de la foto del negocio: `StorageService`, validación por contenido y Supabase Storage | Aceptada                                                  |
 | D-69 | Ubicación del negocio: `lat` y `lng` en el listado, en la ficha del dueño y al editar | Aceptada                                                  |
 | D-70 | Múltiples localidades: `GET /api/localities`, filtro `locality` en `GET /api/businesses` y seed ampliado | Aceptada |
+| D-71 | Hosting del primer despliegue: Vercel (web y panel), Render (API) y cookie entre dominios | Aceptada |
 
 ---
 
@@ -318,13 +320,13 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | Un dueño con varios negocios   | El modelo lo permite; la interfaz del MVP muestra uno                                              | Resuelta para el MVP en D-65          |
 | Rubros                         | Lista fija chica por seed; administración en otra fase                                             | A definir                             |
 | Frontend de la web pública     | Next.js o renderizado en el servidor para vistas previas al compartir; panel como SPA con Vite     | Resuelta en D-27                      |
-| Hosting del primer despliegue  | Sin definir                                                                                        | Pendiente                             |
+| Hosting del primer despliegue  | Vercel para la web y el panel, Render para la API (planes gratuitos)                               | Resuelta en D-71                      |
 | Modelo de datos                | Definido en D-22                                                                                   | Resuelta                              |
 | Diseño de la API               | Definido en D-25 (`docs/api.md`)                                                                   | Resuelta                              |
 | Rama `develop`                 | `develop` para el sprint y `main` para lo entregado                                                | Resuelta en D-39                      |
 | Respuesta paginada             | `{ data, page, limit, total }`, con `limit` máximo de 100                                          | Resuelta en D-25                      |
 | Librería de logs               | Logger propio mínimo con `console` (una línea por request)                                         | Se evalúa antes del primer despliegue |
-| Cookie de sesión en producción | Un dominio propio con subdominios (`api.`, `panel.`), para que la cookie no sea de terceros (D-28) | Se confirma con el hosting            |
+| Cookie de sesión en producción | Dominios del hosting y `COOKIE_SAME_SITE=none`. Antes se pensó en un dominio propio (D-28)         | Resuelta en D-71                      |
 | Estado de servidor en el panel | Hooks propios sobre el `http-client` (D-30). Se evalúa TanStack Query                              | Con las primeras pantallas con datos  |
 
 ## D-21 Sin atribución a IA en commits y PR
@@ -410,7 +412,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Una request sin encabezado `Origin` (Postman, curl, otro servidor) pasa igual: CORS lo aplica el navegador.
 - **Motivo:** la API, la web y el panel corren como servidores separados. Un origen es protocolo + dominio + puerto, así que el navegador trata a cada uno como otro sitio y bloquea la respuesta si la API no lo permite. Las llamadas que hace Next desde el servidor no pasan por CORS.
 - **Descartado:** `origin: '*'`, porque el navegador lo rechaza cuando viaja una cookie; un proxy de Vite solo en desarrollo, porque en producción las apps también van separadas y el problema volvería; escribir los orígenes en el código, porque cambian en cada entorno.
-- **Nota:** en producción, si la API y los frontends quedan en dominios distintos, la cookie pasa a ser de terceros y los navegadores la bloquean cada vez más. La idea es usar un dominio propio con subdominios; queda en D-20 hasta definir el hosting.
+- **Nota:** en producción, si la API y los frontends quedan en dominios distintos, la cookie pasa a ser de terceros y los navegadores la bloquean cada vez más. La idea era usar un dominio propio con subdominios; para el primer despliegue se resolvió de otra forma en D-71.
 
 ## D-29 URLs del frontend en español
 
@@ -1072,3 +1074,23 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:**
   - Surgió en `🟪 [BE] Múltiples localidades y seed ampliado` (`feat/be-multiple-localities-and-seed`).
   - `POST /api/businesses` mantiene la asignación automática a la localidad más antigua (Mantilla, D-65) mientras el panel no incorpore selector de localidad.
+
+## D-71 Hosting del primer despliegue: Vercel (web y panel), Render (API) y cookie entre dominios
+
+- **Decisión:**
+  - **Web (Next.js) y panel (Vite):** se despliegan en Vercel, en su plan gratuito (Hobby). El panel ya trae `panel/vercel.json` con el rewrite a `index.html` para las rutas de la SPA.
+  - **API (Express):** se despliega en Render, como servicio web en su plan gratuito.
+  - **Base de datos y fotos:** Supabase (D-68). **Correos:** Resend. Los dos con su plan gratuito.
+  - **Dominios:** cada pieza usa el dominio que da el hosting (`*.vercel.app` y `*.onrender.com`). No se compra un dominio propio.
+  - **Cookie de sesión:** como la API y el panel quedan en sitios distintos, la API arranca con `COOKIE_SAME_SITE=none` (la cookie sale con `Secure`) y `CORS_ORIGINS` lista los dos dominios de Vercel (D-28). Además lleva `TRUST_PROXY=1`, porque Render pone un proxy delante de la API (D-64).
+  - **Duración:** el despliegue es solo para la entrega y la demo: queda en línea una o dos semanas.
+- **Motivo:** el equipo pidió que todo fuera gratuito y por poco tiempo. Vercel corre Next.js sin configuración extra y el panel ya estaba preparado para él. Render permite correr una API Node con base externa sin pagar. Con dominios del hosting no hay compra ni configuración de DNS, y `COOKIE_SAME_SITE=none` hace que la cookie viaje entre sitios.
+- **Descartado:**
+  - **Todo en Render o la API en Railway.** Eran alternativas válidas, pero Vercel ya cubre la web y el panel sin trabajo extra.
+  - **Dominio propio con subdominios (`api.`, `panel.`), la idea de D-28.** Deja la cookie en el mismo sitio y es más robusta, pero cuesta dinero y no se justifica para una demo de una o dos semanas.
+- **Nota:**
+  - **Riesgo de la cookie:** con `SameSite=none` la cookie es de terceros. Safari y los navegadores con bloqueo de cookies de terceros pueden no guardarla, y entonces el login del panel no se mantiene. Se prueba en el navegador de la demo antes de presentar. Si falla, la salida es un dominio propio con subdominios.
+  - **Arranque en frío de la API:** el plan gratuito de Render apaga el servicio tras un rato sin tráfico, y la primera request tarda en responder. Conviene abrirla unos minutos antes de la demo.
+  - **Pausa de Supabase:** el plan gratuito pausa los proyectos que pasan una semana sin actividad. Se revisa antes de la demo.
+  - **Límites de los planes gratuitos:** se confirman al crear cada cuenta, porque pueden cambiar. Si alguno deja de ser gratuito, se reabre esta decisión.
+  - La imagen de producción de la API (el `Dockerfile` actual es solo de desarrollo, D-26) se define en la tarea de despliegue.
