@@ -36,7 +36,7 @@ function ListingPreviewThumbnail({
   const activeUrl = photoUrl && failedUrl !== photoUrl ? photoUrl : null;
 
   return (
-    <div className="flex aspect-[16/11] w-24 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-brand/15 bg-brand/15 font-display text-lg font-bold text-brand sm:w-28">
+    <div className="flex aspect-[16/11] w-24 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-brand/15 bg-brand/15 font-display text-lg font-bold text-brand sm:w-28 dark:border-brand-light/25 dark:bg-mint dark:text-mint-light">
       {activeUrl ? (
         <img
           src={activeUrl}
@@ -136,7 +136,11 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
               onClick={() => void handleCopyPublicLink()}
               className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-field border border-line/40 bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand"
             >
-              {copiedLink ? <CheckIcon className="text-brand" /> : <CopyIcon />}
+              {copiedLink ? (
+                <CheckIcon className="text-brand dark:text-brand-light" />
+              ) : (
+                <CopyIcon />
+              )}
               <span>{copiedLink ? 'Enlace copiado' : 'Copiar enlace'}</span>
             </button>
             {copiedLink && (
@@ -188,7 +192,7 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
           </p>
           <Link
             to="/mi-ficha"
-            className="inline-flex min-h-11 items-center justify-center rounded-field bg-brand px-5 text-base font-bold text-paper transition-opacity hover:opacity-90"
+            className="inline-flex min-h-11 items-center justify-center rounded-field bg-brand px-5 text-base font-bold text-on-brand transition-opacity hover:opacity-90 dark:bg-accent dark:text-accent-ink"
           >
             Crear mi ficha
           </Link>
@@ -202,7 +206,7 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
               aria-label="Estado de revisión"
               className="flex flex-col gap-1.5 rounded-card border border-brand/20 bg-sand/70 p-5 shadow-card"
             >
-              <span className="caps-label text-brand">En revisión</span>
+              <span className="caps-label text-brand dark:text-brand-light">En revisión</span>
               <h2 className="font-display text-xl leading-tight font-bold text-ink">
                 Tu negocio está en revisión
               </h2>
@@ -231,7 +235,7 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
               </div>
               <Link
                 to="/mi-ficha"
-                className="inline-flex min-h-11 items-center justify-center rounded-field bg-brand px-4 text-sm font-bold text-paper transition-opacity hover:opacity-90"
+                className="inline-flex min-h-11 items-center justify-center rounded-field bg-brand px-4 text-sm font-bold text-on-brand transition-opacity hover:opacity-90 dark:bg-accent dark:text-accent-ink"
               >
                 Editar datos y volver a enviar
               </Link>
@@ -295,7 +299,7 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
                       title="Ver calificaciones en tu ficha pública"
                       className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-ink hover:underline"
                     >
-                      <span aria-hidden="true" className="text-brand">
+                      <span aria-hidden="true" className="text-brand dark:text-accent">
                         ★
                       </span>
                       <span>{formatRatingSummary(ratingAverage, ratingCount)}</span>
@@ -309,7 +313,7 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
                 <span>¿Querés cambiar la foto o descripción?</span>
                 <Link
                   to="/mi-ficha"
-                  className="inline-flex min-h-11 items-center font-semibold text-brand hover:underline"
+                  className="inline-flex min-h-11 items-center font-semibold text-brand hover:underline dark:text-brand-light"
                 >
                   Ir a Mi ficha →
                 </Link>
@@ -332,7 +336,7 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
                   className="group flex min-h-11 w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-mint/35"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-field bg-mint/70 text-brand">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-field bg-mint/70 text-brand dark:text-mint-light">
                       <StoreIcon />
                     </span>
                     <div className="min-w-0">
@@ -348,7 +352,7 @@ function BusinessStatusView({ state }: { state: OwnerBusinessContextValue }) {
                   className="group flex min-h-11 w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-mint/35"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-field bg-mint/70 text-brand">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-field bg-mint/70 text-brand dark:text-mint-light">
                       <ClockIcon />
                     </span>
                     <div className="min-w-0">

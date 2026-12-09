@@ -17,6 +17,14 @@ function token(name: string): string {
   return match[1];
 }
 
+const darkBlockMatch = theme.match(/html\.dark\s*\{([\s\S]*?)\}/);
+const darkBlock = darkBlockMatch ? darkBlockMatch[1] : '';
+
+function darkToken(name: string): string {
+  const match = darkBlock.match(new RegExp(`--color-${name}:\\s*(#[0-9a-f]{6});`, 'i'));
+  return match ? match[1] : token(name);
+}
+
 // Contraste según WCAG 2.1: https://www.w3.org/TR/WCAG21/#dfn-contrast-ratio
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -51,6 +59,28 @@ describe('tokens de theme.css (D-38)', () => {
   it('line sobre paper alcanza para bordes (3 a 1), no para texto', () => {
     expect(contrast(token('line'), token('paper'))).toBeGreaterThanOrEqual(3);
   });
+});
+
+describe('tokens de modo oscuro en theme.css («Bosque Nocturno»)', () => {
+  it.each([
+    ['ink', 'paper'],
+    ['ink', 'surface'],
+    ['ink', 'sand'],
+    ['ink', 'alert'],
+    ['muted', 'paper'],
+    ['muted-strong', 'sand'],
+    ['brand-light', 'surface'],
+    ['mint-light', 'mint'],
+    ['on-brand', 'hero-dark'],
+    ['on-brand', 'brand'],
+    ['accent-ink', 'accent'],
+    ['accent', 'hero-dark'],
+  ])(
+    '%s sobre %s cumple el contraste mínimo para texto en modo oscuro',
+    (foreground, background) => {
+      expect(contrast(darkToken(foreground), darkToken(background))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });
 
 // Dentro de Docker cada contenedor tiene solo su app: ahí no se compara. En la CI y en tu máquina, sí.

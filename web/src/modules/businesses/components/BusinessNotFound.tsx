@@ -6,7 +6,7 @@ import { Card } from '@/shared/ui/Card';
 export function BusinessNotFound() {
   return (
     <Card as="section" tone="mint" className="flex flex-col items-start gap-4">
-      <p className="caps-label text-brand">Error 404</p>
+      <p className="caps-label text-brand dark:text-brand-light">Error 404</p>
       <h1 className="font-display text-4xl leading-none md:text-5xl">
         No encontramos este negocio
       </h1>
@@ -15,7 +15,7 @@ export function BusinessNotFound() {
       </p>
       <Link
         href="/"
-        className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-base font-bold text-paper"
+        className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-base font-bold text-on-brand dark:bg-accent dark:text-accent-ink"
       >
         Ver todos los negocios
       </Link>

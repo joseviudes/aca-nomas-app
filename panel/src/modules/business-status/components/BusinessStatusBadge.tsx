@@ -3,7 +3,7 @@ import { STATUS_LABELS } from '../domain/status-copy';
 import type { BusinessState } from '../schemas/business-status.schema';
 
 const BADGE_STYLES: Record<BusinessState, string> = {
-  open: 'bg-accent text-ink',
+  open: 'bg-accent text-accent-ink',
   closed: 'border border-line/50 bg-paper text-ink',
   closed_today: 'border border-ink/25 bg-alert text-ink',
   paused: 'border border-ink/25 bg-alert text-ink',

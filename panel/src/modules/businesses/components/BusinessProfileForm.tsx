@@ -147,7 +147,10 @@ export function BusinessProfileForm({
       )}
 
       {saveSuccess && (
-        <div role="status" className="rounded-field bg-mint px-4 py-3 text-sm font-bold text-brand">
+        <div
+          role="status"
+          className="rounded-field bg-mint px-4 py-3 text-sm font-bold text-brand dark:text-mint-light"
+        >
           {saveSuccess}
         </div>
       )}

@@ -55,7 +55,7 @@ const STATUS_TABS: ReadonlyArray<{ value: ApprovalStatus; label: string }> = [
 
 const STATUS_PILL_CONFIG: Record<ApprovalStatus, { label: string; className: string }> = {
   pending: { label: 'Pendiente', className: 'bg-sand text-ink' },
-  approved: { label: 'Aprobado', className: 'bg-mint text-brand' },
+  approved: { label: 'Aprobado', className: 'bg-mint text-brand dark:text-mint-light' },
   rejected: { label: 'Rechazado', className: 'bg-alert text-ink' },
 };
 
@@ -92,7 +92,7 @@ function BusinessThumbnail({ name, photoUrl }: { name: string; photoUrl: string 
     return (
       <div
         aria-hidden="true"
-        className="flex aspect-[16/11] w-24 shrink-0 items-center justify-center rounded-field border border-brand/15 bg-brand/15 font-display text-lg font-bold text-brand sm:w-28"
+        className="flex aspect-[16/11] w-24 shrink-0 items-center justify-center rounded-field border border-brand/15 bg-brand/15 font-display text-lg font-bold text-brand sm:w-28 dark:border-brand-light/25 dark:bg-mint dark:text-mint-light"
       >
         {getInitials(name)}
       </div>
@@ -194,7 +194,7 @@ export function AdminModerationPage() {
               className={cx(
                 'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-field border px-4 text-sm font-semibold transition-colors',
                 isSelected
-                  ? 'border-brand bg-brand text-paper'
+                  ? 'border-brand bg-brand text-on-brand dark:border-accent dark:bg-accent dark:text-accent-ink'
                   : 'border-line/35 bg-surface text-ink hover:border-brand',
               )}
             >
@@ -208,7 +208,7 @@ export function AdminModerationPage() {
         <div
           role="status"
           aria-live="polite"
-          className="rounded-field border border-brand/20 bg-mint px-4 py-3 text-sm font-semibold text-brand"
+          className="rounded-field border border-brand/20 bg-mint px-4 py-3 text-sm font-semibold text-brand dark:border-brand-light/25 dark:text-mint-light"
         >
           {statusMessage}
         </div>
@@ -336,7 +336,7 @@ export function AdminModerationPage() {
                                   href={href}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 hover:decoration-brand"
+                                  className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 hover:decoration-brand dark:text-brand-light dark:decoration-brand-light/40 dark:hover:decoration-brand-light"
                                 >
                                   {label}
                                 </a>
@@ -352,7 +352,7 @@ export function AdminModerationPage() {
                           className={cx(
                             'inline-flex items-center rounded-full px-2 py-0.5 font-semibold',
                             item.offersDelivery
-                              ? 'bg-mint text-brand'
+                              ? 'bg-mint text-brand dark:text-mint-light'
                               : 'border border-line/30 bg-surface text-muted-strong',
                           )}
                         >
@@ -373,7 +373,7 @@ export function AdminModerationPage() {
                             href={`https://www.google.com/maps?q=${item.lat},${item.lng}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="ml-auto font-semibold text-brand underline decoration-brand/40 underline-offset-2 hover:decoration-brand"
+                            className="ml-auto font-semibold text-brand underline decoration-brand/40 underline-offset-2 hover:decoration-brand dark:text-brand-light dark:decoration-brand-light/40 dark:hover:decoration-brand-light"
                           >
                             Ver ubicación en Google Maps
                           </a>

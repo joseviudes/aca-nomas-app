@@ -180,7 +180,7 @@ export function BusinessReviewsSection({
                         'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-field border text-xl transition-colors duration-150 motion-safe:transition-transform motion-safe:duration-150 motion-safe:hover:scale-110 motion-safe:active:scale-95',
                         active
                           ? 'border-brand bg-brand text-accent'
-                          : 'border-line/35 bg-surface text-muted hover:border-brand/45 hover:bg-mint hover:text-brand',
+                          : 'border-line/35 bg-surface text-muted hover:border-brand/45 hover:bg-mint hover:text-brand dark:hover:border-brand-light/45 dark:hover:text-brand-light',
                       )}
                     >
                       ★
@@ -192,7 +192,9 @@ export function BusinessReviewsSection({
                 aria-live="polite"
                 className={cx(
                   'text-sm',
-                  displayRating > 0 ? 'font-bold text-brand' : 'font-medium text-muted',
+                  displayRating > 0
+                    ? 'font-bold text-brand dark:text-brand-light'
+                    : 'font-medium text-muted',
                 )}
               >
                 {RATING_LABELS[displayRating]}
@@ -231,7 +233,7 @@ export function BusinessReviewsSection({
           {submitSuccess && (
             <p
               role="status"
-              className="rounded-field bg-mint px-3.5 py-2 text-sm font-semibold text-brand motion-safe:animate-fade-up"
+              className="rounded-field bg-mint px-3.5 py-2 text-sm font-semibold text-brand motion-safe:animate-fade-up dark:text-mint-light"
             >
               {submitSuccess}
             </p>
@@ -265,7 +267,7 @@ export function BusinessReviewsSection({
                 hint: 'Ingresá o creá tu cuenta para dejar tu calificación.',
               })
             }
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-brand px-4 text-sm font-bold text-paper transition-opacity duration-150 hover:opacity-90"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-brand px-4 text-sm font-bold text-on-brand transition-opacity duration-150 hover:opacity-90 dark:bg-accent dark:text-accent-ink"
           >
             Iniciar sesión para calificar
           </button>
@@ -298,7 +300,7 @@ export function BusinessReviewsSection({
                   <div className="flex items-center gap-2">
                     <span
                       aria-label={`${review.rating} de 5 estrellas`}
-                      className="text-sm font-bold text-brand"
+                      className="text-sm font-bold text-brand dark:text-accent"
                     >
                       {'★'.repeat(review.rating)}
                       <span className="text-line/50">

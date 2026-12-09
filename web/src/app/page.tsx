@@ -32,7 +32,7 @@ export default function Home({ searchParams }: PageProps<'/'>) {
     <BusinessListUiProvider>
       <main className="flex w-full flex-col">
         {/* Portada editorial compacta con trama de mapa de barrio y barra doble "Qué buscás | Dónde". */}
-        <section className="relative bg-brand px-4 py-7 text-paper sm:px-6 sm:py-10 md:px-8">
+        <section className="relative bg-brand px-4 py-7 text-on-brand sm:px-6 sm:py-10 md:px-8 dark:bg-hero-dark">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden select-none"
@@ -44,7 +44,7 @@ export default function Home({ searchParams }: PageProps<'/'>) {
               className="size-full"
             >
               {/* Cuadrícula sutil de manzanas */}
-              <g stroke="currentColor" strokeWidth="1" className="text-paper/10">
+              <g stroke="currentColor" strokeWidth="1" className="text-on-brand/10">
                 <path d="M0 64H1440M0 144H1440M0 224H1440M0 296H1440" />
                 <path d="M120 0V320M260 0V320M400 0V320M1040 0V320M1180 0V320M1320 0V320" />
                 {/* Avenidas diagonales de barrio en los costados */}
@@ -72,7 +72,7 @@ export default function Home({ searchParams }: PageProps<'/'>) {
 
           <div className="relative z-10 mx-auto flex w-full max-w-page flex-col gap-5">
             <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 text-center">
-              <p className="inline-flex items-center gap-2 rounded-full border border-paper/15 bg-paper/10 px-3.5 py-1 text-xs font-semibold text-paper/90">
+              <p className="inline-flex items-center gap-2 rounded-full border border-on-brand/15 bg-on-brand/10 px-3.5 py-1 text-xs font-semibold text-on-brand/90">
                 <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
                 <span>Horarios en vivo · Contacto directo por WhatsApp</span>
               </p>

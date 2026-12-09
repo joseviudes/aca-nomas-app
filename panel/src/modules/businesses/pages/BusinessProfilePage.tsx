@@ -89,7 +89,7 @@ export function BusinessProfilePage() {
               Datos de tu negocio
             </h1>
             {isDirty && (
-              <span className="rounded-[6px] bg-accent px-2 py-0.5 text-xs font-bold text-ink">
+              <span className="rounded-[6px] bg-accent px-2 py-0.5 text-xs font-bold text-accent-ink">
                 Sin guardar
               </span>
             )}

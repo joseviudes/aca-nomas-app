@@ -66,8 +66,8 @@ export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) 
         className={cx(
           'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border px-3 text-xs font-bold transition-colors duration-150 sm:gap-1.5 sm:px-3.5 sm:text-sm',
           isAuthenticated
-            ? 'border-brand/30 bg-mint text-brand hover:border-brand/50'
-            : 'border-line/35 bg-surface text-ink hover:border-brand/35 hover:bg-mint',
+            ? 'border-brand/30 bg-mint text-brand hover:border-brand/50 dark:border-brand-light/30 dark:text-mint-light'
+            : 'border-line/35 bg-surface text-ink hover:border-brand/35 hover:bg-mint dark:hover:border-brand-light/40',
         )}
       >
         <svg
@@ -101,7 +101,7 @@ export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) 
           {isAuthenticated && (
             <span
               aria-hidden="true"
-              className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-brand"
+              className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-brand dark:bg-accent"
             />
           )}
         </span>
@@ -142,11 +142,11 @@ export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) 
                 href="/guardados"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center justify-between gap-2 rounded-field px-3 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-mint hover:text-brand"
+                className="flex min-h-11 items-center justify-between gap-2 rounded-field px-3 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-mint hover:text-brand dark:hover:text-mint-light"
               >
                 <span>Mis guardados</span>
                 {typeof savedCount === 'number' && savedCount > 0 && (
-                  <span className="rounded-full bg-mint px-2 py-0.5 text-xs font-bold text-brand tabular-nums">
+                  <span className="rounded-full bg-mint px-2 py-0.5 text-xs font-bold text-brand tabular-nums dark:text-mint-light">
                     {savedCount}
                   </span>
                 )}
@@ -170,7 +170,7 @@ export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) 
                   setOpen(false);
                   openAuthModal('login');
                 }}
-                className="flex min-h-11 w-full cursor-pointer items-center rounded-field px-3 text-left text-sm font-semibold text-ink transition-colors duration-150 hover:bg-mint hover:text-brand"
+                className="flex min-h-11 w-full cursor-pointer items-center rounded-field px-3 text-left text-sm font-semibold text-ink transition-colors duration-150 hover:bg-mint hover:text-brand dark:hover:text-mint-light"
               >
                 Iniciar sesión
               </button>
@@ -181,7 +181,7 @@ export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) 
                   setOpen(false);
                   openAuthModal('register');
                 }}
-                className="flex min-h-11 w-full cursor-pointer items-center rounded-field px-3 text-left text-sm font-semibold text-brand transition-colors duration-150 hover:bg-mint"
+                className="flex min-h-11 w-full cursor-pointer items-center rounded-field px-3 text-left text-sm font-semibold text-brand transition-colors duration-150 hover:bg-mint dark:text-brand-light"
               >
                 Crear cuenta
               </button>
@@ -194,7 +194,7 @@ export function AccountMenu({ panelRegisterUrl, savedCount }: AccountMenuProps) 
                 href={panelRegisterUrl}
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center rounded-field px-3 text-sm font-bold text-brand transition-colors duration-150 hover:bg-mint"
+                className="flex min-h-11 items-center rounded-field px-3 text-sm font-bold text-brand transition-colors duration-150 hover:bg-mint dark:text-brand-light"
               >
                 Sumá tu negocio
               </a>

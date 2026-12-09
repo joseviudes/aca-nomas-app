@@ -3,7 +3,7 @@ import { Card } from '@/shared/ui/Card';
 import { listHref } from '../domain/list-href';
 
 const linkClass =
-  'inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-base font-bold text-ink';
+  'inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-base font-bold text-accent-ink';
 
 // La API devuelve data vacía, no un error, en estos casos. Si está activo "Abierto ahora" se
 // explica que no hay negocios abiertos con los filtros actuales y se ofrece ver todos aunque estén

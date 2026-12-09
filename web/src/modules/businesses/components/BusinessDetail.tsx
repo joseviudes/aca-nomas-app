@@ -42,7 +42,7 @@ export function BusinessDetailHeader({ business, now }: BusinessDetailProps) {
 
       <div className="flex min-w-0 flex-col gap-2 p-5 break-words sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="self-start rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-brand uppercase">
+          <p className="self-start rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-brand uppercase dark:text-mint-light">
             {business.category.name} · {business.locality.name}
           </p>
           {business.ratingAverage !== null && business.ratingCount > 0 && (
@@ -65,7 +65,7 @@ export function BusinessDetailHeader({ business, now }: BusinessDetailProps) {
           <p
             className={cx(
               'text-base tabular-nums',
-              line.emphasized ? 'font-bold text-brand' : 'text-muted-strong',
+              line.emphasized ? 'font-bold text-brand dark:text-brand-light' : 'text-muted-strong',
             )}
           >
             {line.text}

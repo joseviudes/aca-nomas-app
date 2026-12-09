@@ -99,7 +99,9 @@ export function BusinessCard({
             <span
               className={cx(
                 'mt-1 w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                business.offersDelivery ? 'bg-mint text-brand' : 'bg-paper text-muted',
+                business.offersDelivery
+                  ? 'bg-mint text-brand dark:text-mint-light'
+                  : 'bg-paper text-muted',
               )}
             >
               {business.offersDelivery ? 'Hace envíos' : 'Solo en local'}
@@ -113,7 +115,7 @@ export function BusinessCard({
         <Link
           href={detailHref}
           aria-label={`Ver ficha de ${business.name}`}
-          className="group/link inline-flex items-center gap-1 py-1 text-sm font-bold text-brand"
+          className="group/link inline-flex items-center gap-1 py-1 text-sm font-bold text-brand dark:text-brand-light"
         >
           Ver ficha
           <span
@@ -129,7 +131,7 @@ export function BusinessCard({
             onClick={onSelect}
             aria-pressed={isSelected}
             aria-label={`Ver ${business.name} en el mapa`}
-            className="inline-flex cursor-pointer items-center rounded-full border border-line/25 bg-paper px-3 py-1 text-xs font-semibold text-brand transition-[transform,background-color,border-color] duration-150 hover:border-brand/40 hover:bg-mint motion-safe:active:scale-[0.98] sm:text-sm"
+            className="inline-flex cursor-pointer items-center rounded-full border border-line/25 bg-paper px-3 py-1 text-xs font-semibold text-brand transition-[transform,background-color,border-color] duration-150 hover:border-brand/40 hover:bg-mint motion-safe:active:scale-[0.98] sm:text-sm dark:text-brand-light dark:hover:border-brand-light/40"
           >
             Ver en el mapa
           </button>

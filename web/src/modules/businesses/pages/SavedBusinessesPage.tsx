@@ -100,7 +100,7 @@ export function SavedBusinessesPage() {
           <p className="text-base text-muted-strong">Redirigiendo a iniciar sesión…</p>
           <Link
             href={LOGIN_REDIRECT_HREF}
-            className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-paper transition-opacity duration-150 hover:opacity-90"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-on-brand transition-opacity duration-150 hover:opacity-90 dark:bg-accent dark:text-accent-ink"
           >
             Iniciar sesión
           </Link>
@@ -150,7 +150,7 @@ export function SavedBusinessesPage() {
           </p>
           <Link
             href="/"
-            className="mt-1 inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-paper transition-opacity duration-150 hover:opacity-90"
+            className="mt-1 inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-on-brand transition-opacity duration-150 hover:opacity-90 dark:bg-accent dark:text-accent-ink"
           >
             Explorar negocios
           </Link>
