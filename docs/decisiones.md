@@ -1032,6 +1032,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Surgió en US-19 (`[BE] Subida de foto`). No hay `DELETE` de la foto: la tarjeta no lo pide. Si el panel lo necesita, se agrega con el mismo puerto.
   - **A confirmar con el equipo antes del despliegue:** el nombre del bucket de staging y que sea público. Hay que crearlo en Supabase a mano.
   - Con la API en Docker (`--profile api`), las fotos quedan dentro del contenedor y se pierden al recrearlo. Para conservarlas, correr la API con `npm run dev`.
+  - **Claves `sb_secret_...` (09/12/2026):** Supabase ahora entrega claves secretas nuevas que no son un JWT. Storage responde `400` si una de ellas viaja en `Authorization: Bearer`. `SupabaseStorageService` manda siempre `apikey` y agrega `Authorization: Bearer` solo si la clave no empieza con `sb_`, así que la `service_role` clásica sigue funcionando. La variable sigue llamándose `SUPABASE_SERVICE_ROLE_KEY` y admite los dos formatos.
 
 ## D-69 Ubicación del negocio: `lat` y `lng` en el listado, en la ficha del dueño y al editar
 

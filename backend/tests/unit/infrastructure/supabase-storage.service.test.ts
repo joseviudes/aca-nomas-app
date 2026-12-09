@@ -34,6 +34,34 @@ describe('SupabaseStorageService', () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it('con una clave nueva sb_ manda solo apikey, sin Authorization', async () => {
+    const fetchFn = vi.fn<typeof fetch>().mockImplementation(async () => new Response('{}'));
+    const storage = new SupabaseStorageService({
+      ...OPTIONS,
+      serviceRoleKey: 'sb_secret_de_prueba',
+      fetchFn,
+    });
+
+    await storage.upload({ key: 'a.jpg', body: Buffer.from('x'), contentType: 'image/jpeg' });
+    await storage.delete('a.jpg');
+
+    for (const [, init] of fetchFn.mock.calls) {
+      expect(init?.headers).toMatchObject({ apikey: 'sb_secret_de_prueba' });
+      expect(init?.headers).not.toHaveProperty('Authorization');
+    }
+  });
+
+  it('con la clave clásica manda apikey y Authorization también al borrar', async () => {
+    const { fetchFn, storage } = serviceWith(new Response('{}', { status: 200 }));
+
+    await storage.delete('a.jpg');
+
+    expect(fetchFn.mock.calls[0]?.[1]?.headers).toEqual({
+      Authorization: `Bearer ${OPTIONS.serviceRoleKey}`,
+      apikey: OPTIONS.serviceRoleKey,
+    });
+  });
+
   it('si Supabase rechaza la subida, falla con el motivo para el log', async () => {
     const { storage } = serviceWith(new Response('Bucket not found', { status: 404 }));
 
