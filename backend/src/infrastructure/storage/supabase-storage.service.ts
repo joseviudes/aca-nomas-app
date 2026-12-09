@@ -1,11 +1,13 @@
 import type { StorageService, StorageUpload } from '../../shared/ports/storage.service.js';
 
 const DEFAULT_TIMEOUT_MS = 15_000;
+// Prefijo de las claves secretas nuevas de Supabase (`sb_secret_...`).
+const NEW_KEY_PREFIX = 'sb_';
 
 export interface SupabaseStorageOptions {
   // https://<proyecto>.supabase.co, sin `/` final.
   url: string;
-  // Clave de servicio (service role): solo vive en el servidor, nunca llega al navegador.
+  // Clave de servicio (service role clásica o `sb_secret_...`): solo vive en el servidor, nunca llega al navegador.
   serviceRoleKey: string;
   // Bucket público: las fotos de los negocios las ve cualquiera (RN-06 no las oculta).
   bucket: string;
@@ -71,8 +73,14 @@ export class SupabaseStorageService implements StorageService {
     return key.split('/').map(encodeURIComponent).join('/');
   }
 
+  // `apikey` va siempre. `Authorization: Bearer` solo con la clave clásica (un JWT): Storage rechaza con
+  // 400 una clave nueva `sb_secret_...` si viaja como Bearer, porque no es un JWT.
   private authHeaders(): Record<string, string> {
-    return { Authorization: `Bearer ${this.serviceRoleKey}`, apikey: this.serviceRoleKey };
+    const headers: Record<string, string> = { apikey: this.serviceRoleKey };
+    if (!this.serviceRoleKey.startsWith(NEW_KEY_PREFIX)) {
+      headers.Authorization = `Bearer ${this.serviceRoleKey}`;
+    }
+    return headers;
   }
 
   // El cuerpo de Supabase puede traer detalles del bucket: va al log del servidor, no al cliente.
