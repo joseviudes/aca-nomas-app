@@ -10,6 +10,7 @@ Pasos para poner AcáNomás en línea con el hosting elegido en D-71: Supabase p
 | 0.2 | 09/12/2026 | José | Suma la sección de RLS (D-72): cómo aplicar la migración y cómo verificar que `anon` y `authenticated` no acceden |
 | 0.3 | 09/12/2026 | José | Suma la sección de Supabase Storage (D-68): bucket público, clave secreta y prueba manual de subida, lectura y borrado |
 | 0.4 | 09/12/2026 | José | Suma la sección de Resend (D-73): alcance del remitente de prueba, clave con permiso de envío, variables y prueba manual |
+| 0.5 | 09/12/2026 | José | Suma las secciones de variables de producción de la API (D-28, D-64, D-71) y de la extensión `unaccent` (D-74): migración que la mueve a `extensions`, verificación y aviso del Security Advisor. Corrige la referencia de `unaccent` (D-55) |
 
 ## Índice
 
@@ -29,6 +30,13 @@ Pasos para poner AcáNomás en línea con el hosting elegido en D-71: Supabase p
   - [Qué se puede hacer sin dominio propio](#qué-se-puede-hacer-sin-dominio-propio)
   - [Crear la cuenta y la clave](#crear-la-cuenta-y-la-clave)
   - [Probar a mano](#probar-a-mano-1)
+- [API: variables de producción](#api-variables-de-producción)
+  - [Qué exige la API](#qué-exige-la-api)
+  - [Generar el JWT_SECRET](#generar-el-jwt_secret)
+  - [Todas las variables de Render](#todas-las-variables-de-render)
+- [Supabase: la extensión unaccent](#supabase-la-extensión-unaccent)
+  - [Aplicar la migración](#aplicar-la-migración)
+  - [Verificar](#verificar)
 - [Problemas comunes](#problemas-comunes)
 
 ## Antes de empezar
@@ -112,13 +120,13 @@ En el panel de Supabase, **Table Editor** (o **Database > Tables**):
 - `_prisma_migrations` tiene una fila por cada carpeta de `backend/prisma/migrations/`, todas con `finished_at` completo.
 - Si corriste `db:bootstrap`, `localities` y `categories` tienen filas.
 
-En **SQL Editor** se puede comprobar `unaccent` (la búsqueda de texto la necesita, D-51):
+En **SQL Editor** se puede comprobar `unaccent` (la búsqueda de texto la necesita, D-55):
 
 ```sql
 SELECT unaccent('Café');
 ```
 
-Debe devolver `Cafe`.
+Debe devolver `Cafe`. En qué esquema queda la extensión y cómo moverla está en [Supabase: la extensión unaccent](#supabase-la-extensión-unaccent).
 
 ### Activar RLS
 
@@ -175,7 +183,7 @@ Solo aplica la migración que falta. Debe terminar con `All migrations have been
    SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public';
    ```
 
-Además, en el panel de Supabase, **Advisors > Security Advisor** no debería marcar tablas con RLS desactivado. Puede mostrar avisos informativos de «RLS activo sin políticas»: son intencionales (D-72). Si muestra un aviso por la extensión `unaccent` en el esquema `public`, no afecta a esta tarea; se revisa al verificar la extensión (variables de producción de la API).
+Además, en el panel de Supabase, **Advisors > Security Advisor** no debería marcar tablas con RLS desactivado. Puede mostrar avisos informativos de «RLS activo sin políticas»: son intencionales (D-72). Si muestra un aviso por la extensión `unaccent` en el esquema `public`, se resuelve con la migración de [Supabase: la extensión unaccent](#supabase-la-extensión-unaccent) (D-74).
 
 **Si desmarcaste «Grant API access to new tables automatically» al crear el proyecto, o no:** no importa para la seguridad. La migración ya quita esos permisos, y la consulta 2 lo comprueba. Si algún día se crean tablas desde el SQL Editor de Supabase, recordá activar RLS en cada una.
 
@@ -321,6 +329,111 @@ $key.Length; $key.Substring(0,3)   # verificá solo el largo y el comienzo (debe
 
 Al terminar, `Remove-Variable key`.
 
+## API: variables de producción
+
+La API valida sus variables al arrancar (`backend/src/config/env.ts`). Si falta una obligatoria o tiene un formato inválido, **no arranca** y el log de Render dice cuál es. Con `NODE_ENV=production` desaparecen los valores por defecto de desarrollo.
+
+### Qué exige la API
+
+| Variable | Qué exige | Valor de ejemplo |
+|---|---|---|
+| `NODE_ENV` | `production`. Quita los valores por defecto de desarrollo y hace que la cookie de sesión salga siempre con `Secure` | `production` |
+| `DATABASE_URL` | URL de PostgreSQL. La API usa el **Transaction pooler** (puerto `6543`), no la conexión directa | `postgresql://postgres.<proyecto>:<contraseña>@<host>:6543/postgres` |
+| `JWT_SECRET` | Obligatoria, de **32 caracteres o más** (HS256). No hay otra regla de complejidad. Cambiarla después cierra todas las sesiones (duran 8 horas) | Se genera, ver [más abajo](#generar-el-jwt_secret) |
+| `CORS_ORIGINS` | Obligatoria. Lista separada por comas de orígenes `http(s)` válidos, **sin `*`**. Se recortan los espacios y se guarda solo el origen (sin `/` ni ruta). Va el dominio de la web **y** el del panel (D-28, D-71) | `https://acanomas.vercel.app,https://acanomas-panel.vercel.app` |
+| `COOKIE_SAME_SITE` | `lax` (por defecto), `strict` o `none`. Con la API en `onrender.com` y el panel en `vercel.app` son sitios distintos: hace falta `none`, que exige HTTPS (D-71) | `none` |
+| `TRUST_PROXY` | Número de proxies delante de la API, solo dígitos. En producción vale `1` si no se define; se deja explícito porque Render pone un proxy (D-64). Sin esto, el límite de intentos de login contaría a todos los usuarios como una sola IP | `1` |
+| `PANEL_URL` | URL del panel, para los enlaces de los correos. **No es obligatoria y su valor por defecto es `http://localhost:3002` también en producción**: si se olvida, los correos llevan un enlace roto | `https://acanomas-panel.vercel.app` |
+
+Detalles que conviene saber:
+
+- **`CORS_ORIGINS` tiene que coincidir exacto** con lo que muestra el navegador: protocolo y dominio, sin `/` final. Las URLs de *preview* de Vercel (una por cada despliegue) no están en la lista: solo funcionan los dominios de producción.
+- **`COOKIE_SAME_SITE=none` es de terceros.** Safari y los navegadores con bloqueo de cookies de terceros pueden no guardarla, y entonces el login del panel no se mantiene (riesgo de D-71). Se prueba en el navegador de la demo antes de presentar.
+- **`ADMIN_NOTIFICATION_EMAIL`** tampoco tiene valor por defecto en producción: si falta, el aviso al administrador no se envía (sección de Resend).
+- Las variables de Storage (`STORAGE_DRIVER`, `SUPABASE_*`) y de Resend (`EMAIL_*`, `RESEND_API_KEY`) están explicadas en sus secciones. Con `STORAGE_DRIVER` sin definir la API tampoco arranca en producción.
+
+### Generar el JWT_SECRET
+
+El secreto firma las sesiones de todos los usuarios: **nunca** se escribe en el repositorio, en un PR, en una captura ni en el chat. Este comando lo genera al azar (48 bytes, 64 caracteres en base64), lo copia al portapapeles y muestra solo el largo:
+
+```powershell
+$bytes = New-Object byte[] 48
+[System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+$secret = [Convert]::ToBase64String($bytes)
+Set-Clipboard -Value $secret
+Write-Host "Copiado al portapapeles. Largo: $($secret.Length)"
+Remove-Variable secret, bytes
+```
+
+1. Pegalo en el administrador de contraseñas (por ejemplo, como `acanomas JWT_SECRET`). Comprobá que el largo sea 64.
+2. Pegalo en la variable `JWT_SECRET` de Render (tarea de despliegue).
+3. Limpiá el portapapeles con `Set-Clipboard -Value ' '`. Si tenés activado el historial del portapapeles (Win+V), borrá también esa entrada.
+
+El valor puede tener `+`, `/` y `=`: son válidos en una variable de entorno de Render.
+
+### Todas las variables de Render
+
+Resumen de lo que se carga en Render al desplegar la API. Los valores reales salen del administrador de contraseñas.
+
+| Grupo | Variables | Sección |
+|---|---|---|
+| Entorno y base | `NODE_ENV`, `DATABASE_URL` | Esta sección y [Supabase: la base de datos](#supabase-la-base-de-datos) |
+| Sesión y red | `JWT_SECRET`, `CORS_ORIGINS`, `COOKIE_SAME_SITE`, `TRUST_PROXY`, `PANEL_URL` | Esta sección |
+| Fotos | `STORAGE_DRIVER`, `SUPABASE_URL`, `SUPABASE_STORAGE_BUCKET`, `SUPABASE_SERVICE_ROLE_KEY` | [Supabase: las fotos (Storage)](#supabase-las-fotos-storage) |
+| Correos | `EMAIL_DRIVER`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL` | [Resend: los correos](#resend-los-correos) |
+
+## Supabase: la extensión unaccent
+
+La búsqueda de texto (`GET /api/businesses?q=`) ignora mayúsculas y tildes con la extensión `unaccent` de PostgreSQL (D-55). La consulta la llama sin calificar, como `unaccent(...)`.
+
+Sin indicar esquema, `CREATE EXTENSION` la dejó en `public`, y el **Security Advisor** de Supabase lo marca como «Extension in Public». Es inocuo (`unaccent` solo transforma texto), pero la migración `20261209140000_move_unaccent_to_extensions` la pasa al esquema `extensions` (D-74).
+
+**Qué hace la migración:** ejecuta `ALTER EXTENSION unaccent SET SCHEMA extensions`, solo si ese esquema existe y la extensión está en `public`. En el PostgreSQL local de Docker y en la CI no hace nada. No cambia el código: el `search_path` de Supabase es `"$user", public, extensions`, así que `unaccent(...)` se encuentra en cualquiera de los dos esquemas.
+
+### Aplicar la migración
+
+Con la migración ya en `develop` y tu copia actualizada (`git pull`), el mismo procedimiento de [Aplicar las migraciones](#aplicar-las-migraciones), desde `backend/`:
+
+```powershell
+$env:DATABASE_URL = "<URL directa>"
+npm run db:migrate:deploy
+Remove-Item Env:DATABASE_URL
+```
+
+Solo aplica la migración que falta y debe terminar con `All migrations have been successfully applied`.
+
+### Verificar
+
+En **SQL Editor** de Supabase, corré **cada consulta por separado**: el editor muestra solo el resultado de la última.
+
+1. Antes de aplicar la migración, el esquema es `public`. Después, debe ser `extensions`:
+
+   ```sql
+   SELECT e.extname, n.nspname AS esquema
+   FROM pg_extension e
+   JOIN pg_namespace n ON n.oid = e.extnamespace
+   WHERE e.extname = 'unaccent';
+   ```
+
+2. La función sigue andando sin calificar, igual que en la búsqueda. Debe devolver `Cafe` y `true`:
+
+   ```sql
+   SELECT unaccent('Café') AS sin_tilde,
+          strpos(lower(unaccent('Panadería Niño')), lower(unaccent('NINO'))) > 0 AS encuentra_nino;
+   ```
+
+3. El `search_path` incluye `extensions`. Debe devolver `"$user", public, extensions`:
+
+   ```sql
+   SHOW search_path;
+   ```
+
+4. En **Advisors > Security Advisor**, apretá **Refresh**: el aviso «Extension in Public» debe desaparecer.
+
+Cuando la API esté desplegada, una última prueba de punta a punta: `GET /api/businesses?q=cafe` tiene que encontrar un negocio con «Café» en el nombre (necesita al menos un negocio aprobado). Si responde `500`, mirá el log de Render: un error `function unaccent(text) does not exist` indica que la conexión no tiene `extensions` en el `search_path`.
+
+**Para revertir:** `ALTER EXTENSION unaccent SET SCHEMA public;`.
+
 ## Problemas comunes
 
 | Síntoma | Causa probable | Solución |
@@ -329,6 +442,10 @@ Al terminar, `Remove-Variable key`.
 | `password authentication failed` | Contraseña mal copiada o sin codificar | Revisar los caracteres especiales o restablecer la contraseña en **Project Settings > Database** |
 | `self-signed certificate in certificate chain` al arrancar la API con la URL del pooler | El certificado de Supabase no está en la lista de confianza de Node | Probar agregando `?sslmode=no-verify` al final de `DATABASE_URL` en el hosting. Anotarlo en este documento si hizo falta |
 | `Tenant or user not found` | El usuario del pooler es `postgres.<proyecto>`, no solo `postgres` | Copiar la URL tal cual la da el botón **Connect** |
+| La API no arranca con `Variables de entorno inválidas` y `Es obligatoria en producción` | Falta `CORS_ORIGINS`, `JWT_SECRET` o `STORAGE_DRIVER` (o `JWT_SECRET` tiene menos de 32 caracteres) | Cargar la variable en Render y redesplegar (ver [API: variables de producción](#api-variables-de-producción)) |
+| El login del panel responde bien pero no se mantiene la sesión | `COOKIE_SAME_SITE` no es `none`, o el navegador bloquea las cookies de terceros (D-71) | Revisar `COOKIE_SAME_SITE=none` y probar en otro navegador (Chrome) |
+| El navegador bloquea las llamadas del panel o la web a la API (error de CORS) | El dominio no está en `CORS_ORIGINS`, o está con `/` final, otro protocolo o un puerto distinto | Copiar el dominio tal cual aparece en la barra del navegador |
+| `function unaccent(text) does not exist` | La extensión no está o la conexión no tiene `extensions` en el `search_path` (D-74) | Correr la verificación de [Supabase: la extensión unaccent](#supabase-la-extensión-unaccent) |
 | La API deja de conectar después de una semana sin uso | Supabase pausa los proyectos gratuitos inactivos (D-71) | Entrar al panel de Supabase y apretar **Restore project** |
 | Prisma avisa que la base no está vacía o pide resetear | La base ya tenía tablas | No resetear. Revisar con el equipo qué tiene la base antes de seguir |
 | Las tablas aparecen como "sin RLS" o expuestas | Todavía no se aplicó la migración de RLS (D-72) | Aplicarla como se explica en [Activar RLS](#activar-rls) antes de compartir la dirección de la API |
