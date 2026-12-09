@@ -30,7 +30,8 @@ export const metadata: Metadata = {
 };
 
 // Aplica la clase `.dark` antes del primer pintado para evitar destello (FOUC).
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('acanomas-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
+// Arranca en claro salvo que la persona haya elegido oscuro.
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('acanomas-theme');var d=t==='dark';document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (

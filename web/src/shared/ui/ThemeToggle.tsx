@@ -6,6 +6,7 @@ import { cx } from './class-names';
 const STORAGE_KEY = 'acanomas-theme';
 const THEME_CHANGE_EVENT = 'acanomas-theme-change';
 
+// El tema claro es el predeterminado: solo es oscuro si la persona lo eligió.
 function readStoredTheme(): 'light' | 'dark' | null {
   try {
     const value = window.localStorage.getItem(STORAGE_KEY);
@@ -13,14 +14,6 @@ function readStoredTheme(): 'light' | 'dark' | null {
   } catch {
     return null;
   }
-}
-
-function prefersDarkMode(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  );
 }
 
 function applyTheme(isDark: boolean) {
@@ -31,33 +24,16 @@ function applyTheme(isDark: boolean) {
 function subscribe(callback: () => void) {
   const onStorage = (event: StorageEvent) => {
     if (event.key !== STORAGE_KEY) return;
-    const stored = readStoredTheme();
-    document.documentElement.classList.toggle(
-      'dark',
-      stored ? stored === 'dark' : prefersDarkMode(),
-    );
-    callback();
-  };
-
-  const media =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-color-scheme: dark)')
-      : null;
-
-  const onMediaChange = (event: MediaQueryListEvent) => {
-    if (readStoredTheme() !== null) return;
-    document.documentElement.classList.toggle('dark', event.matches);
+    document.documentElement.classList.toggle('dark', readStoredTheme() === 'dark');
     callback();
   };
 
   window.addEventListener(THEME_CHANGE_EVENT, callback);
   window.addEventListener('storage', onStorage);
-  media?.addEventListener('change', onMediaChange);
 
   return () => {
     window.removeEventListener(THEME_CHANGE_EVENT, callback);
     window.removeEventListener('storage', onStorage);
-    media?.removeEventListener('change', onMediaChange);
   };
 }
 
