@@ -37,6 +37,8 @@ type SettledFetch = {
 
 // Re-consulta el listado cuando hay coordenadas del visitante (US-05 y US-06, D-61).
 // Por defecto usa listBusinesses; si la consulta falla, conserva initialResult sin romper la vista.
+// El valor por defecto se resuelve dentro del efecto y no en los parámetros: en el build de producción
+// la referencia importada cambiaba en cada render, reiniciaba el efecto y generaba un bucle de pedidos.
 export function useLocatedBusinessList({
   initialResult,
   page,
@@ -45,7 +47,7 @@ export function useLocatedBusinessList({
   search,
   openNow,
   coords,
-  fetcher = listBusinesses,
+  fetcher,
 }: UseLocatedBusinessListParams): LocatedBusinessListState {
   const lat = coords?.lat;
   const lng = coords?.lng;
@@ -60,11 +62,12 @@ export function useLocatedBusinessList({
   useEffect(() => {
     if (!requestKey || lat === undefined || lng === undefined) return;
 
+    const fetchList = fetcher ?? listBusinesses;
     let cancelled = false;
     const currentRequestId = requestIdRef.current + 1;
     requestIdRef.current = currentRequestId;
 
-    fetcher({ page, category, locality, search, openNow, lat, lng })
+    fetchList({ page, category, locality, search, openNow, lat, lng })
       .then((nextResult) => {
         if (cancelled || requestIdRef.current !== currentRequestId) return;
         setSettled({ key: requestKey, result: nextResult });
