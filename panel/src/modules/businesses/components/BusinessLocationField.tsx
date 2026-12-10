@@ -1,11 +1,18 @@
+import { useState } from 'react';
 import { cx } from '../../../shared/ui/class-names';
 import { LeafletMap } from '../../../shared/ui/LeafletMap';
 import { CheckIcon } from '../../../shared/ui/PanelIcons';
-import { DEFAULT_MAP_ZOOM, MANTILLA_CENTER, hasCoordinates } from '../domain/business-location';
+import {
+  DEFAULT_MAP_ZOOM,
+  MANTILLA_CENTER,
+  hasCoordinates,
+  type MapPoint,
+} from '../domain/business-location';
 
 export type BusinessLocationFieldProps = {
   lat: number | null;
   lng: number | null;
+  defaultCenter?: MapPoint;
   businessName: string;
   canEdit: boolean;
   disabled?: boolean;
@@ -16,6 +23,7 @@ export type BusinessLocationFieldProps = {
 export function BusinessLocationField({
   lat,
   lng,
+  defaultCenter = MANTILLA_CENTER,
   businessName,
   canEdit,
   disabled = false,
@@ -24,6 +32,15 @@ export function BusinessLocationField({
 }: BusinessLocationFieldProps) {
   const point = { lat, lng };
   const location = hasCoordinates(point) ? point : null;
+
+  // Mantiene estable el centro del mapa al marcar/mover el pin; solo recentra si cambia la localidad.
+  const [viewportCenter, setViewportCenter] = useState<MapPoint>(() => location ?? defaultCenter);
+  const [prevDefaultCenter, setPrevDefaultCenter] = useState<MapPoint>(defaultCenter);
+
+  if (prevDefaultCenter.lat !== defaultCenter.lat || prevDefaultCenter.lng !== defaultCenter.lng) {
+    setPrevDefaultCenter(defaultCenter);
+    setViewportCenter(defaultCenter);
+  }
 
   return (
     <section className="flex flex-col gap-3.5 p-5 sm:p-6">
@@ -69,8 +86,9 @@ export function BusinessLocationField({
             )}
           >
             <LeafletMap
-              center={location ?? MANTILLA_CENTER}
+              center={viewportCenter}
               zoom={DEFAULT_MAP_ZOOM}
+              fitMarkers={false}
               markers={
                 location
                   ? [

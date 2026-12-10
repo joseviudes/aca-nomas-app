@@ -5,8 +5,8 @@ export class PrismaOwnerPhotoRepository implements OwnerPhotoRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async findPhotoKey(slug: string): Promise<string | null> {
-    const row = await this.prisma.business.findUnique({
-      where: { slug },
+    const row = await this.prisma.business.findFirst({
+      where: { slug, deletedAt: null },
       select: { photoKey: true },
     });
     return row?.photoKey ?? null;
@@ -18,5 +18,13 @@ export class PrismaOwnerPhotoRepository implements OwnerPhotoRepository {
       data: { photoKey },
       select: { id: true },
     });
+  }
+
+  async resubmitIfRejected(slug: string): Promise<boolean> {
+    const result = await this.prisma.business.updateMany({
+      where: { slug, deletedAt: null, approvalStatus: 'rejected' },
+      data: { approvalStatus: 'pending', rejectionReason: null },
+    });
+    return result.count > 0;
   }
 }

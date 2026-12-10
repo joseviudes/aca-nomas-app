@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import { ApiError } from '@/shared/api/api-error';
 import { listBusinesses } from '../api/businesses.api';
 import { listCategories } from '../api/categories.api';
@@ -80,6 +81,10 @@ export async function BusinessListPage({
     );
   }
 
+  // Declaramos conexión dinámica antes de leer el reloj para satisfacer cacheComponents en dev y prod.
+  await connection();
+  const nowIso = new Date().toISOString();
+
   return (
     <BusinessListClient
       initialResult={result}
@@ -91,6 +96,7 @@ export async function BusinessListPage({
       category={category}
       search={search}
       openNow={openNow}
+      nowIso={nowIso}
     />
   );
 }

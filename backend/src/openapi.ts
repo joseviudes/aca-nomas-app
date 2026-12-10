@@ -1,11 +1,14 @@
 import { z } from 'zod';
 import { createDocument, type ZodOpenApiPathsObject } from 'zod-openapi';
 import { authPaths } from './modules/auth/routes/auth.openapi.js';
+import { adminBusinessesPaths } from './modules/businesses/routes/admin-businesses.openapi.js';
 import { businessesPaths } from './modules/businesses/routes/businesses.openapi.js';
 import { categoriesPaths } from './modules/businesses/routes/categories.openapi.js';
 import { ownerHoursPaths } from './modules/businesses/routes/owner-hours.openapi.js';
 import { ownerPhotoPaths } from './modules/businesses/routes/owner-photo.openapi.js';
+import { favoritesPaths } from './modules/favorites/routes/favorites.openapi.js';
 import { localitiesPaths } from './modules/localities/routes/localities.openapi.js';
+import { reviewsPaths } from './modules/reviews/routes/reviews.openapi.js';
 import { SESSION_COOKIE_NAME } from './shared/http/session-cookie.js';
 import { errorResponseSchema } from './shared/openapi/common.schemas.js';
 
@@ -43,11 +46,14 @@ export function createOpenApiDocument() {
     paths: {
       ...healthPaths,
       ...authPaths,
+      ...adminBusinessesPaths,
       ...businessesPaths,
       ...ownerHoursPaths,
       ...ownerPhotoPaths,
       ...categoriesPaths,
       ...localitiesPaths,
+      ...favoritesPaths,
+      ...reviewsPaths,
     },
     // Se registra una vez y cada respuesta de error lo referencia.
     components: {

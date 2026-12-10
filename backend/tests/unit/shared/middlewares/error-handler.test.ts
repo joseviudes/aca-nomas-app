@@ -31,6 +31,21 @@ describe('errorHandler', () => {
     );
   });
 
+  it('maps Prisma P2002 unique constraint errors to 409 CONFLICT', () => {
+    const err = Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+
+    const res = handle(err);
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      error: {
+        code: 'CONFLICT',
+        message: 'Ya existe un registro con esos datos.',
+        details: [],
+      },
+    });
+  });
+
   it('hides the details of an unexpected error behind a 500', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 

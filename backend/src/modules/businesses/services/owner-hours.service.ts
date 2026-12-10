@@ -17,6 +17,11 @@ export class OwnerHoursService {
     private readonly openingHoursService: OpeningHoursService,
   ) {}
 
+  async getSchedule(slug: string): Promise<WeeklySchedule> {
+    const entry = await this.load(slug);
+    return this.openingHoursService.weeklySchedule(entry.openingHours, entry.timezone);
+  }
+
   // Reemplaza el horario entero (D-66). La superposición y el tope de turnos ya los validó Zod.
   async saveSchedule(slug: string, body: UpdateOpeningHoursBody): Promise<WeeklySchedule> {
     const entry = await this.load(slug);
@@ -24,6 +29,8 @@ export class OwnerHoursService {
       shifts.map((shift) => ({ dayOfWeek: dayOfWeek as Shift['dayOfWeek'], ...shift })),
     );
     await this.repository.replaceShifts(slug, shifts);
+    // Si el negocio había sido rechazado, al actualizar horarios vuelve a revisión.
+    await this.repository.resubmitIfRejected(slug);
 
     // Se responde con lo recién guardado: weeklySchedule ordena los turnos de cada día.
     return this.openingHoursService.weeklySchedule(

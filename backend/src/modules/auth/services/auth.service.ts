@@ -37,10 +37,13 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
-    const user = await this.users.create({ email: input.email, passwordHash, role: 'owner' });
+    const role = input.role ?? 'owner';
+    const trimmedName = input.name?.trim();
+    const name = trimmedName ? trimmedName : null;
+    const user = await this.users.create({ email: input.email, name, passwordHash, role });
 
     // Solo sale lo que promete el contrato: nunca el hash.
-    return { id: user.id, email: user.email };
+    return { id: user.id, email: user.email, name: user.name, role: user.role };
   }
 
   async login(input: LoginBody): Promise<LoginResult> {
@@ -54,7 +57,7 @@ export class AuthService {
     }
 
     return {
-      user: { id: account.id, email: account.email, role: account.role },
+      user: { id: account.id, email: account.email, name: account.name, role: account.role },
       token: this.tokens.sign({ id: account.id, role: account.role }),
     };
   }
@@ -66,6 +69,6 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedError();
     }
-    return { id: user.id, email: user.email, role: user.role };
+    return { id: user.id, email: user.email, name: user.name, role: user.role };
   }
 }

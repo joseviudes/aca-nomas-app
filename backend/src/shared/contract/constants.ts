@@ -20,8 +20,27 @@ export const MAX_NAME_LENGTH = 100;
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 72;
 
+// Tope del nombre visible de una cuenta de usuario.
+export const MAX_USER_NAME_LENGTH = 80;
+
+// Roles de usuario en la plataforma. `admin` nunca se puede elegir desde el registro público.
+export const USER_ROLES = ['owner', 'admin', 'customer'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+export const REGISTERABLE_ROLES = ['owner', 'customer'] as const;
+export type RegisterableRole = (typeof REGISTERABLE_ROLES)[number];
+
+// Calificaciones y reseñas de negocios.
+export const MIN_REVIEW_RATING = 1;
+export const MAX_REVIEW_RATING = 5;
+export const MAX_REVIEW_COMMENT_LENGTH = 500;
+
 // Estado actual del negocio (RN-01). Lo calcula isOpenNow (HT-01) y no se guarda en la base (D-22).
 export const BUSINESS_STATES = ['open', 'closed', 'closed_today', 'paused'] as const;
+
+// Estado de moderación del negocio. Solo los aprobados son visibles al público.
+export const BUSINESS_APPROVAL_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export type BusinessApprovalStatus = (typeof BUSINESS_APPROVAL_STATUSES)[number];
+export const MAX_REJECTION_REASON_LENGTH = 200;
 
 // Turnos por día en el horario semanal (RF-22).
 export const MAX_SHIFTS_PER_DAY = 2;

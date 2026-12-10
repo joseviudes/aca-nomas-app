@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import {
   MAX_PASSWORD_LENGTH,
+  MAX_USER_NAME_LENGTH,
   MIN_PASSWORD_LENGTH,
+  USER_ROLES,
 } from '../../../shared/api/contract/api-constants.generated';
 
 const normalizedEmailSchema = z
@@ -12,6 +14,11 @@ const normalizedEmailSchema = z
 
 // Esquema del formulario de registro del dueño (US-12).
 export const registerFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Ingresá tu nombre')
+    .max(MAX_USER_NAME_LENGTH, `El nombre no puede superar los ${MAX_USER_NAME_LENGTH} caracteres`),
   email: normalizedEmailSchema,
   password: z
     .string()
@@ -45,7 +52,8 @@ export const registerResponseSchema = z.object({
 export const sessionUserSchema = z.object({
   id: z.string(),
   email: z.email(),
-  role: z.enum(['owner', 'admin']),
+  name: z.string().nullable(),
+  role: z.enum(USER_ROLES),
 });
 
 export type RegisterFormValues = z.infer<typeof registerFormSchema>;

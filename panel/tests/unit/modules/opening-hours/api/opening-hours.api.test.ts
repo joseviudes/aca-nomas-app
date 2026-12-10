@@ -5,7 +5,6 @@ import {
 } from '../../../../../src/modules/opening-hours/api/opening-hours.api';
 import { ApiError } from '../../../../../src/shared/api/api-error';
 import {
-  BUSINESS_DETAIL_RESPONSE_FIXTURE,
   OWNER_BUSINESSES_RESPONSE_FIXTURE,
   WEEKLY_HOURS_DATA_FIXTURE,
   WEEKLY_SCHEDULE_RESPONSE_FIXTURE,
@@ -33,10 +32,10 @@ afterEach(() => {
 });
 
 describe('getWeeklyHours', () => {
-  it('fetches GET /me/businesses then GET /businesses/:slug and returns normalized weekly hours', async () => {
+  it('fetches GET /me/businesses then GET /businesses/:slug/opening-hours and returns normalized weekly hours', async () => {
     const fetchMock = mockFetchSequence([
       json(OWNER_BUSINESSES_RESPONSE_FIXTURE, 200),
-      json(BUSINESS_DETAIL_RESPONSE_FIXTURE, 200),
+      json(WEEKLY_SCHEDULE_RESPONSE_FIXTURE, 200),
     ]);
 
     const result = await getWeeklyHours();
@@ -52,7 +51,7 @@ describe('getWeeklyHours', () => {
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      `${API_URL}/businesses/${encodeURIComponent(WEEKLY_HOURS_DATA_FIXTURE.businessSlug)}`,
+      `${API_URL}/businesses/${encodeURIComponent(WEEKLY_HOURS_DATA_FIXTURE.businessSlug)}/opening-hours`,
       expect.objectContaining({
         method: 'GET',
         credentials: 'include',
@@ -60,7 +59,7 @@ describe('getWeeklyHours', () => {
     );
   });
 
-  it('returns null without calling /businesses/:slug when the owner has no business yet', async () => {
+  it('returns null without calling /businesses/:slug/opening-hours when the owner has no business yet', async () => {
     const fetchMock = mockFetchSequence([json({ data: [], page: 1, limit: 20, total: 0 }, 200)]);
 
     const result = await getWeeklyHours();
@@ -73,7 +72,7 @@ describe('getWeeklyHours', () => {
     );
   });
 
-  it('throws ApiError with BUSINESS_NOT_FOUND when /businesses/:slug responds 404', async () => {
+  it('throws ApiError with BUSINESS_NOT_FOUND when /businesses/:slug/opening-hours responds 404', async () => {
     mockFetchSequence([
       json(OWNER_BUSINESSES_RESPONSE_FIXTURE, 200),
       json(
@@ -112,10 +111,7 @@ describe('getWeeklyHours', () => {
   it('throws ApiError with INVALID_RESPONSE when the schedule payload does not match schema', async () => {
     mockFetchSequence([
       json(OWNER_BUSINESSES_RESPONSE_FIXTURE, 200),
-      json(
-        { slug: 'panaderia-la-esquina', schedule: { timezone: 'UTC', today: 9, days: [] } },
-        200,
-      ),
+      json({ timezone: 'UTC', today: 9, days: [] }, 200),
     ]);
 
     const error = await getWeeklyHours().catch((e: unknown) => e);

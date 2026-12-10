@@ -8,7 +8,7 @@ const tones: Record<CardTone, string> = {
   surface: 'bg-surface text-ink',
   mint: 'bg-mint text-ink',
   sand: 'bg-sand text-ink',
-  brand: 'bg-brand text-paper',
+  brand: 'bg-brand text-on-brand dark:bg-hero-dark',
 };
 
 type CardProps = HTMLAttributes<HTMLElement> & {

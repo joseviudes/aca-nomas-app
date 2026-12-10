@@ -20,7 +20,9 @@ export class PrismaLocalityRepository implements LocalityRepository {
           longitude: true,
           _count: {
             select: {
-              businesses: { where: { isPaused: false } },
+              businesses: {
+                where: { isPaused: false, approvalStatus: 'approved', deletedAt: null },
+              },
             },
           },
         },

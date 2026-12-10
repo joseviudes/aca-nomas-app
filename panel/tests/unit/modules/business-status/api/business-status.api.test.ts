@@ -73,7 +73,12 @@ describe('business-status.api', () => {
     const result = await loadOwnerStatus();
 
     expect(result).toEqual({
-      business: { slug: 'panaderia-la-espiga', name: 'Panadería La Espiga' },
+      business: {
+        slug: 'panaderia-la-espiga',
+        name: 'Panadería La Espiga',
+        approvalStatus: 'approved',
+        rejectionReason: null,
+      },
       status: openStatus,
     });
     expect(String(fetchMock.mock.calls[1]?.[0])).toMatch(

@@ -5,4 +5,6 @@ export interface OwnerPhotoRepository {
   findPhotoKey(slug: string): Promise<string | null>;
   // null deja el negocio sin foto.
   setPhotoKey(slug: string, photoKey: string | null): Promise<void>;
+  // Si el negocio estaba rechazado, vuelve a pendiente y limpia el motivo de rechazo.
+  resubmitIfRejected(slug: string): Promise<boolean>;
 }

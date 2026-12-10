@@ -115,7 +115,7 @@ export function BusinessStatusCard({
 
           <Link
             to="/horarios"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline underline-offset-4 transition-opacity hover:opacity-80"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline underline-offset-4 transition-opacity hover:opacity-80 dark:text-brand-light"
           >
             Editar horarios
           </Link>
@@ -152,7 +152,7 @@ export function BusinessStatusCard({
           {status.reason === 'no_hours' && (
             <Link
               to="/horarios"
-              className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-brand underline underline-offset-4 transition-opacity hover:opacity-80"
+              className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-brand underline underline-offset-4 transition-opacity hover:opacity-80 dark:text-brand-light"
             >
               Cargar horarios
             </Link>
@@ -211,7 +211,7 @@ export function BusinessStatusCard({
           ) : hasChanges ? (
             <p className="text-sm font-medium text-muted-strong">Cambios sin guardar</p>
           ) : actionSuccess ? (
-            <p role="status" className="text-sm font-semibold text-brand">
+            <p role="status" className="text-sm font-semibold text-brand dark:text-brand-light">
               {actionSuccess}
             </p>
           ) : null}

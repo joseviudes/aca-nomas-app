@@ -21,6 +21,8 @@
     "test:watch": "vitest",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:bootstrap": "tsx --env-file-if-exists=.env prisma/bootstrap.ts",
     "db:seed": "prisma db seed",
     "contract:export": "tsx scripts/export-contract.ts",
     "postinstall": "prisma generate"

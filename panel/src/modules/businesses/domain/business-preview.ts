@@ -1,4 +1,9 @@
-import type { BusinessProfileFormValues, Category } from '../schemas/business-profile.schema';
+import type {
+  BusinessProfileFormValues,
+  Category,
+  LocalityOption,
+  PaymentMethod,
+} from '../schemas/business-profile.schema';
 import { PAYMENT_METHOD_OPTIONS } from './business-profile-mapper';
 
 export type BusinessPreviewStatus = 'open' | 'paused';
@@ -7,6 +12,7 @@ export type BusinessPreviewModel = {
   name: string;
   hasCustomName: boolean;
   categoryName: string;
+  localityName: string | null;
   description: string | null;
   photoUrl: string | null;
   status: BusinessPreviewStatus;
@@ -20,6 +26,7 @@ export type BusinessPreviewModel = {
 export type BuildBusinessPreviewInput = {
   values: BusinessProfileFormValues;
   categories: readonly Category[];
+  localities?: readonly Pick<LocalityOption, 'slug' | 'name'>[];
   photoUrl: string | null;
   isPaused: boolean;
 };
@@ -33,11 +40,13 @@ export function getBusinessInitial(name: string): string {
 export function buildBusinessPreviewModel({
   values,
   categories,
+  localities = [],
   photoUrl,
   isPaused,
 }: BuildBusinessPreviewInput): BusinessPreviewModel {
   const trimmedName = values.name.trim();
   const matchedCategory = categories.find((category) => category.slug === values.categorySlug);
+  const matchedLocality = localities.find((locality) => locality.slug === values.localitySlug);
   const trimmedDescription = values.description.trim();
 
   // Un canal oculto (isPublic === false) o vacío nunca se muestra en la vista previa (RN-06).
@@ -46,7 +55,9 @@ export function buildBusinessPreviewModel({
   const hasInstagram =
     values.instagramPublic && values.instagram.trim().replace(/^@/, '').length > 0;
 
-  const selectedMethods = new Set(values.paymentMethods);
+  const selectedMethods = new Set<PaymentMethod>(
+    values.paymentMethods.map((method) => (method === 'mercado_pago' ? 'transfer' : method)),
+  );
   const paymentLabels = PAYMENT_METHOD_OPTIONS.filter((option) =>
     selectedMethods.has(option.value),
   ).map((option) => option.label);
@@ -55,6 +66,7 @@ export function buildBusinessPreviewModel({
     name: trimmedName.length > 0 ? trimmedName : 'Nombre de tu negocio',
     hasCustomName: trimmedName.length > 0,
     categoryName: matchedCategory?.name ?? 'Rubro',
+    localityName: matchedLocality?.name ?? null,
     description: trimmedDescription.length > 0 ? trimmedDescription : null,
     photoUrl,
     // El frontend no calcula isOpenNow (RN-01): solo refleja pausa o referencia ilustrativa.

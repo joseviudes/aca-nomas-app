@@ -272,15 +272,18 @@ export function LocalitySelector({
     isOpen && safeHighlightedIndex >= 0 ? `${listboxId}-option-${safeHighlightedIndex}` : undefined;
 
   return (
-    <div ref={containerRef} className="relative flex items-center justify-between gap-2 px-4 py-3">
+    <div
+      ref={containerRef}
+      className="relative flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3"
+    >
       <div className="min-w-0 flex-1">
         <label
           htmlFor={inputId}
-          className="block text-[11px] font-bold tracking-wider text-brand uppercase"
+          className="block text-[11px] font-bold tracking-wider text-brand uppercase dark:text-brand-light"
         >
           Dónde
         </label>
-        <div className="mt-1 flex items-center gap-1.5">
+        <div className="mt-0.5 flex items-center gap-1.5 sm:mt-1">
           <svg
             aria-hidden="true"
             focusable="false"
@@ -290,7 +293,7 @@ export function LocalitySelector({
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="size-4 shrink-0 text-brand"
+            className="size-4 shrink-0 text-brand dark:text-brand-light"
           >
             <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
             <circle cx="12" cy="11" r="2.25" />
@@ -356,7 +359,7 @@ export function LocalitySelector({
                         className={cx(
                           'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-field px-3 py-2 text-left text-sm transition-colors duration-150',
                           safeHighlightedIndex === 0
-                            ? 'bg-mint font-semibold text-brand'
+                            ? 'bg-mint font-semibold text-brand dark:text-mint-light'
                             : 'font-medium text-ink hover:bg-mint/60',
                           isLocating && 'opacity-70',
                         )}
@@ -370,14 +373,16 @@ export function LocalitySelector({
                           strokeWidth={2}
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          className="size-4 shrink-0 text-brand"
+                          className="size-4 shrink-0 text-brand dark:text-brand-light"
                         >
                           <circle cx="12" cy="12" r="7" />
                           <circle cx="12" cy="12" r="2.5" />
                           <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
                         </svg>
                         <span className="flex min-w-0 flex-col">
-                          <span className="truncate font-bold text-brand">Usar mi ubicación</span>
+                          <span className="truncate font-bold text-brand dark:text-brand-light">
+                            Usar mi ubicación
+                          </span>
                           <span className="truncate text-xs font-normal text-muted">
                             {isLocating ? 'Buscando ubicación…' : 'Detectá tu localidad cercana'}
                           </span>
@@ -404,9 +409,9 @@ export function LocalitySelector({
                       className={cx(
                         'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-field px-3 py-2 text-left text-sm transition-colors duration-150',
                         !activeLocality
-                          ? 'bg-brand font-bold text-paper'
+                          ? 'bg-brand font-bold text-on-brand dark:bg-accent dark:text-accent-ink'
                           : safeHighlightedIndex === 1
-                            ? 'bg-mint font-semibold text-brand'
+                            ? 'bg-mint font-semibold text-brand dark:text-mint-light'
                             : 'font-medium text-ink hover:bg-mint/60',
                       )}
                     >
@@ -414,7 +419,9 @@ export function LocalitySelector({
                       <span
                         className={cx(
                           'shrink-0 text-xs tabular-nums',
-                          !activeLocality ? 'text-paper/80' : 'text-muted',
+                          !activeLocality
+                            ? 'text-on-brand/80 dark:text-accent-ink/80'
+                            : 'text-muted',
                         )}
                       >
                         {totalBusinessCount} en total
@@ -448,23 +455,25 @@ export function LocalitySelector({
                           className={cx(
                             'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-field px-3 py-2 text-left text-sm transition-colors duration-150',
                             isCurrent
-                              ? 'bg-brand font-bold text-paper'
+                              ? 'bg-brand font-bold text-on-brand dark:bg-accent dark:text-accent-ink'
                               : isHighlighted
-                                ? 'bg-mint font-semibold text-brand'
+                                ? 'bg-mint font-semibold text-brand dark:text-mint-light'
                                 : 'font-medium text-ink hover:bg-mint/60',
                           )}
                         >
                           <span className="min-w-0 truncate">{item.name}</span>
                           <span className="flex shrink-0 items-center gap-2">
                             {isHighlighted && hasQuery && (
-                              <span className="rounded-[5px] bg-accent px-1.5 py-0.5 text-[10px] font-extrabold text-ink uppercase">
+                              <span className="rounded-[5px] bg-accent px-1.5 py-0.5 text-[10px] font-extrabold text-accent-ink uppercase">
                                 Enter ↵
                               </span>
                             )}
                             <span
                               className={cx(
                                 'text-xs tabular-nums',
-                                isCurrent ? 'text-paper/80' : 'text-muted',
+                                isCurrent
+                                  ? 'text-on-brand/80 dark:text-accent-ink/80'
+                                  : 'text-muted',
                               )}
                             >
                               {formatLocalityBusinessCount(item.businessCount)}

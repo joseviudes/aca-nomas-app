@@ -32,4 +32,10 @@ export class OwnerBusinessController {
     const { slug } = req.params as BusinessSlugParams;
     res.json(await this.ownerBusinessService.update(slug, req.body as UpdateBusinessBody));
   };
+
+  delete = async (req: Request, res: Response): Promise<void> => {
+    const { slug } = req.params as BusinessSlugParams;
+    await this.ownerBusinessService.delete(slug);
+    res.status(204).end();
+  };
 }

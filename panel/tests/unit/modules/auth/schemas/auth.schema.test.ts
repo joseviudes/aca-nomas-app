@@ -7,21 +7,56 @@ import {
 } from '../../../../../src/modules/auth/schemas/auth.schema';
 
 describe('registerFormSchema', () => {
-  it('valida datos correctos y pasa el email a minúsculas sin espacios', () => {
+  it('validates registration data, trims name, and normalizes email', () => {
     const result = registerFormSchema.parse({
+      name: '  María López  ',
       email: '  Duena@Ejemplo.com ',
       password: 'una-clave-segura',
     });
 
     expect(result).toEqual({
+      name: 'María López',
       email: 'duena@ejemplo.com',
       password: 'una-clave-segura',
     });
   });
 
-  it('rechaza un email vacío o con formato inválido con mensaje en español', () => {
-    const empty = registerFormSchema.safeParse({ email: '   ', password: 'una-clave-segura' });
+  it('rejects empty, too short, or too long names', () => {
+    const empty = registerFormSchema.safeParse({
+      name: '   ',
+      email: 'duena@ejemplo.com',
+      password: 'una-clave-segura',
+    });
+    const tooShort = registerFormSchema.safeParse({
+      name: 'A',
+      email: 'duena@ejemplo.com',
+      password: 'una-clave-segura',
+    });
+    const tooLong = registerFormSchema.safeParse({
+      name: 'a'.repeat(81),
+      email: 'duena@ejemplo.com',
+      password: 'una-clave-segura',
+    });
+
+    expect(empty.success).toBe(false);
+    expect(tooShort.success).toBe(false);
+    expect(tooLong.success).toBe(false);
+    if (!empty.success) {
+      expect(empty.error.issues[0]?.message).toBe('Ingresá tu nombre');
+    }
+    if (!tooLong.success) {
+      expect(tooLong.error.issues[0]?.message).toContain('80 caracteres');
+    }
+  });
+
+  it('rejects empty or invalid email with a Spanish error message', () => {
+    const empty = registerFormSchema.safeParse({
+      name: 'María López',
+      email: '   ',
+      password: 'una-clave-segura',
+    });
     const invalid = registerFormSchema.safeParse({
+      name: 'María López',
       email: 'correo-invalido',
       password: 'una-clave-segura',
     });
@@ -33,8 +68,9 @@ describe('registerFormSchema', () => {
     }
   });
 
-  it('rechaza una contraseña de menos de 8 caracteres', () => {
+  it('rejects a password shorter than 8 characters', () => {
     const result = registerFormSchema.safeParse({
+      name: 'María López',
       email: 'duena@ejemplo.com',
       password: '1234567',
     });
@@ -45,8 +81,9 @@ describe('registerFormSchema', () => {
     }
   });
 
-  it('rechaza una contraseña de más de 72 caracteres', () => {
+  it('rejects a password longer than 72 characters', () => {
     const result = registerFormSchema.safeParse({
+      name: 'María López',
       email: 'duena@ejemplo.com',
       password: 'a'.repeat(73),
     });
@@ -103,16 +140,18 @@ describe('registerResponseSchema', () => {
 });
 
 describe('sessionUserSchema', () => {
-  it('accepts owner and admin roles', () => {
+  it('accepts owner and admin roles with nullable name', () => {
     expect(
       sessionUserSchema.parse({
         id: 'b3f1c2d4-0000-4000-8000-000000000000',
         email: 'duena@ejemplo.com',
+        name: 'María',
         role: 'owner',
       }),
     ).toEqual({
       id: 'b3f1c2d4-0000-4000-8000-000000000000',
       email: 'duena@ejemplo.com',
+      name: 'María',
       role: 'owner',
     });
 
@@ -120,11 +159,13 @@ describe('sessionUserSchema', () => {
       sessionUserSchema.parse({
         id: 'b3f1c2d4-0000-4000-8000-000000000001',
         email: 'admin@ejemplo.com',
+        name: null,
         role: 'admin',
       }),
     ).toEqual({
       id: 'b3f1c2d4-0000-4000-8000-000000000001',
       email: 'admin@ejemplo.com',
+      name: null,
       role: 'admin',
     });
   });
@@ -134,6 +175,7 @@ describe('sessionUserSchema', () => {
       sessionUserSchema.safeParse({
         id: '123',
         email: 'duena@ejemplo.com',
+        name: null,
         role: 'guest',
       }).success,
     ).toBe(false);
@@ -142,6 +184,7 @@ describe('sessionUserSchema', () => {
       sessionUserSchema.safeParse({
         id: '123',
         email: 'no-es-email',
+        name: null,
         role: 'owner',
       }).success,
     ).toBe(false);

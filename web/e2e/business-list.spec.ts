@@ -35,8 +35,13 @@ test.describe('listado', () => {
     await expect(page.getByRole('heading', { level: 2, name: /^\d+ comercios?$/ })).toBeVisible();
     await expect(businessCard(page, CAFE.name)).toBeVisible();
     await expect(businessCard(page, BAKERY.name)).toBeVisible();
-    // Los negocios del seed no tienen foto: muestran el ícono editorial del rubro.
-    await expect(page.getByTestId('business-photo-placeholder').first()).toBeVisible();
+    // Los negocios del seed tienen foto WebP precargada.
+    await expect(
+      page
+        .getByRole('article')
+        .filter({ has: businessCard(page, BAKERY.name) })
+        .locator('img'),
+    ).toBeVisible();
     // Acceso discreto para dueños en el pie hacia el panel.
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'Acceso al panel' })).toHaveAttribute(
@@ -133,7 +138,7 @@ test.describe('listado', () => {
     await page.goto('/?q=zzzz&abierto=si');
 
     await expect(
-      page.getByText('No encontramos negocios abiertos ahora para «zzzz».'),
+      page.getByRole('main').getByText('No encontramos negocios abiertos ahora para «zzzz».'),
     ).toBeVisible();
 
     await page.getByRole('link', { name: 'Ver todos, aunque estén cerrados' }).click();

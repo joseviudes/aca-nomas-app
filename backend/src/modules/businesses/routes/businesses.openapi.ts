@@ -79,8 +79,9 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         'de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, ' +
         'responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y ' +
         'paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en ' +
-        'false se guarda pero no sale en la ficha pública (RN-06). La ficha se publica de ' +
-        'inmediato: sin horarios figura cerrada hasta que el dueño los cargue.',
+        'false se guarda pero no sale en la ficha pública (RN-06). lat (-90 a 90) y lng (-180 a 180) ' +
+        'son opcionales y van juntas para marcar la ubicación inicial en el mapa. La ficha nace en ' +
+        'estado pending y aparece en el directorio público una vez aprobada por un administrador.',
       security: [{ sessionCookie: [] }],
       requestBody: { content: { 'application/json': { schema: createBusinessBodySchema } } },
       responses: {
@@ -102,6 +103,9 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         }),
         '401': errorResponse('No hay sesión o venció (UNAUTHORIZED)', {
           error: { code: 'UNAUTHORIZED', message: 'Necesitás iniciar sesión', details: [] },
+        }),
+        '403': errorResponse('La cuenta no tiene rol de dueño ni administrador (FORBIDDEN)', {
+          error: { code: 'FORBIDDEN', message: 'No tenés permiso para esta acción', details: [] },
         }),
         '409': errorResponse('El dueño ya tiene un negocio (BUSINESS_ALREADY_EXISTS)', {
           error: {
@@ -133,6 +137,9 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         '400': errorResponse('page o limit no son válidos (VALIDATION_ERROR)'),
         '401': errorResponse('No hay sesión o venció (UNAUTHORIZED)', {
           error: { code: 'UNAUTHORIZED', message: 'Necesitás iniciar sesión', details: [] },
+        }),
+        '403': errorResponse('La cuenta no tiene rol de dueño ni administrador (FORBIDDEN)', {
+          error: { code: 'FORBIDDEN', message: 'No tenés permiso para esta acción', details: [] },
         }),
       },
     },
@@ -183,7 +190,9 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         'queda como está y con null se borra; si se manda, value e isPublic van los dos. ' +
         'paymentMethods reemplaza la lista entera. lat (-90 a 90) y lng (-180 a 180) (US-18) son la ' +
         'ubicación del negocio, el pin del mapa público: van juntas, y mandar una sola da 400. ' +
-        'Sin las claves la ubicación queda como está, y con las dos en null se borra.',
+        'Sin las claves la ubicación queda como está, y con las dos en null se borra. Si el ' +
+        'negocio estaba rechazado (rejected), al editar vuelve a pending y limpia rejectionReason ' +
+        'para una nueva revisión.',
       security: [{ sessionCookie: [] }],
       requestParams: { path: businessSlugParamsSchema },
       requestBody: { content: { 'application/json': { schema: updateBusinessBodySchema } } },
@@ -214,6 +223,37 @@ export const businessesPaths: ZodOpenApiPathsObject = {
         '403': errorResponse('El negocio es de otro dueño (FORBIDDEN)', {
           error: { code: 'FORBIDDEN', message: 'El negocio es de otro dueño', details: [] },
         }),
+        '404': errorResponse('No existe un negocio con ese slug (BUSINESS_NOT_FOUND)', {
+          error: {
+            code: 'BUSINESS_NOT_FOUND',
+            message: 'No se encontró el negocio',
+            details: [],
+          },
+        }),
+      },
+    },
+    delete: {
+      tags: ['Panel del dueño'],
+      summary: 'Elimina el negocio del dueño (baja lógica)',
+      description:
+        'Panel del dueño. Realiza una baja lógica (deletedAt) del negocio. Deja de aparecer en el ' +
+        'directorio público, en la moderación y en /me/businesses, permitiendo al dueño crear un ' +
+        'nuevo negocio.',
+      security: [{ sessionCookie: [] }],
+      requestParams: { path: businessSlugParamsSchema },
+      responses: {
+        '204': {
+          description: 'Negocio eliminado',
+        },
+        '401': errorResponse('No hay sesión o venció (UNAUTHORIZED)', {
+          error: { code: 'UNAUTHORIZED', message: 'Necesitás iniciar sesión', details: [] },
+        }),
+        '403': errorResponse(
+          'El negocio es de otro dueño o la cuenta no tiene rol de dueño (FORBIDDEN)',
+          {
+            error: { code: 'FORBIDDEN', message: 'El negocio es de otro dueño', details: [] },
+          },
+        ),
         '404': errorResponse('No existe un negocio con ese slug (BUSINESS_NOT_FOUND)', {
           error: {
             code: 'BUSINESS_NOT_FOUND',

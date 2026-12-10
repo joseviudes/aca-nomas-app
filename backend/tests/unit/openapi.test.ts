@@ -12,7 +12,11 @@ describe('createOpenApiDocument', () => {
     expect(document.paths?.['/auth/register']?.post).toBeDefined();
     expect(document.paths?.['/businesses']?.get).toBeDefined();
     expect(document.paths?.['/businesses/{slug}']?.get).toBeDefined();
+    expect(document.paths?.['/businesses/{slug}']?.delete).toBeDefined();
     expect(document.paths?.['/categories']?.get).toBeDefined();
+    expect(document.paths?.['/admin/businesses']?.get).toBeDefined();
+    expect(document.paths?.['/admin/businesses/{slug}/approve']?.post).toBeDefined();
+    expect(document.paths?.['/admin/businesses/{slug}/reject']?.post).toBeDefined();
 
     const schemas = document.components?.schemas ?? {};
     expect(schemas.RegisterBody).toBeDefined();
@@ -20,6 +24,9 @@ describe('createOpenApiDocument', () => {
     expect(schemas.BusinessListResponse).toBeDefined();
     expect(schemas.BusinessDetail).toBeDefined();
     expect(schemas.CategoryListResponse).toBeDefined();
+    expect(schemas.AdminBusinessListResponse).toBeDefined();
+    expect(schemas.AdminBusinessActionResponse).toBeDefined();
+    expect(schemas.RejectBusinessBody).toBeDefined();
     expect(schemas.ErrorResponse).toBeDefined();
   });
 });

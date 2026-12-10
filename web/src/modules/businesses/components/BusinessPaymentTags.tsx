@@ -47,7 +47,7 @@ export function BusinessPaymentTags({
           </li>
         ))}
         {offersDelivery && (
-          <li className="inline-flex items-center rounded-full bg-brand px-3.5 py-1.5 text-sm font-semibold text-paper">
+          <li className="inline-flex items-center rounded-full bg-brand px-3.5 py-1.5 text-sm font-semibold text-on-brand dark:bg-mint dark:text-mint-light">
             Hace entregas
           </li>
         )}

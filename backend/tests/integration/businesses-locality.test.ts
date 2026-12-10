@@ -55,6 +55,9 @@ const SAMPLE_BUSINESSES: BusinessListEntry[] = [
     timezone: TIMEZONE,
     latitude: -28.7506,
     longitude: -58.6537,
+    offersDelivery: false,
+    ratingAverage: 4.5,
+    ratingCount: 2,
   },
   {
     slug: 'cafe-costanera-sur',
@@ -70,6 +73,9 @@ const SAMPLE_BUSINESSES: BusinessListEntry[] = [
     timezone: TIMEZONE,
     latitude: -27.465,
     longitude: -58.8367,
+    offersDelivery: true,
+    ratingAverage: null,
+    ratingCount: 0,
   },
   {
     slug: 'panaderia-trigo-dorado',
@@ -85,6 +91,9 @@ const SAMPLE_BUSINESSES: BusinessListEntry[] = [
     timezone: TIMEZONE,
     latitude: -29.1425,
     longitude: -59.2684,
+    offersDelivery: false,
+    ratingAverage: null,
+    ratingCount: 0,
   },
 ];
 

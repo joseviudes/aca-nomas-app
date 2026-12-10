@@ -19,6 +19,7 @@ Las reglas comunes a todos los endpoints y la lista de endpoints del MVP. El det
 | 0.11 | 03/12/2026 | José | Define `PUT /api/businesses/:slug/photo` (D-68) y suma los errores `PHOTO_REQUIRED`, `FILE_TOO_LARGE` y `UNSUPPORTED_MEDIA_TYPE`. `photoUrl` ya trae la URL de la foto |
 | 0.12 | 03/12/2026 | José | El listado de negocios y la ficha del dueño suman `lat` y `lng` (el pin del mapa). `PATCH /api/businesses/:slug` guarda la ubicación (D-69) |
 | 0.13 | 05/12/2026 | Equipo AcáNomás | Agrega `GET /api/localities` y suma el filtro opcional `locality` más el campo `locality` en `GET /api/businesses` (D-70) |
+| 0.14 | 08/12/2026 | Equipo AcáNomás | Sincroniza roles (`owner`, `customer`, `admin`), favoritos, reseñas, moderación admin, `lat`/`lng` en el alta y baja lógica con `backend/openapi.json` |
 
 ## Índice
 
@@ -94,12 +95,16 @@ La lista de la sección 4 es una guía sacada de las historias. Si al implementa
 | Hora de un turno (`opensAt`, `closesAt`) | `HH:mm`, hora local de la localidad | `"19:00"` |
 | Día de la semana (`dayOfWeek`) | Número de 1 (lunes) a 7 (domingo) | `1` |
 
-### Autenticación
+### Autenticación y roles
 
-- Sesión con un JWT en una cookie `httpOnly` llamada `session` (D-10, D-63). El frontend no lee el token: el navegador lo manda solo. La sesión dura 8 horas y no se renueva: pasado ese tiempo, el dueño vuelve a iniciar sesión.
+- Sesión con un JWT en una cookie `httpOnly` llamada `session` (D-10, D-63). El frontend no lee el token: el navegador lo manda solo. La sesión dura 8 horas y no se renueva: pasado ese tiempo, el usuario vuelve a iniciar sesión.
 - El frontend tiene que hacer las peticiones con `credentials: 'include'` para que viaje la cookie. El `http-client` de cada app ya lo hace (D-30).
 - La API solo acepta llamadas del navegador desde los orígenes de `CORS_ORIGINS` (D-28). En desarrollo, la web (`localhost:3001`) y el panel (`localhost:3002`).
-- Los endpoints del panel usan el middleware `requireAuth`: sin sesión, o con la sesión vencida, responden `401`. Los que llevan el `slug` de un negocio suman `requireBusinessOwner`: sobre un negocio ajeno responden `403`, y si no existe, `404` (US-14, D-64).
+- Existen tres roles: `owner` (dueño de un comercio), `customer` (vecino/cliente que guarda favoritos y deja reseñas) y `admin` (administrador que modera comercios). El registro público (`POST /api/auth/register`) solo admite `owner` (por defecto) o `customer`; pedir `admin` responde `400`.
+- Reglas de acceso por middleware:
+  - `requireAuth`: exige sesión válida (`401 UNAUTHORIZED` si falta o venció). Aplica a favoritos, reseñas propias, panel del dueño y administración.
+  - `requireRole`: restringe por rol (`403 FORBIDDEN` si el rol no tiene permiso). El panel del dueño exige `owner` o `admin`; las rutas `/api/admin/*` exigen `admin`.
+  - `requireBusinessOwner`: en las rutas del panel con `:slug`, verifica que el comercio pertenezca al dueño de la sesión (`403 FORBIDDEN` si es ajeno, `404 BUSINESS_NOT_FOUND` si no existe; US-14, D-64).
 - `POST /api/auth/login` responde el mismo `401 INVALID_CREDENTIALS` si el email no existe o si la contraseña no coincide, así nadie averigua qué emails tienen cuenta. Después de 10 intentos fallidos desde la misma IP en 15 minutos responde `429` (D-64).
 
 ---
@@ -126,7 +131,7 @@ Los usa cualquier endpoint. Ya existen en `backend/src/shared/errors/`.
 | 400 | `INVALID_JSON` | El cuerpo no es un JSON válido |
 | 400 | `PHOTO_REQUIRED` / `INVALID_MULTIPART` | En una subida de archivo: no vino el archivo en el campo esperado, o el multipart está mal armado (D-68) |
 | 401 | `UNAUTHORIZED` | Falta la sesión o venció |
-| 403 | `FORBIDDEN` | Hay sesión, pero el recurso es de otro dueño |
+| 403 | `FORBIDDEN` | Hay sesión, pero la cuenta no tiene el rol requerido o el recurso es de otro dueño. En reseñas propias sobre un comercio propio usa `CANNOT_REVIEW_OWN_BUSINESS` |
 | 404 | `NOT_FOUND` | El recurso no existe. Cada módulo usa uno más específico, por ejemplo `BUSINESS_NOT_FOUND` |
 | 404 | `ROUTE_NOT_FOUND` | La ruta no existe |
 | 409 | `CONFLICT` | Choca con algo existente. Cada módulo usa uno más específico, por ejemplo `EMAIL_TAKEN` |
@@ -151,43 +156,68 @@ Ejemplo de `VALIDATION_ERROR`:
 
 ## 4. Lista de endpoints
 
-Los marcados como **propuesta** no tienen la ruta escrita en la historia. Quien implemente la historia los confirma o los cambia, y actualiza esta tabla.
+Todos los endpoints listados abajo están implementados y documentados en `backend/openapi.json` y en Swagger (`http://localhost:3000/api/docs`).
 
 ### Públicos (sin sesión)
 
 | Método y ruta | Qué hace | Historias |
 |---|---|---|
-| `GET /api/health` | Comprueba que la API responde. **Ya existe** | — |
-| `GET /api/businesses` | Listado paginado de negocios. Filtros: `q` (texto), `category` (slug del rubro), `locality` (slug de la localidad, opcional; sin filtro si se omite y lista vacía si no existe; D-70), `openNow`, `lat` y `lng` (ubicación del visitante, van juntas). Orden: abiertos primero y los más cercanos (D-61). Incluye estado, distancia, la ubicación de cada negocio (`lat` y `lng`, `null` si no la marcó; D-69) y su localidad (`locality: { slug, name, province }`; D-70) | US-01 a US-07 |
-| `GET /api/businesses/:slug` | Ficha pública: datos, estado actual, hora de cierre o próxima apertura, horario semanal, canales visibles con su enlace (`url`; los ocultos no salen, RN-06), enlace de "Cómo llegar" (`directionsUrl`, `null` sin ubicación; D-67), medios de pago, entregas y foto | US-08 a US-11, US-16, US-17 |
-| `GET /api/categories` | Lista de rubros para el filtro | US-03 |
-| `GET /api/localities` | Listado paginado de localidades, ordenado por provincia y nombre. Incluye `slug`, `name`, `province`, coordenadas de referencia (`lat`, `lng`) y `businessCount` solo de negocios activos (`isPaused: false`) (D-70) | — |
+| `GET /api/health` | Comprueba que la API responde (`200`) | — |
+| `GET /api/businesses` | Listado paginado de negocios aprobados y activos. Filtros: `q` (texto), `category` (slug del rubro), `locality` (slug de la localidad, opcional; D-70), `openNow`, `lat` y `lng` (ubicación del visitante, van juntas). Orden: abiertos primero y los más cercanos (D-61). Incluye estado, distancia, ubicación (`lat` y `lng`; D-69), `locality`, `ratingAverage` y `ratingCount` | US-01 a US-07 |
+| `GET /api/businesses/:slug` | Ficha pública: datos, estado actual, hora de cierre o próxima apertura, horario semanal, canales visibles con su enlace (`url`; los ocultos no salen, RN-06), enlace de "Cómo llegar" (`directionsUrl`, `null` sin ubicación; D-67), medios de pago, entregas, foto, `ratingAverage` y `ratingCount` | US-08 a US-11, US-16, US-17 |
+| `GET /api/businesses/:slug/reviews` | Listado paginado de reseñas públicas de un negocio, ordenadas de la más reciente a la más antigua. Incluye `ratingAverage`, `ratingCount` y `authorLabel` anonimizado. `404 BUSINESS_NOT_FOUND` si el negocio no existe | — |
+| `GET /api/categories` | Lista paginada de rubros para el filtro | US-03 |
+| `GET /api/localities` | Listado paginado de localidades, ordenado por provincia y nombre. Incluye `slug`, `name`, `province`, coordenadas de referencia (`lat`, `lng`) y `businessCount` solo de negocios activos (D-70) | — |
 
-### Cuenta del dueño
+### Cuenta y sesión
 
 | Método y ruta | Qué hace | Historias |
 |---|---|---|
-| `POST /api/auth/register` | Crea la cuenta. `409 EMAIL_TAKEN` si el email ya existe | US-12 |
-| `POST /api/auth/login` | Inicia sesión y deja la cookie. `401 INVALID_CREDENTIALS` genérico si las credenciales no son válidas, `429` si hay demasiados intentos. Devuelve id, email y rol | US-13 |
+| `POST /api/auth/register` | Crea una cuenta con `email`, `password`, `name` opcional (hasta 80 caracteres) y `role` (`owner` por defecto o `customer`; `admin` responde `400`). Devuelve `201` con `id`, `email`, `name` y `role`. `409 EMAIL_TAKEN` si el email ya existe | US-12 |
+| `POST /api/auth/login` | Inicia sesión y deja la cookie `session`. Devuelve `200` con `id`, `email`, `name` y `role`. `401 INVALID_CREDENTIALS` genérico si las credenciales no son válidas; `429` después de demasiados intentos | US-13 |
 | `POST /api/auth/logout` | Cierra la sesión y borra la cookie. Responde `204` aunque no hubiera sesión | US-13 |
-| `GET /api/auth/me` | Datos de la sesión actual (id, email y rol). El panel lo necesita para saber si hay sesión y proteger sus rutas (D-63) | US-14 |
+| `GET /api/auth/me` | Datos de la sesión actual (`id`, `email`, `name` y `role`). Responde `401` sin sesión (D-63) | US-14 |
 
-### Panel del dueño (con sesión)
+### Favoritos y reseñas (con sesión)
 
-Todos responden `401` sin sesión. Los que llevan el `slug` de un negocio responden además `403` si es de otro dueño y `404` si no existe.
+Requieren sesión válida (`401` si falta o venció). Están disponibles para vecinos (`customer`) y cualquier cuenta autenticada.
 
 | Método y ruta | Qué hace | Historias |
 |---|---|---|
-| `GET /api/me/businesses` | Los negocios del dueño con todos sus datos, incluidos los canales ocultos y su interruptor. Incluye su ubicación (`lat` y `lng`). Paginada; con un negocio por dueño (D-65) trae 0 o 1. Solo pide sesión. El estado actual con su motivo se pide con `GET /api/businesses/:slug/status` (D-66) | US-15, US-25 |
-| `POST /api/businesses` | Crea la ficha del dueño. Genera el slug a partir del nombre y asigna la localidad del MVP. `409 BUSINESS_ALREADY_EXISTS` si el dueño ya tiene un negocio (D-65). Solo pide sesión | US-15 a US-17 |
+| `GET /api/favorites` | Lista paginada de los negocios guardados en favoritos por el usuario, ordenados del más reciente al más antiguo (`page`, `limit`) | — |
+| `POST /api/favorites` | Guarda un negocio en favoritos (`{ businessSlug }`). Es idempotente: responde `201` con `{ businessSlug, createdAt }` sin duplicar si ya existía. `404 BUSINESS_NOT_FOUND` si el negocio no existe | — |
+| `DELETE /api/favorites/:slug` | Quita un negocio de favoritos. Es idempotente: responde `204` aunque no estuviera guardado. `404 BUSINESS_NOT_FOUND` si el negocio no existe | — |
+| `PUT /api/businesses/:slug/reviews` | Crea o actualiza la reseña única del usuario para un negocio (`rating` entero de 1 a 5 y `comment` opcional de hasta 500 caracteres). Responde `200` con la reseña. `403 CANNOT_REVIEW_OWN_BUSINESS` si el dueño intenta calificar su propio comercio; `404 BUSINESS_NOT_FOUND` si no existe | — |
+| `GET /api/businesses/:slug/reviews/me` | Devuelve `{ review }` con la reseña propia del usuario en ese negocio, o `{ review: null }` si todavía no calificó. `404 BUSINESS_NOT_FOUND` si no existe | — |
+| `DELETE /api/businesses/:slug/reviews/me` | Elimina la reseña propia del usuario en ese negocio. Es idempotente: responde `204` aunque no tuviera reseña. `404 BUSINESS_NOT_FOUND` si no existe | — |
+
+### Panel del dueño (con sesión de `owner` o `admin`)
+
+Todos responden `401` sin sesión y `403` si la cuenta no tiene rol `owner` ni `admin`. Los que llevan `:slug` responden además `403` si el negocio es de otro dueño y `404 BUSINESS_NOT_FOUND` si no existe.
+
+| Método y ruta | Qué hace | Historias |
+|---|---|---|
+| `GET /api/me/businesses` | Los negocios activos del dueño con todos sus datos, incluidos los canales ocultos, `approvalStatus`, `rejectionReason`, `lat`, `lng`, `ratingAverage` y `ratingCount`. Paginada; con un negocio por dueño (D-65) trae 0 o 1. El estado actual con su motivo se pide con `GET /api/businesses/:slug/status` (D-66) | US-15, US-25 |
+| `POST /api/businesses` | Crea la ficha del dueño. Genera el slug a partir del nombre y asigna la localidad por defecto (D-65). Acepta `lat` y `lng` opcionales (van juntas) para la ubicación inicial en el mapa. La ficha nace en estado `pending` hasta ser aprobada por un administrador. `409 BUSINESS_ALREADY_EXISTS` si el dueño ya tiene un negocio activo | US-15 a US-18 |
 | `PATCH /api/businesses/:slug` | Edita la ficha: nombre, rubro, descripción, canales y su visibilidad, medios de pago, entregas y ubicación (`lat` y `lng`, van juntas; las dos en `null` la borran; D-69). El slug no cambia (RN-05) | US-15 a US-18 |
+| `DELETE /api/businesses/:slug` | Baja lógica (*soft delete* mediante `deletedAt`) del negocio del dueño. Responde `204`. Deja de aparecer en el directorio público, en moderación y en `/api/me/businesses`, y permite al dueño crear un negocio nuevo | — |
 | `PUT /api/businesses/:slug/photo` | Sube o reemplaza la foto (`multipart/form-data`, campo `photo`, JPG, PNG o WebP de hasta 5 MB). El tipo se decide por el contenido del archivo, no por su nombre. Devuelve `{ photoUrl }`. `400 PHOTO_REQUIRED`, `413 FILE_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE` (D-68) | US-19 |
 | `PUT /api/businesses/:slug/opening-hours` | Reemplaza el horario semanal completo: siempre los 7 días. Valida hasta dos turnos por día y sin superposición (los nocturnos cuentan hasta el día siguiente). Devuelve el horario, igual que `schedule` de la ficha pública (D-66) | US-21, US-22 |
 | `GET /api/businesses/:slug/status` | Cómo figura el negocio ahora, visto por el dueño: `state`, hora de cierre o próxima apertura, `reason` (el motivo), `isPaused` y `closedToday` (D-66) | US-25 |
 | `PUT /api/businesses/:slug/closed-today` | Marca "hoy no abro" con la fecha local de hoy en la localidad. Devuelve el estado nuevo (D-66) | US-23 |
-| `DELETE /api/businesses/:slug/closed-today` | Quita "hoy no abro". `204` | US-23 |
+| `DELETE /api/businesses/:slug/closed-today` | Quita "hoy no abro". Responde `204` | US-23 |
 | `PUT /api/businesses/:slug/pause` | Pausa el negocio hasta que se reactive. Devuelve el estado nuevo (D-66) | US-24 |
-| `DELETE /api/businesses/:slug/pause` | Reactiva el negocio. `204` | US-24 |
+| `DELETE /api/businesses/:slug/pause` | Reactiva el negocio. Responde `204` | US-24 |
+
+### Administración y moderación (con sesión de `admin`)
+
+Todos responden `401` sin sesión y `403 FORBIDDEN` si la cuenta no tiene rol `admin`.
+
+| Método y ruta | Qué hace | Historias |
+|---|---|---|
+| `GET /api/admin/businesses` | Lista comercios según el filtro de consulta `status` (`pending` por defecto, `approved` o `rejected`), ordenados del más reciente al más antiguo. Devuelve `{ data: [...] }`. `400 VALIDATION_ERROR` si `status` no es válido | — |
+| `POST /api/admin/businesses/:slug/approve` | Aprueba el comercio (`approvalStatus` pasa a `approved`), limpia `rejectionReason` y envía correo de confirmación al dueño. Devuelve `200` con `{ business }`. `404 BUSINESS_NOT_FOUND` si no existe | — |
+| `POST /api/admin/businesses/:slug/reject` | Rechaza el comercio (`approvalStatus` pasa a `rejected`), guarda el motivo opcional (`{ reason }`) y envía correo de aviso al dueño. Devuelve `200` con `{ business }`. `400 VALIDATION_ERROR` si el motivo es inválido; `404 BUSINESS_NOT_FOUND` si no existe | — |
 
 **Por qué "hoy no abro" y la pausa tienen su propia ruta:** son acciones de un botón, no campos de un formulario. `PUT` los activa y `DELETE` los desactiva, y repetir la misma petición deja el mismo resultado. "Hoy no abro" además necesita que el servidor calcule la fecha local de la localidad, y eso no lo manda el frontend.
 

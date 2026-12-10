@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { cx } from '@/shared/ui/class-names';
 import {
   BusinessFiltersModal,
@@ -18,6 +18,7 @@ import { LocationBanner } from '../components/LocationBanner';
 import { MapViewToggle, type ListViewMode } from '../components/MapViewToggle';
 import { NearbyCoverageBanner } from '../components/NearbyCoverageBanner';
 import { PublicBusinessMap } from '../components/PublicBusinessMap';
+import { isDiscoveryMode } from '../domain/discovery-sections';
 import { formatDistance, isOutsideNearbyCoverage } from '../domain/distance';
 import { listHref } from '../domain/list-href';
 import { useLocatedBusinessList } from '../hooks/use-located-business-list';
@@ -36,6 +37,7 @@ export type BusinessListClientProps = {
   category?: string;
   search?: string;
   openNow?: boolean;
+  nowIso?: string;
 };
 
 const WIDE_LIST_GRID_CLASSES = 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3';
@@ -109,6 +111,7 @@ function BusinessListClientView({
   category,
   search,
   openNow,
+  nowIso,
   ui,
 }: BusinessListClientProps & { ui: BusinessListUiState }) {
   const router = useRouter();
@@ -197,6 +200,13 @@ function BusinessListClientView({
   };
 
   const isListBusy = isUpdating || isFiltering;
+  const shouldGroupByStatus =
+    viewMode === 'list' && isDiscoveryMode({ search, category, openNow, page });
+  const now = useMemo(() => {
+    if (!nowIso) return undefined;
+    const parsed = new Date(nowIso);
+    return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+  }, [nowIso]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -235,8 +245,8 @@ function BusinessListClientView({
               className={cx(
                 'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 motion-safe:active:scale-[0.98]',
                 activeFiltersCount > 0
-                  ? 'border-brand bg-mint text-brand'
-                  : 'border-line/35 bg-surface text-ink hover:border-brand/40 hover:bg-mint hover:text-brand',
+                  ? 'border-brand bg-mint text-brand dark:border-brand-light/40 dark:text-mint-light'
+                  : 'border-line/35 bg-surface text-ink hover:border-brand/40 hover:bg-mint hover:text-brand dark:hover:border-brand-light/40 dark:hover:text-mint-light',
               )}
             >
               <svg
@@ -265,7 +275,7 @@ function BusinessListClientView({
         {isListBusy && (
           <div
             role="status"
-            className="inline-flex items-center gap-2 self-start rounded-full border border-brand/25 bg-mint/70 px-3.5 py-1.5 text-xs font-semibold text-brand"
+            className="inline-flex items-center gap-2 self-start rounded-full border border-brand/25 bg-mint/70 px-3.5 py-1.5 text-xs font-semibold text-brand dark:border-brand-light/30 dark:text-mint-light"
           >
             <span
               aria-hidden="true"
@@ -290,6 +300,8 @@ function BusinessListClientView({
               onSelectBusiness={handleSelectFromList}
               gridClassName={viewMode === 'map' ? SPLIT_LIST_GRID_CLASSES : WIDE_LIST_GRID_CLASSES}
               getDistanceLabel={getDistanceLabel}
+              groupedByStatus={shouldGroupByStatus}
+              now={now}
             />
           </div>
           <div className={cx(viewMode === 'list' ? 'hidden' : 'lg:sticky lg:top-20')}>

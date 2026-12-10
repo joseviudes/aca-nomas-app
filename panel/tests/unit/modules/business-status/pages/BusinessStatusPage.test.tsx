@@ -7,7 +7,7 @@ import type { OwnerBusinessStatus } from '../../../../../src/modules/business-st
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-const ownerBusinessResponse = () =>
+const ownerBusinessResponse = (overrides: Record<string, unknown> = {}) =>
   json({
     data: [
       {
@@ -17,6 +17,10 @@ const ownerBusinessResponse = () =>
         photoUrl: null,
         offersDelivery: true,
         category: { slug: 'panaderia', name: 'Panadería' },
+        locality: { slug: 'bella-vista', name: 'Bella Vista', province: 'Corrientes' },
+        ratingAverage: 4.8,
+        ratingCount: 3,
+        ...overrides,
       },
     ],
     page: 1,
@@ -202,5 +206,174 @@ describe('BusinessStatusPage', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('conexión');
     expect(screen.getByText('Abierto ahora')).toBeTruthy();
+  });
+
+  it('displays dynamic locality, formatted rating summary, and copies public link with accessible feedback', async () => {
+    const openStatus: OwnerBusinessStatus = {
+      state: 'open',
+      reason: 'within_hours',
+      closesAt: null,
+      nextOpeningAt: null,
+      isPaused: false,
+      closedToday: false,
+    };
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/me/businesses')) return Promise.resolve(ownerBusinessResponse());
+        if (url.endsWith('/status')) return Promise.resolve(json(openStatus));
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText('Bella Vista · Entregas a domicilio')).toBeTruthy();
+    expect(screen.queryByText(/Mantilla/)).toBeNull();
+
+    const ratingsLink = screen.getByRole('link', { name: /4,8 · 3 calificaciones/ });
+    expect(ratingsLink.getAttribute('href')).toBe(
+      'http://localhost:3001/negocios/panaderia-la-espiga#calificaciones',
+    );
+    expect(ratingsLink.getAttribute('target')).toBe('_blank');
+    expect(ratingsLink.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(ratingsLink.getAttribute('title')).toBe('Ver calificaciones en tu ficha pública');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }));
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith('http://localhost:3001/negocios/panaderia-la-espiga');
+      expect(screen.getByRole('button', { name: 'Enlace copiado' })).toBeTruthy();
+      expect(screen.getByRole('status').textContent).toBe('Enlace copiado');
+    });
+  });
+
+  it('hides rating summary when business has no ratings and tolerates clipboard rejection', async () => {
+    const openStatus: OwnerBusinessStatus = {
+      state: 'open',
+      reason: 'within_hours',
+      closesAt: null,
+      nextOpeningAt: null,
+      isPaused: false,
+      closedToday: false,
+    };
+
+    const writeText = vi.fn().mockRejectedValue(new Error('Permission denied'));
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/me/businesses')) {
+          return Promise.resolve(ownerBusinessResponse({ ratingAverage: null, ratingCount: 0 }));
+        }
+        if (url.endsWith('/status')) return Promise.resolve(json(openStatus));
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+
+    renderPage();
+
+    const copyButton = await screen.findByRole('button', { name: 'Copiar enlace' });
+    expect(screen.queryByText(/calificaci/)).toBeNull();
+
+    fireEvent.click(copyButton);
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByRole('button', { name: 'Copiar enlace' })).toBeTruthy();
+  });
+
+  it('shows pending review banner and hides public listing links when approvalStatus is pending', async () => {
+    const openStatus: OwnerBusinessStatus = {
+      state: 'open',
+      reason: 'within_hours',
+      closesAt: null,
+      nextOpeningAt: null,
+      isPaused: false,
+      closedToday: false,
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/me/businesses')) {
+          return Promise.resolve(
+            ownerBusinessResponse({ approvalStatus: 'pending', rejectionReason: null }),
+          );
+        }
+        if (url.endsWith('/status')) return Promise.resolve(json(openStatus));
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Tu negocio está en revisión' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Revisamos cada comercio antes de publicarlo en AcáNomás. Mientras tanto podés completar tus horarios, foto y medios de pago.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Ver ficha pública' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copiar enlace' })).toBeNull();
+  });
+
+  it('shows rejected alert banner with reason and edit link, hiding public links when approvalStatus is rejected', async () => {
+    const openStatus: OwnerBusinessStatus = {
+      state: 'open',
+      reason: 'within_hours',
+      closesAt: null,
+      nextOpeningAt: null,
+      isPaused: false,
+      closedToday: false,
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/me/businesses')) {
+          return Promise.resolve(
+            ownerBusinessResponse({
+              approvalStatus: 'rejected',
+              rejectionReason: 'Falta completar el teléfono de contacto.',
+            }),
+          );
+        }
+        if (url.endsWith('/status')) return Promise.resolve(json(openStatus));
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: 'Tu negocio necesita ajustes antes de publicarse',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText(/Falta completar el teléfono de contacto\./)).toBeTruthy();
+    const editLink = screen.getByRole('link', { name: 'Editar datos y volver a enviar' });
+    expect(editLink.getAttribute('href')).toBe('/mi-ficha');
+    expect(screen.queryByRole('link', { name: 'Ver ficha pública' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copiar enlace' })).toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { ApiError } from '../../../shared/api/api-error';
 import { loginOwner } from '../api/auth.api';
 import { getLoginErrorMessage } from '../domain/auth-error-message';
-import { getSafeRedirectPath } from '../domain/redirect-path';
+import { getDefaultPathForRole, getSafeRedirectPath } from '../domain/redirect-path';
 import type { LoginFormValues } from '../schemas/auth.schema';
 import { useSession } from './session-context';
 
@@ -22,7 +22,9 @@ export function useLogin() {
     try {
       const user = await loginOwner(values);
       setAuthenticatedUser(user);
-      navigate(getSafeRedirectPath(location.state), { replace: true });
+      navigate(getSafeRedirectPath(location.state, getDefaultPathForRole(user.role)), {
+        replace: true,
+      });
     } catch (error) {
       setApiError(getLoginErrorMessage(error instanceof ApiError ? error.code : null));
     } finally {

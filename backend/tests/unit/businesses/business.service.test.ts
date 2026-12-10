@@ -15,6 +15,7 @@ import type {
   BusinessListFilters,
   BusinessRepository,
 } from '../../../src/shared/ports/business.repository.js';
+import { InMemoryBusinessStore } from '../../support/in-memory-business.store.js';
 import { InMemoryStorageService } from '../../support/in-memory-storage.service.js';
 
 const storage = new InMemoryStorageService();
@@ -92,6 +93,9 @@ const bakery: BusinessListEntry = {
   timezone: TIMEZONE,
   latitude: null,
   longitude: null,
+  offersDelivery: false,
+  ratingAverage: 4.5,
+  ratingCount: 2,
 };
 
 const hardware: BusinessListEntry = {
@@ -104,6 +108,9 @@ const hardware: BusinessListEntry = {
   timezone: TIMEZONE,
   latitude: null,
   longitude: null,
+  offersDelivery: true,
+  ratingAverage: null,
+  ratingCount: 0,
 };
 
 // El nombre lleva el número con dos cifras para que el orden por nombre sea el de la numeración.
@@ -136,6 +143,9 @@ describe('BusinessService.list', () => {
         // Sin lat y lng del visitante no hay distancia (US-06).
         distanceMeters: null,
         distanceFormatted: null,
+        offersDelivery: false,
+        ratingAverage: 4.5,
+        ratingCount: 2,
       },
     ]);
   });
@@ -385,6 +395,34 @@ describe('BusinessService.list', () => {
 
       expect(result).toEqual({ data: [], page: 1, limit: 20, total: 0 });
     });
+
+    it('coincide por nombre del rubro sin distinguir tildes ni mayúsculas aunque no figure en nombre ni descripción', async () => {
+      const store = new InMemoryBusinessStore();
+      store.seed({
+        ownerId: 'owner-1',
+        slug: 'la-espiga',
+        name: 'La Espiga',
+        description: 'Facturas y bizcochos recién horneados.',
+        categoryId: 'cat-panaderia',
+      });
+      store.seed({
+        ownerId: 'owner-2',
+        slug: 'el-paso',
+        name: 'El Paso',
+        description: 'Golosinas y bebidas frías.',
+        categoryId: 'cat-kiosco',
+      });
+      const service = new BusinessService(
+        store,
+        new OpeningHoursService(() => TUESDAY_10_AM),
+        storage,
+      );
+
+      const result = await service.list({ page: 1, limit: 20, q: 'PANADERIA' });
+
+      expect(result.data.map((business) => business.slug)).toEqual(['la-espiga']);
+      expect(result.total).toBe(1);
+    });
   });
 
   describe('filtro "abierto ahora" (US-04)', () => {
@@ -609,6 +647,25 @@ describe('BusinessService.list', () => {
       expect(result.data.every(({ distanceFormatted }) => distanceFormatted === null)).toBe(true);
     });
 
+    it('without location, orders open businesses by weighted rating score before name', async () => {
+      const { service } = serviceWith([
+        { ...bakery, slug: 'a-low', name: 'A Low', ratingAverage: 2, ratingCount: 5 },
+        { ...bakery, slug: 'b-unrated', name: 'B Unrated', ratingAverage: null, ratingCount: 0 },
+        { ...bakery, slug: 'c-one-five', name: 'C One Five', ratingAverage: 5, ratingCount: 1 },
+        {
+          ...bakery,
+          slug: 'd-many-high',
+          name: 'D Many High',
+          ratingAverage: 4.8,
+          ratingCount: 20,
+        },
+      ]);
+
+      const result = await service.list({ page: 1, limit: 20 });
+
+      expect(slugs(result)).toEqual(['d-many-high', 'c-one-five', 'b-unrated', 'a-low']);
+    });
+
     it('un negocio sin coordenadas no tiene distancia y va después de los que sí, en su grupo', async () => {
       const noCoordinates = { ...midOpen, slug: 'a-sin-coordenadas', name: 'A sin coordenadas' };
       noCoordinates.latitude = null;
@@ -745,6 +802,8 @@ describe('BusinessService.getBySlug', () => {
     channels: [],
     paymentMethods: [],
     offersDelivery: false,
+    ratingAverage: 4.5,
+    ratingCount: 2,
   };
 
   function serviceWithDetails(details: BusinessDetailEntry[]) {
@@ -773,6 +832,8 @@ describe('BusinessService.getBySlug', () => {
       directionsUrl: null,
       paymentMethods: [],
       offersDelivery: false,
+      ratingAverage: 4.5,
+      ratingCount: 2,
     });
     expect(businessDetailSchema.safeParse(detail).success).toBe(true);
   });

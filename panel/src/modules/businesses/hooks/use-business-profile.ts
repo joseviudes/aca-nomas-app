@@ -9,6 +9,7 @@ import {
 import type {
   BusinessProfileFormValues,
   Category,
+  LocalityOption,
   OwnerBusiness,
 } from '../schemas/business-profile.schema';
 
@@ -20,10 +21,13 @@ export function useBusinessProfile(
   const [status, setStatus] = useState<BusinessProfileStatus>('loading');
   const [profile, setProfile] = useState<OwnerBusiness | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [localities, setLocalities] = useState<LocalityOption[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const requestIdRef = useRef(0);
   const isMountedRef = useRef(true);
@@ -32,11 +36,12 @@ export function useBusinessProfile(
     isMountedRef.current = true;
     const requestId = ++requestIdRef.current;
 
-    Promise.all([adapter.getMyBusiness(), adapter.listCategories()])
-      .then(([loadedProfile, loadedCategories]) => {
+    Promise.all([adapter.getMyBusiness(), adapter.listCategories(), adapter.listLocalities()])
+      .then(([loadedProfile, loadedCategories, loadedLocalities]) => {
         if (!isMountedRef.current || requestId !== requestIdRef.current) return;
         setProfile(loadedProfile);
         setCategories(loadedCategories);
+        setLocalities(loadedLocalities);
         setLoadError(null);
         setStatus('ready');
       })
@@ -57,12 +62,14 @@ export function useBusinessProfile(
     setLoadError(null);
     setSaveError(null);
     setSaveSuccess(null);
+    setDeleteError(null);
 
-    Promise.all([adapter.getMyBusiness(), adapter.listCategories()])
-      .then(([loadedProfile, loadedCategories]) => {
+    Promise.all([adapter.getMyBusiness(), adapter.listCategories(), adapter.listLocalities()])
+      .then(([loadedProfile, loadedCategories, loadedLocalities]) => {
         if (!isMountedRef.current || requestId !== requestIdRef.current) return;
         setProfile(loadedProfile);
         setCategories(loadedCategories);
+        setLocalities(loadedLocalities);
         setLoadError(null);
         setStatus('ready');
       })
@@ -76,6 +83,7 @@ export function useBusinessProfile(
   const clearFeedback = useCallback(() => {
     setSaveError(null);
     setSaveSuccess(null);
+    setDeleteError(null);
   }, []);
 
   const saveProfile = useCallback(
@@ -119,16 +127,46 @@ export function useBusinessProfile(
     [adapter, profile],
   );
 
+  const deleteBusiness = useCallback(async (): Promise<boolean> => {
+    if (profile === null) return false;
+    setIsDeleting(true);
+    setDeleteError(null);
+    setSaveError(null);
+    setSaveSuccess(null);
+
+    try {
+      await adapter.deleteBusiness(profile.slug);
+      if (!isMountedRef.current) return false;
+      setProfile(null);
+      setSaveError(null);
+      setDeleteError(null);
+      setSaveSuccess('Tu negocio fue dado de baja. Podés crear una ficha nueva cuando quieras.');
+      return true;
+    } catch (error) {
+      if (!isMountedRef.current) return false;
+      setDeleteError(getBusinessProfileErrorMessage(error instanceof ApiError ? error.code : null));
+      return false;
+    } finally {
+      if (isMountedRef.current) {
+        setIsDeleting(false);
+      }
+    }
+  }, [adapter, profile]);
+
   return {
     status,
     profile,
     categories,
+    localities,
     loadError,
     isSaving,
     saveError,
     saveSuccess,
+    isDeleting,
+    deleteError,
     reload,
     saveProfile,
+    deleteBusiness,
     clearFeedback,
   };
 }

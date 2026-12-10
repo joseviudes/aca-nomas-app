@@ -90,7 +90,8 @@ export function BusinessPhotoField({
               {photoUrl ? 'Cambiar foto' : 'Elegir foto'}
             </Button>
 
-            {photoUrl && (
+            {/* Solo permite descartar una selección local pendiente; la foto guardada se reemplaza eligiendo otra. */}
+            {hasPendingFile && (
               <Button
                 variant="secondary"
                 type="button"

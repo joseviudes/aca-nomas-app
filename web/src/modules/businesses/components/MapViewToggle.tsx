@@ -24,7 +24,9 @@ export function MapViewToggle({
         onClick={() => onChange('list')}
         className={cx(
           'min-h-9 cursor-pointer rounded-full px-3.5 text-sm font-bold transition-colors duration-150',
-          view === 'list' ? 'bg-brand text-paper' : 'text-ink hover:text-brand',
+          view === 'list'
+            ? 'bg-brand text-on-brand dark:bg-accent dark:text-accent-ink'
+            : 'text-ink hover:text-brand dark:hover:text-brand-light',
         )}
       >
         Lista
@@ -35,7 +37,9 @@ export function MapViewToggle({
         onClick={() => onChange('map')}
         className={cx(
           'min-h-9 cursor-pointer rounded-full px-3.5 text-sm font-bold transition-colors duration-150',
-          view === 'map' ? 'bg-brand text-paper' : 'text-ink hover:text-brand',
+          view === 'map'
+            ? 'bg-brand text-on-brand dark:bg-accent dark:text-accent-ink'
+            : 'text-ink hover:text-brand dark:hover:text-brand-light',
         )}
       >
         Mapa

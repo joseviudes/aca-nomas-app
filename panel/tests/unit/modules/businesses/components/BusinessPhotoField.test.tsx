@@ -93,4 +93,26 @@ describe('BusinessPhotoField', () => {
     expect(screen.getByText('Guardá tu ficha primero para poder subir la foto.')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe('La foto no puede superar los 5 MB.');
   });
+
+  it('hides Quitar button when photo is already saved on server and hasPendingFile is false', () => {
+    render(
+      <BusinessPhotoField
+        businessName="Panadería La Espiga"
+        photoUrl="https://cdn.example.com/saved.jpg"
+        hasPendingFile={false}
+        canUpload={true}
+        isUploading={false}
+        validationError={null}
+        uploadError={null}
+        uploadSuccess={null}
+        onSelectFile={vi.fn()}
+        onRemovePhoto={vi.fn()}
+        onUploadPhoto={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Cambiar foto' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Quitar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Subir foto' })).toBeNull();
+  });
 });

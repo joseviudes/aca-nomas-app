@@ -1,28 +1,36 @@
 # AcáNomás
 
-Directorio web de negocios locales: los vecinos encuentran negocios de su localidad y saben si están abiertos ahora.
+Directorio web de negocios locales: los vecinos encuentran comercios de su localidad, ven si están abiertos ahora, guardan favoritos y dejan reseñas.
 
 ## Estado
 
-En construcción. Etapa actual: **EP-00 Cimientos** (repositorio, backend inicial, web pública y panel iniciales, base de datos e infraestructura).
+Post-MVP y **Sprint 5 completos**. El proyecto está listo para el despliegue (**EP-06**): cuenta con API REST, web pública, panel de dueños y moderación de administradores, pruebas unitarias y de punta a punta.
+
+## Qué incluye hoy
+
+El repositorio reúne tres aplicaciones independientes:
+
+- **API (`backend/`):** autenticación con cookie `httpOnly` y roles (`owner`, `customer`, `admin`), catálogo público con localidades, rubros, horarios y cercanía, favoritos, reseñas con puntaje ponderado, moderación de comercios, baja lógica (*soft delete*), fotos en formato WebP (en disco local o Supabase Storage) y avisos por correo (consola o Resend).
+- **Web pública (`web/`):** buscador de negocios por localidad, rubro, texto y filtro "abiertos ahora", mapa interactivo, ficha pública con canales de contacto y horarios, modal flotante de acceso para vecinos, favoritos en `/guardados` y reseñas con estrellas.
+- **Panel (`panel/`):** gestión del comercio para dueños (alta y edición de ficha con pin en el mapa, foto, horario semanal, "hoy no abro", pausa y baja lógica) y pantalla de moderación para administradores en `/admin/solicitudes`.
 
 ## Stack
 
-- **Backend:** Node.js, Express 5 y TypeScript (ESM)
-- **Web pública:** Next.js y TypeScript (D-27)
-- **Panel del dueño:** Vite, React y TypeScript (SPA)
+- **Backend:** Node.js, Express 5, TypeScript (ESM), Zod y Swagger (OpenAPI 3.1)
+- **Web pública:** Next.js, React, Tailwind CSS, Leaflet y TypeScript (D-27)
+- **Panel:** Vite, React, React Router, Tailwind CSS, Leaflet y TypeScript (SPA)
 - **Base de datos:** PostgreSQL 17 con Prisma
-- **Desarrollo local:** Docker para la base de datos y, si se quiere, también para la API, la web y el panel (D-26, D-33)
-- **Validación:** Zod
-- **Pruebas:** Vitest
+- **Almacenamiento y correos:** disco local o Supabase Storage para fotos WebP; consola o Resend para correos transaccionales
+- **Desarrollo local:** Docker para PostgreSQL y, de forma opcional, para las tres aplicaciones (D-26, D-33)
+- **Pruebas:** Vitest (unitarias e integración) y Playwright (pruebas de punta a punta en `web/` y `panel/`)
 
 ## Estructura
 
 ```
 backend/   API REST (código en src/, pruebas en tests/, base de datos en prisma/)
 web/       Web pública con Next.js (D-27)
-panel/     Panel del dueño, SPA con Vite y React
-docs/      ERS, decisiones, épicas e historias, modelo de datos, diseño de la API, diseño visual (mockup y tokens) y escenarios de Postman (D-35)
+panel/     Panel del dueño y moderación admin, SPA con Vite y React
+docs/      ERS, decisiones, épicas e historias, modelo de datos, diseño de la API, diseño visual y escenarios de Postman (D-35)
 ```
 
 ## Requisitos
@@ -33,7 +41,7 @@ docs/      ERS, decisiones, épicas e historias, modelo de datos, diseño de la 
 | [Docker](https://www.docker.com) | Docker Desktop, o Docker Engine con Compose v2 o superior | Levantar PostgreSQL (y las apps, si no se instala Node). El comando es `docker compose` (con espacio); el viejo `docker-compose` (con guion) no está soportado |
 | [Git](https://git-scm.com) | cualquier versión reciente | Clonar el repositorio |
 
-No hace falta instalar PostgreSQL: corre en un contenedor de Docker. Si ya tenés uno instalado, no hay conflicto: el contenedor usa el puerto `5433` (D-24).
+No hace falta instalar PostgreSQL: corre en un contenedor de Docker. Si ya hay uno instalado en la máquina, no hay conflicto: el contenedor usa el puerto `5433` (D-24).
 
 ## Cómo levantar el proyecto
 
@@ -52,11 +60,11 @@ Los comandos funcionan en PowerShell, en Git Bash y en Linux o macOS.
    ```
    docker compose ps
    ```
-4. Crear el archivo de variables de entorno. Los valores de ejemplo ya apuntan a la base del paso 2, así que no hace falta cambiarlos:
+4. Crear el archivo de variables de entorno. Los valores de ejemplo ya apuntan a la base del paso 2, así que no hace falta cambiarlos en desarrollo:
    ```
    cp backend/.env.example backend/.env
    ```
-5. Instalar las dependencias. También genera el cliente de Prisma:
+5. Instalar las dependencias del backend. También genera el cliente de Prisma:
    ```
    cd backend
    npm install
@@ -65,7 +73,7 @@ Los comandos funcionan en PowerShell, en Git Bash y en Linux o macOS.
    ```
    npm run db:migrate
    ```
-7. Cargar los datos ficticios:
+7. Cargar los datos ficticios de desarrollo:
    ```
    npm run db:seed
    ```
@@ -74,7 +82,7 @@ Los comandos funcionan en PowerShell, en Git Bash y en Linux o macOS.
    npm run dev
    ```
    Para comprobar que anda, abrir `http://localhost:3000/api/health`. Tiene que responder `{"status":"ok"}`. Todos los endpoints, para verlos y probarlos, están en **Swagger**: `http://localhost:3000/api/docs` (D-34).
-9. Levantar la web y el panel, cada uno en otra terminal y desde la raíz del repositorio. No necesitan configuración: ya apuntan a la API del paso 8.
+9. Levantar la web y el panel, cada uno en otra terminal y desde la raíz del repositorio. No necesitan configuración adicional: ya apuntan a la API del paso 8.
    ```
    cd web
    npm install
@@ -85,18 +93,18 @@ Los comandos funcionan en PowerShell, en Git Bash y en Linux o macOS.
    npm install
    npm run dev
    ```
-   La web queda en `http://localhost:3001` y el panel en `http://localhost:3002`. Si solo vas a trabajar en el backend, este paso no hace falta.
+   La web queda en `http://localhost:3001` y el panel en `http://localhost:3002`. Si solo se trabaja en el backend, este paso no hace falta.
 
 | App | Carpeta | Puerto | Comando |
 |---|---|---|---|
 | Base de datos | — | 5433 | `docker compose up -d` |
 | API | `backend/` | 3000 | `npm run dev` |
 | Web pública | `web/` | 3001 | `npm run dev` |
-| Panel del dueño | `panel/` | 3002 | `npm run dev` |
+| Panel (dueños y admin) | `panel/` | 3002 | `npm run dev` |
 
 ### Solo con Docker, sin instalar Node
 
-Después de clonar, un solo comando levanta lo que elijas en modo desarrollo. Se recarga al guardar y la API aplica las migraciones al arrancar (D-26, D-33):
+Después de clonar, un solo comando levanta lo que se elija en modo desarrollo. Se recarga al guardar y la API aplica las migraciones al arrancar (D-26, D-33):
 
 | Quiero levantar | Comando |
 |---|---|
@@ -104,18 +112,17 @@ Después de clonar, un solo comando levanta lo que elijas en modo desarrollo. Se
 | La base y la API | `docker compose --profile api up --watch` |
 | Solo la base | `docker compose up -d` |
 
-Los perfiles (`api`, `web`, `panel`, `full`) se combinan, y se puede mezclar Docker con `npm run dev`. La primera vez, cargar los datos con `docker compose exec api npm run db:seed`. Todos los comandos, cómo apagar y qué tener en cuenta están en [docs/entorno-local.md](docs/entorno-local.md#levantar-las-apps-en-docker).
-
-Los pasos 1 a 7, y el `npm install` del paso 9, se hacen una sola vez (o cuando cambian las dependencias). Los datos quedan guardados aunque se apague el contenedor o la computadora. El día a día (apagar, resetear la base, traer migraciones nuevas) está en [docs/entorno-local.md](docs/entorno-local.md).
+Los perfiles (`api`, `web`, `panel`, `full`) se combinan, y se puede mezclar Docker con `npm run dev`. La primera vez, cargar los datos con `docker compose exec api npm run db:seed`. El día a día (apagar, resetear la base, traer migraciones nuevas) está en [docs/entorno-local.md](docs/entorno-local.md).
 
 ### Cuentas del seed
 
 Todas usan la contraseña `acanomas123`. Son datos ficticios que solo existen en la base local.
 
-| Email | Rol |
-|---|---|
-| `admin@example.com` | Administrador |
-| `owner1@example.com` a `owner10@example.com` | Dueño de un negocio cada uno |
+| Email | Rol | Uso |
+|---|---|---|
+| `admin@example.com` | Administrador (`admin`) | Moderación de solicitudes en `/admin/solicitudes` |
+| `owner1@example.com` a `owner20@example.com` | Dueño (`owner`) | Gestión de su comercio en el panel |
+| `customer1@example.com` a `customer3@example.com` | Vecino / cliente (`customer`) | Favoritos en `/guardados` y reseñas en la web |
 
 ## Comandos del backend
 
@@ -124,26 +131,51 @@ Se corren dentro de `backend/`.
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Levanta el backend y lo reinicia al guardar un cambio |
-| `npm test` | Corre las pruebas |
+| `npm test` | Corre las pruebas unitarias y de integración con Vitest |
 | `npm run lint` | Revisa el código con ESLint |
 | `npm run format` | Formatea el código con Prettier |
 | `npm run typecheck` | Revisa los tipos de TypeScript |
 | `npm run build` | Compila a `dist/` |
-| `npm run db:migrate` | Aplica las migraciones pendientes. Si cambió `schema.prisma`, crea una migración nueva |
-| `npm run db:seed` | Borra los datos y vuelve a cargar los ficticios |
+| `npm run db:migrate` | Aplica migraciones en desarrollo. Si cambió `schema.prisma`, crea una migración nueva |
+| `npm run db:migrate:deploy` | Aplica las migraciones pendientes en staging o producción, sin crear nuevas |
+| `npm run db:bootstrap` | Carga los datos iniciales de producción (localidades, rubros y administrador inicial) de forma segura e idempotente, sin borrar datos existentes |
+| `npm run db:seed` | Borra los datos locales y vuelve a cargar los datos ficticios de desarrollo |
 | `npm run db:generate` | Regenera el cliente de Prisma |
+| `npm run contract:export` | Exporta `backend/openapi.json` desde los esquemas Zod |
 
-Cada PR corre en GitHub Actions `lint`, `format:check`, `typecheck`, `test` y `build` del backend, y los mismos pasos para la web y el panel. Además, corre las pruebas de punta a punta de la web con la base, la API y la web prendidas (D-56). Cómo correrlas en tu máquina: [Entorno local](docs/entorno-local.md#pruebas-de-punta-a-punta-de-la-web).
+## Pruebas de punta a punta (Playwright E2E)
 
-## Web pública
+Tanto la web pública como el panel tienen pruebas de punta a punta con Playwright:
 
-Corre en `web/` y es independiente del backend (dependencias y scripts propios). Pasos para levantarla en [web/README.md](web/README.md).
+| App | Carpeta | Comando |
+|---|---|---|
+| Web pública | `web/` | `npm run test:e2e` |
+| Panel (dueños y admin) | `panel/` | `npm run test:e2e` |
 
-## Panel del dueño
+Requieren la base de datos y la API levantadas (y los navegadores de Playwright instalados con `npx playwright install` la primera vez). Cada PR corre en GitHub Actions `lint`, `format:check`, `typecheck`, `test` y `build` de las tres apps, además de las pruebas de punta a punta (D-56). Cómo correrlas en local: [docs/entorno-local.md](docs/entorno-local.md#pruebas-de-punta-a-punta-de-la-web).
 
-Corre en `panel/` y es independiente del backend (dependencias y scripts propios). Pasos para levantarlo en [panel/README.md](panel/README.md).
+## Variables de entorno en producción
 
-Las dos apps llaman a la API en `http://localhost:3000/api` sin configurar nada. La API solo acepta esos orígenes (`localhost:3001` y `localhost:3002`) por CORS (D-28).
+El detalle completo y los valores de ejemplo están en [`backend/.env.example`](backend/.env.example). Nunca subir secretos ni archivos `.env` al repositorio.
+
+| Variable | Valor recomendado en producción | Para qué |
+|---|---|---|
+| `NODE_ENV` | `production` | Activa validaciones estrictas de entorno y cookies seguras |
+| `DATABASE_URL` | Cadena de PostgreSQL | Conexión a la base de datos |
+| `JWT_SECRET` | Al menos 32 caracteres aleatorios | Firma de los JWT de sesión (obligatoria en producción) |
+| `CORS_ORIGINS` | Orígenes públicos de `web` y `panel` separados por coma | Orígenes habilitados para llamar a la API con cookies (D-28) |
+| `TRUST_PROXY` | `1` (por defecto en producción) | Cantidad de proxies inversos delante de la API (Express `trust proxy`) |
+| `COOKIE_SAME_SITE` | `lax` (o `none` con HTTPS si web, panel y API usan dominios distintos) | Política `SameSite` de la cookie `session` |
+| `STORAGE_DRIVER` | `supabase` | Guarda las fotos WebP en Supabase Storage (D-14). Requiere `SUPABASE_URL`, `SUPABASE_STORAGE_BUCKET` y `SUPABASE_SERVICE_ROLE_KEY` |
+| `EMAIL_DRIVER` | `resend` | Envía avisos por correo con Resend. Requiere `EMAIL_FROM`, `RESEND_API_KEY`, `ADMIN_NOTIFICATION_EMAIL` y `PANEL_URL` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Credenciales del admin inicial | Opcionales para `npm run db:bootstrap` (si se define una, ambas son obligatorias; `ADMIN_NAME` toma `"Administrador"` por defecto) |
+
+## Web pública y panel
+
+- **Web pública:** corre en `web/` con dependencias y scripts propios. Ver [web/README.md](web/README.md).
+- **Panel:** corre en `panel/` con dependencias y scripts propios. Incluye el panel del dueño y la vista de moderación `/admin/solicitudes`. Ver [panel/README.md](panel/README.md).
+
+En desarrollo, las dos apps llaman a la API en `http://localhost:3000/api` sin configuración extra. La API solo acepta esos orígenes (`localhost:3001` y `localhost:3002`) por CORS (D-28).
 
 ## Documentación
 
@@ -155,6 +187,7 @@ Las dos apps llaman a la API en `http://localhost:3000/api` sin configurar nada.
 - [Diseño visual: mockup y tokens](docs/diseno.md)
 - [Referencia del mockup: capturas de cada pantalla](docs/mockup/README.md)
 - [Entorno local: el día a día](docs/entorno-local.md)
+- [Escenarios de Postman](docs/postman/aca-nomas.postman_collection.json)
 - [Cómo contribuir](CONTRIBUTING.md)
 
 ## Licencia

@@ -2,6 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+  adminBusinessActionResponseSchema,
+  adminBusinessItemSchema,
+  adminBusinessListResponseSchema,
+  type AdminBusinessActionResponse,
+  type AdminBusinessItem,
+  type AdminBusinessListResponse,
+} from '../../../../src/modules/admin-moderation/schemas/admin-moderation.schema';
+import {
   loginFormSchema,
   registerFormSchema,
   registerResponseSchema,
@@ -26,6 +34,8 @@ import {
   categoryListResponseSchema,
   categorySchema,
   createBusinessBodySchema,
+  localityListResponseSchema,
+  localityOptionSchema,
   ownerBusinessListResponseSchema,
   ownerBusinessSchema,
   ownerContactChannelSchema,
@@ -34,6 +44,8 @@ import {
   type Category,
   type CategoryListResponse,
   type CreateBusinessBody,
+  type LocalityListResponse,
+  type LocalityOption,
   type OwnerBusiness,
   type OwnerBusinessListResponse,
   type OwnerContactChannel,
@@ -76,6 +88,8 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
   it('covers business Category and owner business schemas from the contract', () => {
     expectTypeOf<ApiSchemas['Category']>().toExtend<Category>();
     expectTypeOf<ApiSchemas['CategoryListResponse']>().toExtend<CategoryListResponse>();
+    expectTypeOf<ApiSchemas['Locality']>().toExtend<LocalityOption>();
+    expectTypeOf<ApiSchemas['LocalityListResponse']>().toExtend<LocalityListResponse>();
     expectTypeOf<ApiSchemas['OwnerContactChannel']>().toExtend<OwnerContactChannel>();
     expectTypeOf<ApiSchemas['OwnerBusiness']>().toExtend<OwnerBusiness>();
     expectTypeOf<ApiSchemas['OwnerBusinessListResponse']>().toExtend<OwnerBusinessListResponse>();
@@ -85,20 +99,23 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
   });
 
   it('respeta los límites MIN_PASSWORD_LENGTH y MAX_PASSWORD_LENGTH del contrato', () => {
+    const name = 'María López';
     const email = 'duena@ejemplo.com';
 
     expect(
-      registerFormSchema.safeParse({ email, password: 'a'.repeat(MIN_PASSWORD_LENGTH - 1) })
+      registerFormSchema.safeParse({ name, email, password: 'a'.repeat(MIN_PASSWORD_LENGTH - 1) })
         .success,
     ).toBe(false);
     expect(
-      registerFormSchema.safeParse({ email, password: 'a'.repeat(MIN_PASSWORD_LENGTH) }).success,
+      registerFormSchema.safeParse({ name, email, password: 'a'.repeat(MIN_PASSWORD_LENGTH) })
+        .success,
     ).toBe(true);
     expect(
-      registerFormSchema.safeParse({ email, password: 'a'.repeat(MAX_PASSWORD_LENGTH) }).success,
+      registerFormSchema.safeParse({ name, email, password: 'a'.repeat(MAX_PASSWORD_LENGTH) })
+        .success,
     ).toBe(true);
     expect(
-      registerFormSchema.safeParse({ email, password: 'a'.repeat(MAX_PASSWORD_LENGTH + 1) })
+      registerFormSchema.safeParse({ name, email, password: 'a'.repeat(MAX_PASSWORD_LENGTH + 1) })
         .success,
     ).toBe(false);
   });
@@ -120,6 +137,7 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
     const base = {
       name: 'Panadería La Espiga',
       categorySlug: 'panaderia',
+      localitySlug: 'mantilla',
       description: '',
       whatsapp: '',
       whatsappPublic: true,
@@ -197,6 +215,14 @@ describe('contrato de tipos y límites con el backend (D-57)', () => {
       ApiSchemas['OwnerBusinessListResponse']
     >().toExtend<BusinessStatusOwnerListResponse>();
   });
+
+  it('aligns admin-moderation Zod schemas with generated contract types', () => {
+    expectTypeOf<ApiSchemas['AdminBusinessItem']>().toExtend<AdminBusinessItem>();
+    expectTypeOf<ApiSchemas['AdminBusinessListResponse']>().toExtend<AdminBusinessListResponse>();
+    expectTypeOf<
+      ApiSchemas['AdminBusinessActionResponse']
+    >().toExtend<AdminBusinessActionResponse>();
+  });
 });
 
 interface OpenApiProperty {
@@ -268,6 +294,17 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
     expect(parsed.data.length).toBeGreaterThan(0);
     for (const item of parsed.data) {
       expect(item).toMatchObject(categorySchema.parse(item));
+    }
+  });
+
+  it('LocalityListResponse example passes localityListResponseSchema and localityOptionSchema', () => {
+    const example = document.components?.schemas?.LocalityListResponse?.example;
+    const parsed = localityListResponseSchema.parse(example);
+
+    expect(example).toMatchObject(parsed);
+    expect(parsed.data.length).toBeGreaterThan(0);
+    for (const item of parsed.data) {
+      expect(item).toMatchObject(localityOptionSchema.parse(item));
     }
   });
 
@@ -395,5 +432,19 @@ describe.skipIf(!existsSync(openApiPath))('ejemplos de backend/openapi.json (D-5
       total: 1,
     };
     expect(listExample).toMatchObject(businessStatusOwnerListResponseSchema.parse(listExample));
+  });
+
+  it('AdminBusinessItem example passes admin-moderation schemas', () => {
+    const example = document.components?.schemas?.AdminBusinessItem?.example as Record<
+      string,
+      unknown
+    >;
+    expect(example).toMatchObject(adminBusinessItemSchema.parse(example));
+    expect({ data: [example] }).toMatchObject(
+      adminBusinessListResponseSchema.parse({ data: [example] }),
+    );
+    expect({ business: example }).toMatchObject(
+      adminBusinessActionResponseSchema.parse({ business: example }),
+    );
   });
 });

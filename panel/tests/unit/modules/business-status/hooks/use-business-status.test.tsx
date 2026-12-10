@@ -37,7 +37,12 @@ const pausedAndClosedTodayStatus: OwnerBusinessStatus = {
 };
 
 const snapshotFixture = (status: OwnerBusinessStatus = openStatus): OwnerStatusSnapshot => ({
-  business: { slug: 'panaderia-la-espiga', name: 'Panadería La Espiga' },
+  business: {
+    slug: 'panaderia-la-espiga',
+    name: 'Panadería La Espiga',
+    approvalStatus: 'approved',
+    rejectionReason: null,
+  },
   status,
 });
 

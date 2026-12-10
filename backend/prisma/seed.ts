@@ -2,15 +2,22 @@
 // borra todo y vuelve a cargar, así la base siempre queda igual.
 // Cada negocio cubre un caso que el código tiene que resolver (turno partido, medianoche, pausa…).
 
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcrypt';
 import { env } from '../src/config/env.js';
 import type { Prisma } from '../src/generated/prisma/client.js';
 import { prisma } from '../src/infrastructure/database/prisma.js';
+import { LocalStorageService } from '../src/infrastructure/storage/local-storage.service.js';
+import { SupabaseStorageService } from '../src/infrastructure/storage/supabase-storage.service.js';
 import {
   paymentMethodsSchema,
   type PaymentMethod,
 } from '../src/modules/businesses/schemas/business.schema.js';
 import { assertValidTimezone } from '../src/modules/opening-hours/domain/invalid-timezone.error.js';
+import type { StorageService } from '../src/shared/ports/storage.service.js';
+import { CATEGORIES, LOCALITIES, type CategorySlug, type LocalitySlug } from './catalog.js';
 
 // Contraseña de todas las cuentas del seed. Es pública a propósito: solo existe en la base local.
 const SEED_PASSWORD = 'acanomas123';
@@ -38,60 +45,8 @@ const MON_TO_FRI = [1, 2, 3, 4, 5];
 const MON_TO_SAT = [1, 2, 3, 4, 5, 6];
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 
-const LOCALITIES = [
-  // Mantilla va primera para que siga siendo la localidad más antigua (D-65).
-  {
-    slug: 'mantilla',
-    name: 'Mantilla',
-    province: 'Corrientes',
-    latitude: -28.7514,
-    longitude: -58.6531,
-    timezone: 'America/Argentina/Buenos_Aires',
-  },
-  {
-    slug: 'corrientes-capital',
-    name: 'Corrientes Capital',
-    province: 'Corrientes',
-    latitude: -27.4692,
-    longitude: -58.8306,
-    timezone: 'America/Argentina/Buenos_Aires',
-  },
-  {
-    slug: 'goya',
-    name: 'Goya',
-    province: 'Corrientes',
-    latitude: -29.1444,
-    longitude: -59.265,
-    timezone: 'America/Argentina/Buenos_Aires',
-  },
-  {
-    slug: 'bella-vista',
-    name: 'Bella Vista',
-    province: 'Corrientes',
-    latitude: -28.5082,
-    longitude: -59.0445,
-    timezone: 'America/Argentina/Buenos_Aires',
-  },
-] as const;
-
-type LocalitySlug = (typeof LOCALITIES)[number]['slug'];
-
-const CATEGORIES = [
-  { name: 'Panadería', slug: 'panaderia' },
-  { name: 'Almacén', slug: 'almacen' },
-  { name: 'Farmacia', slug: 'farmacia' },
-  { name: 'Rotisería', slug: 'rotiseria' },
-  { name: 'Kiosco', slug: 'kiosco' },
-  { name: 'Ferretería', slug: 'ferreteria' },
-  { name: 'Verdulería', slug: 'verduleria' },
-  { name: 'Peluquería', slug: 'peluqueria' },
-  { name: 'Cafetería', slug: 'cafeteria' },
-  { name: 'Bicicletería', slug: 'bicicleteria' },
-] as const;
-
-type CategorySlug = (typeof CATEGORIES)[number]['slug'];
-
 interface SeedBusiness {
+  ownerName: string;
   locality: LocalitySlug;
   name: string;
   slug: string;
@@ -105,12 +60,12 @@ interface SeedBusiness {
   contactChannels: Prisma.ContactChannelCreateWithoutBusinessInput[];
 }
 
-const LOCALITY_CENTERS: Record<LocalitySlug, { latitude: number; longitude: number }> = {
-  mantilla: { latitude: -28.7514, longitude: -58.6531 },
-  'corrientes-capital': { latitude: -27.4692, longitude: -58.8306 },
-  goya: { latitude: -29.1444, longitude: -59.265 },
-  'bella-vista': { latitude: -28.5082, longitude: -59.0445 },
-};
+const LOCALITY_CENTERS = Object.fromEntries(
+  LOCALITIES.map((locality) => [
+    locality.slug,
+    { latitude: locality.latitude, longitude: locality.longitude },
+  ]),
+) as Record<LocalitySlug, { latitude: number; longitude: number }>;
 
 // Ubica un negocio a pocas cuadras del centro de su localidad: cada 0.001 grados son unos 110 m.
 function near(
@@ -126,6 +81,7 @@ function near(
 const BUSINESSES: SeedBusiness[] = [
   // --- Mantilla (owner1..owner10) ---
   {
+    ownerName: 'María López',
     locality: 'mantilla',
     name: 'Panadería La Espiga',
     slug: 'panaderia-la-espiga',
@@ -144,6 +100,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Pedro Ramírez',
     locality: 'mantilla',
     name: 'Almacén Don Pedro',
     slug: 'almacen-don-pedro',
@@ -157,6 +114,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493777000002' }],
   },
   {
+    ownerName: 'Carolina Fernández',
     locality: 'mantilla',
     name: 'Farmacia del Centro',
     slug: 'farmacia-del-centro',
@@ -173,11 +131,12 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Gustavo Morales',
     locality: 'mantilla',
     name: 'Rotisería El Fogón',
     slug: 'rotiseria-el-fogon',
     category: 'rotiseria',
-    description: 'Empanadas, pizzas y minutas para llevar.',
+    description: 'Empanadas, pizzas, hamburguesas y minutas para llevar.',
     coordinates: near('mantilla', -0.0022, -0.0004),
     paymentMethods: ['cash', 'mercado_pago'],
     offersDelivery: true,
@@ -189,6 +148,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Valeria Sánchez',
     locality: 'mantilla',
     name: 'Kiosco La Esquina',
     slug: 'kiosco-la-esquina',
@@ -200,6 +160,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493777000005' }],
   },
   {
+    ownerName: 'Jorge Acosta',
     locality: 'mantilla',
     name: 'Ferretería El Tornillo',
     slug: 'ferreteria-el-tornillo',
@@ -216,6 +177,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493777000006' }],
   },
   {
+    ownerName: 'Elena Romero',
     locality: 'mantilla',
     name: 'Verdulería Los Naranjos',
     slug: 'verduleria-los-naranjos',
@@ -232,6 +194,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Natalia Maidana',
     locality: 'mantilla',
     name: 'Peluquería Estilo',
     slug: 'peluqueria-estilo',
@@ -244,6 +207,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'instagram', value: 'estilo.peluqueria' }],
   },
   {
+    ownerName: 'Diego Cáceres',
     locality: 'mantilla',
     name: 'Café de la Estación',
     slug: 'cafe-de-la-estacion',
@@ -263,6 +227,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Sebastián Ojeda',
     locality: 'mantilla',
     name: 'Bicicletería Rueda Libre',
     slug: 'bicicleteria-rueda-libre',
@@ -277,6 +242,7 @@ const BUSINESSES: SeedBusiness[] = [
 
   // --- Corrientes Capital (owner11..owner14) ---
   {
+    ownerName: 'Florencia Alarcón',
     locality: 'corrientes-capital',
     name: 'Café Costanera Sur',
     slug: 'cafe-costanera-sur',
@@ -291,6 +257,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Ricardo Barrios',
     locality: 'corrientes-capital',
     name: 'Farmacia San Juan',
     slug: 'farmacia-san-juan',
@@ -303,6 +270,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493794000012' }],
   },
   {
+    ownerName: 'Mónica Giménez',
     locality: 'corrientes-capital',
     name: 'Rotisería Sabores del Litoral',
     slug: 'rotiseria-sabores-del-litoral',
@@ -318,6 +286,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Héctor Villanueva',
     locality: 'corrientes-capital',
     name: 'Ferretería Industrial Norte',
     slug: 'ferreteria-industrial-norte',
@@ -334,6 +303,7 @@ const BUSINESSES: SeedBusiness[] = [
 
   // --- Goya (owner15..owner17) ---
   {
+    ownerName: 'Silvia Domínguez',
     locality: 'goya',
     name: 'Panadería Trigo Dorado',
     slug: 'panaderia-trigo-dorado',
@@ -348,6 +318,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Claudio Navarro',
     locality: 'goya',
     name: 'Almacén El Surubí',
     slug: 'almacen-el-surubi',
@@ -360,6 +331,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493777000016' }],
   },
   {
+    ownerName: 'Matías Duarte',
     locality: 'goya',
     name: 'Bicicletería Pedal del Paraná',
     slug: 'bicicleteria-pedal-del-parana',
@@ -375,6 +347,7 @@ const BUSINESSES: SeedBusiness[] = [
 
   // --- Bella Vista (owner18..owner20) ---
   {
+    ownerName: 'Rosa Esquivel',
     locality: 'bella-vista',
     name: 'Verdulería La Naranja',
     slug: 'verduleria-la-naranja',
@@ -390,6 +363,7 @@ const BUSINESSES: SeedBusiness[] = [
     ],
   },
   {
+    ownerName: 'Alejandro Sosa',
     locality: 'bella-vista',
     name: 'Kiosco Plaza Pedro Ferré',
     slug: 'kiosco-plaza-pedro-ferre',
@@ -401,6 +375,7 @@ const BUSINESSES: SeedBusiness[] = [
     contactChannels: [{ type: 'whatsapp', value: '+5493777000019' }],
   },
   {
+    ownerName: 'Romina Paredes',
     locality: 'bella-vista',
     name: 'Peluquería Brisa del Río',
     slug: 'peluqueria-brisa-del-rio',
@@ -413,16 +388,174 @@ const BUSINESSES: SeedBusiness[] = [
   },
 ];
 
+const SEED_CUSTOMERS = [
+  { email: 'customer1@example.com', name: 'Lucía Gómez' },
+  { email: 'customer2@example.com', name: 'Martín Pereyra' },
+  { email: 'customer3@example.com', name: 'Sofía Benítez' },
+] as const;
+
+type CustomerEmail = (typeof SEED_CUSTOMERS)[number]['email'];
+
+interface SeedReview {
+  businessSlug: string;
+  customerEmail: CustomerEmail;
+  rating: number;
+  comment: string | null;
+}
+
+const REVIEWS: SeedReview[] = [
+  {
+    businessSlug: 'panaderia-la-espiga',
+    customerEmail: 'customer1@example.com',
+    rating: 5,
+    comment: 'Excelente pan casero y muy buena atención.',
+  },
+  {
+    businessSlug: 'panaderia-la-espiga',
+    customerEmail: 'customer2@example.com',
+    rating: 4,
+    comment: 'Muy ricas las facturas, a veces hay fila a la mañana.',
+  },
+  {
+    businessSlug: 'almacen-don-pedro',
+    customerEmail: 'customer1@example.com',
+    rating: 5,
+    comment: 'Siempre encuentro de todo y llegan rápido con el envío.',
+  },
+  {
+    businessSlug: 'almacen-don-pedro',
+    customerEmail: 'customer2@example.com',
+    rating: 4,
+    comment: 'Buenos precios y horario amplio.',
+  },
+  {
+    businessSlug: 'almacen-don-pedro',
+    customerEmail: 'customer3@example.com',
+    rating: 3,
+    comment: null,
+  },
+  {
+    businessSlug: 'farmacia-del-centro',
+    customerEmail: 'customer2@example.com',
+    rating: 5,
+    comment: 'Muy atentos con las recetas de obra social.',
+  },
+  {
+    businessSlug: 'rotiseria-el-fogon',
+    customerEmail: 'customer1@example.com',
+    rating: 4,
+    comment: 'Las empanadas llegan calientes y bien rellenas.',
+  },
+  {
+    businessSlug: 'rotiseria-el-fogon',
+    customerEmail: 'customer3@example.com',
+    rating: 2,
+    comment: 'Demoró un poco el pedido el sábado por la noche.',
+  },
+  {
+    businessSlug: 'cafe-costanera-sur',
+    customerEmail: 'customer3@example.com',
+    rating: 5,
+    comment: 'Café de especialidad excelente y linda vista.',
+  },
+  {
+    businessSlug: 'cafe-de-la-estacion',
+    customerEmail: 'customer1@example.com',
+    rating: 5,
+    comment: 'Muy rico el café y súper tranquilo para merendar frente a la plaza.',
+  },
+  {
+    businessSlug: 'cafe-de-la-estacion',
+    customerEmail: 'customer3@example.com',
+    rating: 4,
+    comment: null,
+  },
+  {
+    businessSlug: 'verduleria-los-naranjos',
+    customerEmail: 'customer2@example.com',
+    rating: 5,
+    comment: 'Fruta siempre fresca y buena atención.',
+  },
+  {
+    businessSlug: 'kiosco-la-esquina',
+    customerEmail: 'customer3@example.com',
+    rating: 4,
+    comment: null,
+  },
+  {
+    businessSlug: 'rotiseria-sabores-del-litoral',
+    customerEmail: 'customer1@example.com',
+    rating: 5,
+    comment: 'Las tartas caseras del mediodía son un diez.',
+  },
+  {
+    businessSlug: 'farmacia-san-juan',
+    customerEmail: 'customer2@example.com',
+    rating: 4,
+    comment: 'Rápida atención y aceptan varias obras sociales.',
+  },
+  {
+    businessSlug: 'panaderia-trigo-dorado',
+    customerEmail: 'customer2@example.com',
+    rating: 5,
+    comment: 'El chipá recién salido del horno es imperdible.',
+  },
+  {
+    businessSlug: 'panaderia-trigo-dorado',
+    customerEmail: 'customer3@example.com',
+    rating: 5,
+    comment: 'Muy buenos bizcochos y pan francés.',
+  },
+  {
+    businessSlug: 'verduleria-la-naranja',
+    customerEmail: 'customer1@example.com',
+    rating: 4,
+    comment: 'Excelentes naranjas de quinta y precios accesibles.',
+  },
+];
+
+const CUSTOMER1_FAVORITES = [
+  'panaderia-la-espiga',
+  'almacen-don-pedro',
+  'cafe-de-la-estacion',
+] as const;
+
+const SEED_ASSETS_DIR = fileURLToPath(new URL('./seed-assets', import.meta.url));
+
+function createSeedStorage(): StorageService {
+  return env.STORAGE.driver === 'supabase'
+    ? new SupabaseStorageService({
+        url: env.STORAGE.url,
+        serviceRoleKey: env.STORAGE.serviceRoleKey,
+        bucket: env.STORAGE.bucket,
+      })
+    : new LocalStorageService(env.STORAGE);
+}
+
+async function uploadSeedPhotos(storage: StorageService): Promise<Map<string, string>> {
+  const entries = await Promise.all(
+    BUSINESSES.map(async (business) => {
+      const key = `businesses/${business.slug}/seed.webp`;
+      const body = await readFile(join(SEED_ASSETS_DIR, `${business.slug}.webp`));
+      await storage.upload({ key, body, contentType: 'image/webp' });
+      return [business.slug, key] as const;
+    }),
+  );
+  return new Map(entries);
+}
+
 async function main(): Promise<void> {
   if (env.NODE_ENV === 'production') {
     throw new Error('El seed carga datos ficticios: no se corre en producción.');
   }
 
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, 10);
+  const photoKeys = await uploadSeedPhotos(createSeedStorage());
 
   await prisma.$transaction(
     async (tx) => {
-      // Orden inverso a las dependencias: los turnos y canales se borran en cascada con su negocio.
+      // Orden inverso a las dependencias: los turnos, canales, favoritos y reseñas se borran en
+      // cascada con su negocio o usuario.
       await tx.business.deleteMany();
       await tx.user.deleteMany();
       await tx.category.deleteMany();
@@ -446,23 +579,44 @@ async function main(): Promise<void> {
         data: { email: 'admin@example.com', passwordHash, role: 'admin' },
       });
 
+      const customerIds = new Map<CustomerEmail, string>();
+      for (const customer of SEED_CUSTOMERS) {
+        const created = await tx.user.create({
+          data: {
+            email: customer.email,
+            name: customer.name,
+            passwordHash,
+            role: 'customer',
+          },
+        });
+        customerIds.set(customer.email, created.id);
+      }
+
+      const businessIds = new Map<string, string>();
       // Un dueño por negocio: el MVP muestra un negocio por dueño (D-20).
       for (const [index, business] of BUSINESSES.entries()) {
         const [latitude, longitude] = business.coordinates ?? [null, null];
 
-        await tx.business.create({
+        const created = await tx.business.create({
           data: {
             name: business.name,
             slug: business.slug,
             description: business.description,
             latitude,
             longitude,
+            photoKey: photoKeys.get(business.slug) ?? null,
             // Misma validación que va a usar la API antes de guardar (D-22).
             paymentMethods: paymentMethodsSchema.parse(business.paymentMethods),
             offersDelivery: business.offersDelivery ?? false,
             isPaused: business.isPaused ?? false,
+            approvalStatus: 'approved',
             owner: {
-              create: { email: `owner${index + 1}@example.com`, passwordHash, role: 'owner' },
+              create: {
+                email: `owner${index + 1}@example.com`,
+                name: business.ownerName,
+                passwordHash,
+                role: 'owner',
+              },
             },
             locality: { connect: { id: localityIds.get(business.locality) } },
             category: { connect: { id: categoryIds.get(business.category) } },
@@ -470,16 +624,44 @@ async function main(): Promise<void> {
             contactChannels: { create: business.contactChannels },
           },
         });
+        businessIds.set(business.slug, created.id);
+      }
+
+      for (const review of REVIEWS) {
+        const businessId = businessIds.get(review.businessSlug);
+        const userId = customerIds.get(review.customerEmail);
+        if (!businessId || !userId) continue;
+
+        await tx.businessReview.create({
+          data: {
+            businessId,
+            userId,
+            rating: review.rating,
+            comment: review.comment,
+          },
+        });
+      }
+
+      const customer1Id = customerIds.get('customer1@example.com');
+      if (customer1Id) {
+        for (const slug of CUSTOMER1_FAVORITES) {
+          const businessId = businessIds.get(slug);
+          if (!businessId) continue;
+          await tx.favorite.create({
+            data: { userId: customer1Id, businessId },
+          });
+        }
       }
     },
     { timeout: 30_000 },
   );
 
+  const totalUsers = BUSINESSES.length + SEED_CUSTOMERS.length + 1;
   console.log(
-    `Seed listo: ${LOCALITIES.length} localidades, ${CATEGORIES.length} rubros, ${BUSINESSES.length} negocios y ${BUSINESSES.length + 1} usuarios.`,
+    `Seed listo: ${LOCALITIES.length} localidades, ${CATEGORIES.length} rubros, ${BUSINESSES.length} negocios, ${totalUsers} usuarios, ${REVIEWS.length} reseñas y ${CUSTOMER1_FAVORITES.length} favoritos.`,
   );
   console.log(
-    `Cuentas: admin@example.com y owner1@example.com a owner${BUSINESSES.length}@example.com, contraseña "${SEED_PASSWORD}".`,
+    `Cuentas: admin@example.com, owner1..owner${BUSINESSES.length}@example.com y customer1..customer${SEED_CUSTOMERS.length}@example.com, contraseña "${SEED_PASSWORD}".`,
   );
 }
 

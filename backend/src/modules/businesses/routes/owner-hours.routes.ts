@@ -10,14 +10,21 @@ import type { OwnerBusinessesMiddlewares } from './owner-businesses.routes.js';
 // middlewares: requireAuth, requireBusinessOwner, validate.
 export function createOwnerHoursRouter(
   controller: OwnerHoursController,
-  { requireAuth, requireBusinessOwner }: OwnerBusinessesMiddlewares,
+  { requireAuth, requireOwnerRole, requireBusinessOwner }: OwnerBusinessesMiddlewares,
 ): Router {
   const router = Router();
-  const owner = [requireAuth, requireBusinessOwner, validate({ params: businessSlugParamsSchema })];
+  const owner = [
+    requireAuth,
+    requireOwnerRole,
+    requireBusinessOwner,
+    validate({ params: businessSlugParamsSchema }),
+  ];
 
+  router.get('/:slug/opening-hours', ...owner, controller.getSchedule);
   router.put(
     '/:slug/opening-hours',
     requireAuth,
+    requireOwnerRole,
     requireBusinessOwner,
     validate({ params: businessSlugParamsSchema, body: updateOpeningHoursBodySchema }),
     controller.saveSchedule,

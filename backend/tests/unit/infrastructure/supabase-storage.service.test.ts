@@ -31,6 +31,35 @@ describe('SupabaseStorageService', () => {
       'Content-Type': 'image/jpeg',
     });
     expect(Buffer.from(init?.body as Uint8Array)).toEqual(body);
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('con una clave nueva sb_ manda solo apikey, sin Authorization', async () => {
+    const fetchFn = vi.fn<typeof fetch>().mockImplementation(async () => new Response('{}'));
+    const storage = new SupabaseStorageService({
+      ...OPTIONS,
+      serviceRoleKey: 'sb_secret_de_prueba',
+      fetchFn,
+    });
+
+    await storage.upload({ key: 'a.jpg', body: Buffer.from('x'), contentType: 'image/jpeg' });
+    await storage.delete('a.jpg');
+
+    for (const [, init] of fetchFn.mock.calls) {
+      expect(init?.headers).toMatchObject({ apikey: 'sb_secret_de_prueba' });
+      expect(init?.headers).not.toHaveProperty('Authorization');
+    }
+  });
+
+  it('con la clave clásica manda apikey y Authorization también al borrar', async () => {
+    const { fetchFn, storage } = serviceWith(new Response('{}', { status: 200 }));
+
+    await storage.delete('a.jpg');
+
+    expect(fetchFn.mock.calls[0]?.[1]?.headers).toEqual({
+      Authorization: `Bearer ${OPTIONS.serviceRoleKey}`,
+      apikey: OPTIONS.serviceRoleKey,
+    });
   });
 
   it('si Supabase rechaza la subida, falla con el motivo para el log', async () => {
@@ -51,6 +80,7 @@ describe('SupabaseStorageService', () => {
       'https://proyecto.supabase.co/storage/v1/object/business-photos/businesses/panaderia/a.jpg',
     );
     expect(init?.method).toBe('DELETE');
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it('borrar un archivo que no existe no es un error', async () => {

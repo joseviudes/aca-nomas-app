@@ -46,7 +46,8 @@
         "tags": [
           "Autenticación"
         ],
-        "summary": "Crea la cuenta de un dueño",
+        "summary": "Crea una cuenta de dueño o cliente",
+        "description": "Permite registrar una cuenta con rol owner (por defecto si no se envía role) o customer. El rol admin no se puede elegir desde el registro público y responde 400.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -260,6 +261,288 @@
         }
       }
     },
+    "/admin/businesses": {
+      "get": {
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Lista comercios según su estado de moderación",
+        "description": "Solo para administradores. Filtra por status (pending por defecto, approved o rejected), ordenados del más reciente al más antiguo.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "default": "pending",
+              "description": "Estado de moderación a listar (por defecto pending)",
+              "example": "pending",
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ]
+            },
+            "description": "Estado de moderación a listar (por defecto pending)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado de comercios en el estado pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBusinessListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El parámetro status no es válido (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La cuenta no tiene rol de administrador (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "No tenés permiso para esta acción",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/businesses/{slug}/approve": {
+      "post": {
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Aprueba un comercio para su publicación pública",
+        "description": "Solo para administradores. Pasa approvalStatus a approved, limpia rejectionReason y envía un correo de confirmación al dueño.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comercio aprobado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBusinessActionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La cuenta no tiene rol de administrador (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "No tenés permiso para esta acción",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/businesses/{slug}/reject": {
+      "post": {
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Rechaza un comercio con motivo opcional",
+        "description": "Solo para administradores. Pasa approvalStatus a rejected, guarda el motivo opcional y envía un correo de aviso al dueño para que pueda corregir y reenviar.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectBusinessBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Comercio rechazado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBusinessActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El motivo de rechazo no es válido (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La cuenta no tiene rol de administrador (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "No tenés permiso para esta acción",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/businesses": {
       "get": {
         "tags": [
@@ -378,7 +661,7 @@
           "Panel del dueño"
         ],
         "summary": "Crea la ficha del negocio del dueño con sesión",
-        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre (\"Panadería La Espiga\" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). La ficha se publica de inmediato: sin horarios figura cerrada hasta que el dueño los cargue.",
+        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño. El slug se genera del nombre (\"Panadería La Espiga\" da panaderia-la-espiga) y, si ya existe, suma un número (panaderia-la-espiga-2); después nunca cambia (RN-05). La localidad la asigna el servidor: el MVP tiene una sola, Mantilla (D-65). El rubro va por su slug (categorySlug, de GET /api/categories). Cada dueño tiene un solo negocio en el MVP: si ya tiene uno, responde 409. El WhatsApp va en formato internacional (se limpian espacios, guiones y paréntesis) y el Instagram sin @ (si viene con @, se saca). Un canal con isPublic en false se guarda pero no sale en la ficha pública (RN-06). lat (-90 a 90) y lng (-180 a 180) son opcionales y van juntas para marcar la ubicación inicial en el mapa. La ficha nace en estado pending y aparece en el directorio público una vez aprobada por un administrador.",
         "security": [
           {
             "sessionCookie": []
@@ -434,6 +717,23 @@
                   "error": {
                     "code": "UNAUTHORIZED",
                     "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La cuenta no tiene rol de dueño ni administrador (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "No tenés permiso para esta acción",
                     "details": []
                   }
                 },
@@ -534,6 +834,23 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "La cuenta no tiene rol de dueño ni administrador (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "No tenés permiso para esta acción",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -590,7 +907,7 @@
           "Panel del dueño"
         ],
         "summary": "Edita la ficha de un negocio del dueño",
-        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño de ese negocio: sin sesión, 401; sobre el negocio de otro dueño, 403 (US-14). Se manda solo lo que cambia; el cuerpo tiene que traer al menos un dato. El slug no cambia aunque se edite el nombre (RN-05). description en null o vacía borra la descripción. En channels, un canal sin la clave queda como está y con null se borra; si se manda, value e isPublic van los dos. paymentMethods reemplaza la lista entera. lat (-90 a 90) y lng (-180 a 180) (US-18) son la ubicación del negocio, el pin del mapa público: van juntas, y mandar una sola da 400. Sin las claves la ubicación queda como está, y con las dos en null se borra.",
+        "description": "Panel (US-15, US-16 y US-17). Con sesión del dueño de ese negocio: sin sesión, 401; sobre el negocio de otro dueño, 403 (US-14). Se manda solo lo que cambia; el cuerpo tiene que traer al menos un dato. El slug no cambia aunque se edite el nombre (RN-05). description en null o vacía borra la descripción. En channels, un canal sin la clave queda como está y con null se borra; si se manda, value e isPublic van los dos. paymentMethods reemplaza la lista entera. lat (-90 a 90) y lng (-180 a 180) (US-18) son la ubicación del negocio, el pin del mapa público: van juntas, y mandar una sola da 400. Sin las claves la ubicación queda como está, y con las dos en null se borra. Si el negocio estaba rechazado (rejected), al editar vuelve a pending y limpia rejectionReason para una nueva revisión.",
         "security": [
           {
             "sessionCookie": []
@@ -700,15 +1017,178 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Panel del dueño"
+        ],
+        "summary": "Elimina el negocio del dueño (baja lógica)",
+        "description": "Panel del dueño. Realiza una baja lógica (deletedAt) del negocio. Deja de aparecer en el directorio público, en la moderación y en /me/businesses, permitiendo al dueño crear un nuevo negocio.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Negocio eliminado"
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El negocio es de otro dueño o la cuenta no tiene rol de dueño (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "El negocio es de otro dueño",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/businesses/{slug}/opening-hours": {
+      "get": {
+        "tags": [
+          "Panel del dueño"
+        ],
+        "summary": "Devuelve el horario semanal del negocio para el dueño",
+        "description": "Panel (US-21). Con sesión del dueño de ese negocio. Devuelve los 7 días con sus turnos y el día local de hoy, con la misma forma que schedule en GET /api/businesses/:slug. Funciona cualquiera sea el estado de aprobación (pending, approved o rejected), para que el dueño pueda cargar o editar sus horarios antes de publicarse.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Horario semanal actual del negocio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklySchedule"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El negocio es de otro dueño (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "El negocio es de otro dueño",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "tags": [
           "Panel del dueño"
         ],
         "summary": "Reemplaza el horario semanal del negocio",
-        "description": "Panel (US-21 y US-22). Con sesión del dueño de ese negocio. Reemplaza el horario completo: se mandan siempre los 7 días, cada uno una sola vez y en cualquier orden, y lo que había antes se descarta. Un día sin turnos es un día cerrado (RN-03). Cada día admite hasta 2 turnos que no se superpongan: el fin es exclusivo, así que 08:00–12:00 y 12:00–16:00 valen. Las horas son locales de la localidad, en HH:mm. Un turno con fin menor o igual al inicio cruza la medianoche y pertenece al día en que empieza (RN-02): el de lunes 19:00–03:00 mantiene abierto el negocio el martes hasta las 03:00. \"Copiar a todos los días\" (US-22) lo resuelve el panel y guarda con esta misma ruta. Responde con el horario guardado, con la misma forma que schedule en GET /api/businesses/:slug. Para cargar el editor, el panel lee ese schedule de la ficha pública. Guardar el horario no cambia la pausa ni \"hoy no abro\".",
+        "description": "Panel (US-21 y US-22). Con sesión del dueño de ese negocio. Reemplaza el horario completo: se mandan siempre los 7 días, cada uno una sola vez y en cualquier orden, y lo que había antes se descarta. Un día sin turnos es un día cerrado (RN-03). Cada día admite hasta 2 turnos que no se superpongan: el fin es exclusivo, así que 08:00–12:00 y 12:00–16:00 valen. Las horas son locales de la localidad, en HH:mm. Un turno con fin menor o igual al inicio cruza la medianoche y pertenece al día en que empieza (RN-02): el de lunes 19:00–03:00 mantiene abierto el negocio el martes hasta las 03:00. \"Copiar a todos los días\" (US-22) lo resuelve el panel y guarda con esta misma ruta. Responde con el horario guardado, con la misma forma que GET /api/businesses/:slug/opening-hours. Guardar el horario no cambia la pausa ni \"hoy no abro\".",
         "security": [
           {
             "sessionCookie": []
@@ -1524,6 +2004,534 @@
           }
         }
       }
+    },
+    "/favorites": {
+      "get": {
+        "tags": [
+          "Favoritos"
+        ],
+        "summary": "Lista los negocios guardados en favoritos por el usuario con sesión",
+        "description": "Devuelve los negocios favoritos ordenados por fecha de guardado descendente (los más recientes primero), paginados con page y limit.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Una página con los negocios favoritos del usuario",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "page o limit no son válidos (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Favoritos"
+        ],
+        "summary": "Guarda un negocio en favoritos",
+        "description": "Operación idempotente: si el negocio ya estaba guardado en favoritos, devuelve 201 con la fecha original sin duplicar el registro.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFavoriteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Negocio guardado en favoritos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteMutationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Los datos enviados no son válidos (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/favorites/{slug}": {
+      "delete": {
+        "tags": [
+          "Favoritos"
+        ],
+        "summary": "Quita un negocio de favoritos",
+        "description": "Operación idempotente: responde 204 aunque el negocio no estuviera guardado. Si el negocio no existe, responde 404.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Negocio quitado de favoritos"
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/businesses/{slug}/reviews": {
+      "get": {
+        "tags": [
+          "Reseñas"
+        ],
+        "summary": "Lista las reseñas públicas de un negocio",
+        "description": "Público, sin sesión. Devuelve las reseñas paginadas ordenadas de la más reciente a la más antigua, junto con el promedio (ratingAverage) y total de calificaciones (ratingCount). El autor se muestra anonimizado en authorLabel.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Una página con las reseñas del negocio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "page o limit no son válidos (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Reseñas"
+        ],
+        "summary": "Crea o actualiza la reseña del usuario con sesión para un negocio",
+        "description": "Un usuario puede dejar una única calificación por negocio: si ya tenía una, la actualiza. El dueño de un negocio no puede calificar su propio negocio (403 CANNOT_REVIEW_OWN_BUSINESS).",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertReviewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reseña creada o actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "La calificación o el comentario no son válidos (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No podés calificar tu propio negocio (CANNOT_REVIEW_OWN_BUSINESS)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "CANNOT_REVIEW_OWN_BUSINESS",
+                    "message": "No podés calificar tu propio negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/businesses/{slug}/reviews/me": {
+      "get": {
+        "tags": [
+          "Reseñas"
+        ],
+        "summary": "Obtiene la reseña propia del usuario con sesión para un negocio",
+        "description": "Devuelve la calificación del usuario actual para el negocio indicado, o `{ review: null }` si todavía no calificó. Si el negocio no existe, responde 404.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reseña propia del usuario o null si todavía no calificó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnReviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Reseñas"
+        ],
+        "summary": "Elimina la reseña propia del usuario en un negocio",
+        "description": "Operación idempotente: responde 204 aunque el usuario no tuviera una reseña en ese negocio. Si el negocio no existe, responde 404.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Reseña eliminada"
+          },
+          "401": {
+            "description": "No hay sesión o venció (UNAUTHORIZED)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Necesitás iniciar sesión",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un negocio con ese slug (BUSINESS_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BUSINESS_NOT_FOUND",
+                    "message": "No se encontró el negocio",
+                    "details": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1540,6 +2548,28 @@
             "minLength": 8,
             "maxLength": 72,
             "example": "una-clave-segura"
+          },
+          "name": {
+            "description": "Nombre visible del usuario (opcional, hasta 80 caracteres)",
+            "example": "Lucía Gómez",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "example": "owner",
+            "description": "Rol de la cuenta: owner (por defecto) o customer. Nunca admin",
+            "type": "string",
+            "enum": [
+              "owner",
+              "customer"
+            ]
           }
         },
         "required": [
@@ -1566,6 +2596,24 @@
           "password"
         ]
       },
+      "RejectBusinessBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "description": "Motivo opcional del rechazo, hasta 200 caracteres. Vacío o null se guarda como null",
+            "example": "Falta completar los datos de contacto.",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "CreateBusinessBody": {
         "type": "object",
         "properties": {
@@ -1579,6 +2627,12 @@
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
             "description": "Slug de un rubro de GET /api/categories",
             "example": "panaderia"
+          },
+          "localitySlug": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Slug de una localidad de GET /api/localities",
+            "example": "mantilla"
           },
           "description": {
             "description": "Hasta 80 caracteres (RF-16). null o vacía la deja sin descripción",
@@ -1665,6 +2719,34 @@
           "offersDelivery": {
             "default": false,
             "type": "boolean"
+          },
+          "lat": {
+            "description": "Latitud del negocio, de -90 a 90. Va junto con lng. Sin la clave o con null se crea sin ubicación",
+            "example": -28.7506,
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lng": {
+            "description": "Longitud del negocio, de -180 a 180. Va junto con lat",
+            "example": -58.6537,
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1685,6 +2767,12 @@
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
             "description": "Slug de un rubro de GET /api/categories",
             "example": "panaderia"
+          },
+          "localitySlug": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Slug de una localidad de GET /api/localities",
+            "example": "mantilla"
           },
           "description": {
             "description": "Hasta 80 caracteres (RF-16). null o vacía la deja sin descripción",
@@ -1936,6 +3024,47 @@
           "closesAt"
         ]
       },
+      "AddFavoriteBody": {
+        "type": "object",
+        "properties": {
+          "businessSlug": {
+            "type": "string",
+            "minLength": 1,
+            "example": "panaderia-la-espiga"
+          }
+        },
+        "required": [
+          "businessSlug"
+        ]
+      },
+      "UpsertReviewBody": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Calificación entera entre 1 y 5 estrellas",
+            "example": 5
+          },
+          "comment": {
+            "description": "Comentario opcional de hasta 500 caracteres. Vacío o null deja la reseña sin texto",
+            "example": "Excelente atención y productos frescos.",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "rating"
+        ]
+      },
       "RegisterResponse": {
         "type": "object",
         "properties": {
@@ -1948,11 +3077,29 @@
             "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "example": "duena@ejemplo.com"
+          },
+          "name": {
+            "example": "Lucía Gómez",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "customer"
+            ],
+            "example": "owner"
           }
         },
         "required": [
           "id",
-          "email"
+          "email",
+          "name",
+          "role"
         ],
         "additionalProperties": false
       },
@@ -1969,11 +3116,19 @@
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "example": "duena@ejemplo.com"
           },
+          "name": {
+            "example": "Lucía Gómez",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "role": {
             "type": "string",
             "enum": [
               "owner",
-              "admin"
+              "admin",
+              "customer"
             ],
             "example": "owner"
           }
@@ -1981,7 +3136,274 @@
         "required": [
           "id",
           "email",
+          "name",
           "role"
+        ],
+        "additionalProperties": false
+      },
+      "AdminBusinessListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminBusinessItem"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "AdminBusinessItem": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approvalStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "rejectionReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offersDelivery": {
+            "type": "boolean"
+          },
+          "paymentMethods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cash",
+                "transfer",
+                "card",
+                "mercado_pago"
+              ]
+            }
+          },
+          "contactChannels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "whatsapp",
+                    "instagram"
+                  ]
+                },
+                "value": {
+                  "type": "string"
+                },
+                "isPublic": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "type",
+                "value",
+                "isPublic"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "category": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "locality": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "province": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name",
+              "province"
+            ],
+            "additionalProperties": false
+          },
+          "owner": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "email",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "description",
+          "photoUrl",
+          "approvalStatus",
+          "rejectionReason",
+          "createdAt",
+          "lat",
+          "lng",
+          "offersDelivery",
+          "paymentMethods",
+          "contactChannels",
+          "category",
+          "locality",
+          "owner"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "slug": "panaderia-la-espiga",
+          "name": "Panadería La Espiga",
+          "description": "Pan casero, facturas y tortas por encargo.",
+          "photoUrl": null,
+          "approvalStatus": "pending",
+          "rejectionReason": null,
+          "createdAt": "2026-12-08T11:00:00.000Z",
+          "lat": -28.7506,
+          "lng": -58.6537,
+          "offersDelivery": true,
+          "paymentMethods": [
+            "cash",
+            "transfer"
+          ],
+          "contactChannels": [
+            {
+              "type": "whatsapp",
+              "value": "+5493794123456",
+              "isPublic": true
+            },
+            {
+              "type": "instagram",
+              "value": "laespiga.ctes",
+              "isPublic": false
+            }
+          ],
+          "category": {
+            "slug": "panaderia",
+            "name": "Panadería"
+          },
+          "locality": {
+            "slug": "mantilla",
+            "name": "Mantilla",
+            "province": "Corrientes"
+          },
+          "owner": {
+            "email": "owner1@example.com",
+            "name": "Juan Pérez"
+          }
+        }
+      },
+      "AdminBusinessActionResponse": {
+        "type": "object",
+        "properties": {
+          "business": {
+            "$ref": "#/components/schemas/AdminBusinessItem"
+          }
+        },
+        "required": [
+          "business"
         ],
         "additionalProperties": false
       },
@@ -2041,7 +3463,10 @@
               "lat": -28.7597,
               "lng": -58.6555,
               "distanceMeters": null,
-              "distanceFormatted": null
+              "distanceFormatted": null,
+              "offersDelivery": false,
+              "ratingAverage": null,
+              "ratingCount": 0
             },
             {
               "slug": "kiosco-la-esquina",
@@ -2064,7 +3489,10 @@
               "lat": -28.7523,
               "lng": -58.662,
               "distanceMeters": null,
-              "distanceFormatted": null
+              "distanceFormatted": null,
+              "offersDelivery": true,
+              "ratingAverage": 4.5,
+              "ratingCount": 2
             }
           ],
           "page": 3,
@@ -2176,6 +3604,29 @@
               "string",
               "null"
             ]
+          },
+          "offersDelivery": {
+            "type": "boolean",
+            "description": "Si hace entregas a domicilio"
+          },
+          "ratingAverage": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Promedio de calificaciones redondeado a 1 decimal, o null si no tiene reseñas"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Cantidad total de calificaciones recibidas"
           }
         },
         "required": [
@@ -2188,7 +3639,10 @@
           "lat",
           "lng",
           "distanceMeters",
-          "distanceFormatted"
+          "distanceFormatted",
+          "offersDelivery",
+          "ratingAverage",
+          "ratingCount"
         ],
         "additionalProperties": false
       },
@@ -2276,6 +3730,26 @@
             ],
             "additionalProperties": false
           },
+          "locality": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "province": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name",
+              "province"
+            ],
+            "additionalProperties": false
+          },
           "photoUrl": {
             "anyOf": [
               {
@@ -2335,6 +3809,27 @@
           "isPaused": {
             "type": "boolean"
           },
+          "approvalStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "description": "Estado de moderación del negocio: pending (en revisión), approved (visible al público) o rejected (rechazado)"
+          },
+          "rejectionReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Motivo del rechazo cargado por el administrador, o null"
+          },
           "lat": {
             "anyOf": [
               {
@@ -2358,6 +3853,25 @@
                 "type": "null"
               }
             ]
+          },
+          "ratingAverage": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Promedio de calificaciones redondeado a 1 decimal, o null si no tiene reseñas"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Cantidad total de calificaciones recibidas"
           }
         },
         "required": [
@@ -2365,13 +3879,18 @@
           "name",
           "description",
           "category",
+          "locality",
           "photoUrl",
           "channels",
           "paymentMethods",
           "offersDelivery",
           "isPaused",
+          "approvalStatus",
+          "rejectionReason",
           "lat",
-          "lng"
+          "lng",
+          "ratingAverage",
+          "ratingCount"
         ],
         "additionalProperties": false,
         "example": {
@@ -2381,6 +3900,11 @@
           "category": {
             "slug": "panaderia",
             "name": "Panadería"
+          },
+          "locality": {
+            "slug": "mantilla",
+            "name": "Mantilla",
+            "province": "Corrientes"
           },
           "photoUrl": null,
           "channels": {
@@ -2399,8 +3923,12 @@
           ],
           "offersDelivery": true,
           "isPaused": false,
+          "approvalStatus": "approved",
+          "rejectionReason": null,
           "lat": -28.7506,
-          "lng": -58.6537
+          "lng": -58.6537,
+          "ratingAverage": 4.5,
+          "ratingCount": 2
         }
       },
       "OwnerContactChannel": {
@@ -2561,6 +4089,25 @@
           "offersDelivery": {
             "type": "boolean",
             "description": "Si hace entregas a domicilio (US-17)"
+          },
+          "ratingAverage": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Promedio de calificaciones redondeado a 1 decimal, o null si no tiene reseñas"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Cantidad total de calificaciones recibidas"
           }
         },
         "required": [
@@ -2575,7 +4122,9 @@
           "channels",
           "directionsUrl",
           "paymentMethods",
-          "offersDelivery"
+          "offersDelivery",
+          "ratingAverage",
+          "ratingCount"
         ],
         "additionalProperties": false,
         "example": {
@@ -2678,7 +4227,9 @@
             "cash",
             "transfer"
           ],
-          "offersDelivery": true
+          "offersDelivery": true,
+          "ratingAverage": 4.5,
+          "ratingCount": 2
         }
       },
       "WeeklySchedule": {
@@ -3017,6 +4568,344 @@
           "businessCount"
         ],
         "additionalProperties": false
+      },
+      "FavoriteListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FavoriteItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Cantidad total de favoritos del usuario"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "limit",
+          "total"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "slug": "panaderia-la-espiga",
+              "name": "Panadería La Espiga",
+              "category": {
+                "slug": "panaderia",
+                "name": "Panadería"
+              },
+              "locality": {
+                "slug": "mantilla",
+                "name": "Mantilla",
+                "province": "Corrientes"
+              },
+              "photoUrl": null,
+              "status": {
+                "state": "open",
+                "closesAt": "2026-11-17T16:00:00.000Z",
+                "nextOpeningAt": null
+              },
+              "offersDelivery": false,
+              "ratingAverage": 4.5,
+              "ratingCount": 2,
+              "savedAt": "2026-11-17T13:00:00.000Z"
+            }
+          ],
+          "page": 1,
+          "limit": 20,
+          "total": 1
+        }
+      },
+      "FavoriteItem": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "locality": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "province": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name",
+              "province"
+            ],
+            "additionalProperties": false
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/BusinessStatus"
+          },
+          "offersDelivery": {
+            "type": "boolean"
+          },
+          "ratingAverage": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ratingCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Momento en que el usuario guardó el negocio en favoritos (ISO 8601 UTC)"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "category",
+          "locality",
+          "photoUrl",
+          "status",
+          "offersDelivery",
+          "ratingAverage",
+          "ratingCount",
+          "savedAt"
+        ],
+        "additionalProperties": false
+      },
+      "FavoriteMutationResponse": {
+        "type": "object",
+        "properties": {
+          "businessSlug": {
+            "type": "string",
+            "example": "panaderia-la-espiga"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "example": "2026-11-17T13:00:00.000Z"
+          }
+        },
+        "required": [
+          "businessSlug",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Cantidad total de reseñas del negocio"
+          },
+          "ratingAverage": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Promedio redondeado a 1 decimal, o null si no hay reseñas"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Cantidad total de calificaciones"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "limit",
+          "total",
+          "ratingAverage",
+          "ratingCount"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "id": "0195f1c2-0000-7000-8000-000000000001",
+              "rating": 5,
+              "comment": "Excelente pan casero y muy buena atención.",
+              "authorLabel": "Lucía Gómez",
+              "createdAt": "2026-11-17T13:00:00.000Z",
+              "updatedAt": "2026-11-17T13:00:00.000Z"
+            }
+          ],
+          "page": 1,
+          "limit": 20,
+          "total": 1,
+          "ratingAverage": 5,
+          "ratingCount": 1
+        }
+      },
+      "ReviewItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0195f1c2-0000-7000-8000-000000000001"
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "example": 5
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "Excelente atención y productos frescos."
+          },
+          "authorLabel": {
+            "type": "string",
+            "description": "Nombre visible del autor, o \"Vecino\" si no cargó nombre",
+            "example": "Lucía Gómez"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "example": "2026-11-17T13:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "example": "2026-11-17T13:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "rating",
+          "comment",
+          "authorLabel",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "OwnReviewResponse": {
+        "type": "object",
+        "properties": {
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "review"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "review": {
+            "id": "0195f1c2-0000-7000-8000-000000000001",
+            "rating": 5,
+            "comment": "Excelente atención y productos frescos.",
+            "authorLabel": "Lucía Gómez",
+            "createdAt": "2026-11-17T13:00:00.000Z",
+            "updatedAt": "2026-11-17T13:00:00.000Z"
+          }
+        }
       },
       "ErrorResponse": {
         "type": "object",

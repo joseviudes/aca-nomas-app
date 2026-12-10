@@ -8,6 +8,7 @@ export { businessDetailMetadata } from './metadata/business-detail.metadata';
 export { BusinessDetailPage } from './pages/BusinessDetailPage';
 export { BusinessListPage } from './pages/BusinessListPage';
 export { HeroSearchBarPage } from './pages/HeroSearchBarPage';
+export { SavedBusinessesPage } from './pages/SavedBusinessesPage';
 export {
   listOpenNowParamSchema,
   listPageParamSchema,

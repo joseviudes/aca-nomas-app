@@ -20,6 +20,7 @@ export interface LeafletMapProps {
   selectedId?: string | null;
   visitorLocation?: { lat: number; lng: number } | null;
   includeVisitorInBounds?: boolean;
+  fitMarkers?: boolean;
   onMarkerSelect?: (id: string) => void;
   onMapClick?: (coords: { lat: number; lng: number }) => void;
   ariaLabel?: string;
@@ -54,6 +55,7 @@ export function LeafletMap({
   selectedId = null,
   visitorLocation = null,
   includeVisitorInBounds = false,
+  fitMarkers = true,
   onMarkerSelect,
   onMapClick,
   ariaLabel = 'Mapa interactivo',
@@ -151,10 +153,12 @@ export function LeafletMap({
       boundsPoints.push([visitorLocation.lat, visitorLocation.lng]);
     }
 
-    const boundsKey = JSON.stringify([center.lat, center.lng, zoom, boundsPoints]);
+    const boundsKey = fitMarkers
+      ? JSON.stringify([center.lat, center.lng, zoom, boundsPoints])
+      : JSON.stringify([center.lat, center.lng, zoom]);
     if (lastBoundsKeyRef.current !== boundsKey) {
       lastBoundsKeyRef.current = boundsKey;
-      if (boundsPoints.length === 0) {
+      if (!fitMarkers || boundsPoints.length === 0) {
         map.setView([center.lat, center.lng], zoom);
       } else if (boundsPoints.length === 1) {
         map.setView(boundsPoints[0], zoom);
@@ -162,17 +166,26 @@ export function LeafletMap({
         map.fitBounds(L.latLngBounds(boundsPoints), { padding: [36, 36], maxZoom: 16 });
       }
     }
-  }, [center.lat, center.lng, zoom, markers, selectedId, visitorLocation, includeVisitorInBounds]);
+  }, [
+    center.lat,
+    center.lng,
+    zoom,
+    markers,
+    selectedId,
+    visitorLocation,
+    includeVisitorInBounds,
+    fitMarkers,
+  ]);
 
   // Centra suavemente en el negocio seleccionado sin reajustar el zoom del usuario.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !selectedId) return;
+    if (!map || !selectedId || !fitMarkers) return;
     const selected = markers.find((marker) => marker.id === selectedId);
     if (selected) {
       map.panTo([selected.lat, selected.lng], { animate: true });
     }
-  }, [selectedId, markers]);
+  }, [selectedId, markers, fitMarkers]);
 
   return (
     <div

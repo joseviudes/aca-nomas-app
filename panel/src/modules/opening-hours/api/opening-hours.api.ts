@@ -1,7 +1,6 @@
 import { http } from '../../../shared/api/http-client';
 import { normalizeWeeklyDays } from '../domain/weekly-hours';
 import {
-  businessDetailScheduleSchema,
   ownerBusinessListResponseSchema,
   updateOpeningHoursBodySchema,
   weeklyScheduleResponseSchema,
@@ -22,15 +21,15 @@ export async function getOwnerBusinessSlug(): Promise<string | null> {
 }
 
 export async function getBusinessWeeklyHours(businessSlug: string): Promise<WeeklyHoursData> {
-  const detail = await http.get(`/businesses/${encodeURIComponent(businessSlug)}`, {
-    schema: businessDetailScheduleSchema,
+  const schedule = await http.get(`/businesses/${encodeURIComponent(businessSlug)}/opening-hours`, {
+    schema: weeklyScheduleResponseSchema,
   });
 
   return {
-    businessSlug: detail.slug,
-    timezone: detail.schedule.timezone,
-    today: detail.schedule.today,
-    days: normalizeWeeklyDays(detail.schedule.days),
+    businessSlug,
+    timezone: schedule.timezone,
+    today: schedule.today,
+    days: normalizeWeeklyDays(schedule.days),
   };
 }
 

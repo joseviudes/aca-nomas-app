@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { cx } from '../../../shared/ui/class-names';
 import { buildBusinessPreviewModel, type BusinessPreviewStatus } from '../domain/business-preview';
-import type { BusinessProfileFormValues, Category } from '../schemas/business-profile.schema';
+import type {
+  BusinessProfileFormValues,
+  Category,
+  LocalityOption,
+} from '../schemas/business-profile.schema';
 import { BusinessPreviewPhoto } from './BusinessPreviewPhoto';
 
 export type BusinessLivePreviewProps = {
   values: BusinessProfileFormValues;
   categories: readonly Category[];
+  localities?: readonly Pick<LocalityOption, 'slug' | 'name'>[];
   photoUrl: string | null;
   isPaused: boolean;
 };
@@ -17,8 +22,10 @@ function PreviewStatusBadge({ status }: { status: BusinessPreviewStatus }) {
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded-[6px] px-2 py-0.5 text-xs font-bold text-ink',
-        status === 'paused' ? 'border border-ink/25 bg-alert' : 'bg-accent',
+        'inline-flex items-center rounded-[6px] px-2 py-0.5 text-xs font-bold',
+        status === 'paused'
+          ? 'border border-ink/25 bg-alert text-ink'
+          : 'bg-accent text-accent-ink',
       )}
     >
       {status === 'paused' ? 'Pausado' : 'Abierto'}
@@ -30,11 +37,12 @@ function PreviewStatusBadge({ status }: { status: BusinessPreviewStatus }) {
 export function BusinessLivePreview({
   values,
   categories,
+  localities = [],
   photoUrl,
   isPaused,
 }: BusinessLivePreviewProps) {
   const [mode, setMode] = useState<PreviewMode>('card');
-  const model = buildBusinessPreviewModel({ values, categories, photoUrl, isPaused });
+  const model = buildBusinessPreviewModel({ values, categories, localities, photoUrl, isPaused });
 
   return (
     <aside aria-labelledby="business-live-preview-title" className="flex flex-col gap-3">
@@ -84,7 +92,7 @@ export function BusinessLivePreview({
       {mode === 'card' ? (
         <div
           role="tabpanel"
-          className="flex flex-col gap-3 rounded-card border border-line/25 bg-surface p-4 shadow-card"
+          className="flex flex-col overflow-hidden rounded-card border border-line/20 bg-surface shadow-card"
         >
           <BusinessPreviewPhoto photoUrl={model.photoUrl} businessName={model.name} variant="card">
             <div className="absolute top-3 left-3">
@@ -92,15 +100,28 @@ export function BusinessLivePreview({
             </div>
           </BusinessPreviewPhoto>
 
-          <div className="flex min-w-0 flex-col gap-1 break-words">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 p-4 pb-3 break-words">
             <p className="text-xs font-semibold text-muted">{model.categoryName}</p>
-            <h3 className="font-display text-xl leading-tight font-bold text-ink">{model.name}</h3>
-            {model.description && <p className="text-sm text-muted">{model.description}</p>}
+            <h3 className="font-display text-lg leading-snug font-bold text-ink">{model.name}</h3>
+            {model.localityName && (
+              <p className="text-xs font-medium text-muted">{model.localityName}</p>
+            )}
+            <span
+              className={cx(
+                'mt-1 w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                model.offersDelivery
+                  ? 'bg-mint text-brand dark:text-mint-light'
+                  : 'bg-paper text-muted',
+              )}
+            >
+              {model.offersDelivery ? 'Hace envíos' : 'Solo en local'}
+            </span>
           </div>
 
-          <div className="flex items-center justify-between border-t border-line/20 pt-2.5 text-xs font-semibold text-brand">
-            <span>{model.offersDelivery ? 'Hace entregas' : 'Solo en el local'}</span>
-            <span aria-hidden="true">Ver ficha →</span>
+          <div className="mt-auto flex items-center justify-between border-t border-line/15 px-3.5 py-2.5">
+            <span aria-hidden="true" className="text-sm font-bold text-brand dark:text-brand-light">
+              Ver ficha →
+            </span>
           </div>
         </div>
       ) : (
@@ -108,7 +129,7 @@ export function BusinessLivePreview({
           role="tabpanel"
           className="overflow-hidden rounded-card border border-line/25 bg-surface shadow-card"
         >
-          <div className="bg-brand p-4 text-paper">
+          <div className="bg-brand p-4 text-on-brand dark:bg-hero-dark">
             <BusinessPreviewPhoto
               photoUrl={model.photoUrl}
               businessName={model.name}
@@ -121,7 +142,11 @@ export function BusinessLivePreview({
 
             <div className="mt-3 flex min-w-0 flex-col gap-1 break-words">
               <h3 className="font-display text-xl leading-tight font-bold">{model.name}</h3>
-              <p className="text-xs text-paper/80">{model.categoryName} · Mantilla</p>
+              <p className="text-xs text-on-brand/80">
+                {model.localityName
+                  ? `${model.categoryName} · ${model.localityName}`
+                  : model.categoryName}
+              </p>
             </div>
           </div>
 
@@ -141,7 +166,7 @@ export function BusinessLivePreview({
                     </li>
                   ))}
                   {model.offersDelivery && (
-                    <li className="inline-flex items-center rounded-[6px] bg-mint px-2.5 py-1 text-xs font-bold text-brand">
+                    <li className="inline-flex items-center rounded-[6px] bg-mint px-2.5 py-1 text-xs font-bold text-brand dark:text-mint-light">
                       Hace entregas
                     </li>
                   )}
@@ -154,7 +179,7 @@ export function BusinessLivePreview({
               {model.hasWhatsapp || model.hasInstagram ? (
                 <div className="flex flex-wrap gap-2">
                   {model.hasWhatsapp && (
-                    <span className="inline-flex items-center rounded-field bg-brand px-3 py-2 text-xs font-semibold text-paper">
+                    <span className="inline-flex items-center rounded-field bg-brand px-3 py-2 text-xs font-semibold text-on-brand dark:bg-accent dark:text-accent-ink">
                       Escribir por WhatsApp
                     </span>
                   )}

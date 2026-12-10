@@ -42,6 +42,8 @@ export class OwnerPhotoService {
     await this.storage.upload({ key, body: file, contentType: type });
     try {
       await this.repository.setPhotoKey(slug, key);
+      // Si el negocio había sido rechazado, al subir una foto nueva vuelve a revisión.
+      await this.repository.resubmitIfRejected(slug);
     } catch (error) {
       // No dejar un archivo huérfano si la base no pudo guardar la clave.
       await this.storage.delete(key).catch(() => undefined);

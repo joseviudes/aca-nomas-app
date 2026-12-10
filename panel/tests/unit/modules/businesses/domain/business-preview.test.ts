@@ -7,11 +7,22 @@ import { EMPTY_BUSINESS_FORM } from '../../../../../src/modules/businesses/domai
 import type {
   BusinessProfileFormValues,
   Category,
+  LocalityOption,
 } from '../../../../../src/modules/businesses/schemas/business-profile.schema';
 
 const CATEGORIES: Category[] = [
   { slug: 'almacen', name: 'Almacén' },
   { slug: 'panaderia', name: 'Panadería' },
+];
+
+const LOCALITIES: LocalityOption[] = [
+  {
+    slug: 'bella-vista',
+    name: 'Bella Vista',
+    province: 'Corrientes',
+    lat: -28.5082,
+    lng: -59.0445,
+  },
 ];
 
 describe('getBusinessInitial', () => {
@@ -27,6 +38,7 @@ describe('buildBusinessPreviewModel', () => {
     const values: BusinessProfileFormValues = {
       name: '  Panadería La Espiga  ',
       categorySlug: 'panaderia',
+      localitySlug: 'bella-vista',
       description: '  Pan casero y facturas.  ',
       whatsapp: '+5493794123456',
       whatsappPublic: true,
@@ -41,6 +53,7 @@ describe('buildBusinessPreviewModel', () => {
     const model = buildBusinessPreviewModel({
       values,
       categories: CATEGORIES,
+      localities: LOCALITIES,
       photoUrl: 'blob:photo-1',
       isPaused: false,
     });
@@ -49,6 +62,7 @@ describe('buildBusinessPreviewModel', () => {
       name: 'Panadería La Espiga',
       hasCustomName: true,
       categoryName: 'Panadería',
+      localityName: 'Bella Vista',
       description: 'Pan casero y facturas.',
       photoUrl: 'blob:photo-1',
       status: 'open',
@@ -71,6 +85,7 @@ describe('buildBusinessPreviewModel', () => {
     expect(model.name).toBe('Nombre de tu negocio');
     expect(model.hasCustomName).toBe(false);
     expect(model.categoryName).toBe('Rubro');
+    expect(model.localityName).toBeNull();
     expect(model.description).toBeNull();
     expect(model.status).toBe('paused');
     expect(model.hasWhatsapp).toBe(false);

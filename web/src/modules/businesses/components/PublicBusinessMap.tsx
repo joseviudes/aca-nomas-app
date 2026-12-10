@@ -24,7 +24,7 @@ const DynamicLeafletMap = dynamic(
     loading: () => (
       <div
         role="status"
-        className="flex h-full min-h-80 items-center justify-center rounded-card bg-mint text-sm font-bold text-brand"
+        className="flex h-full min-h-80 items-center justify-center rounded-card bg-mint text-sm font-bold text-brand dark:text-mint-light"
       >
         Cargando mapa…
       </div>
@@ -69,7 +69,7 @@ function SelectedBusinessPreview({
       <div className="mt-4">
         <Link
           href={businessDetailPath(business.slug)}
-          className="group inline-flex min-h-11 items-center justify-center gap-1 rounded-full bg-accent px-5 text-sm font-bold text-ink transition-[transform,opacity] duration-150 hover:opacity-90 motion-safe:active:scale-[0.98]"
+          className="group inline-flex min-h-11 items-center justify-center gap-1 rounded-full bg-accent px-5 text-sm font-bold text-accent-ink transition-[transform,opacity] duration-150 hover:opacity-90 motion-safe:active:scale-[0.98]"
         >
           Ver ficha{' '}
           <span className="inline-block motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-1">

@@ -25,6 +25,7 @@ export function useBusinessPhoto({
 
   const localPreviewUrlRef = useRef<string | null>(null);
   const isMountedRef = useRef(true);
+  const previousSlugRef = useRef(slug);
 
   const revokeLocalPreviewUrl = useCallback(() => {
     if (localPreviewUrlRef.current) {
@@ -40,6 +41,21 @@ export function useBusinessPhoto({
       revokeLocalPreviewUrl();
     };
   }, [revokeLocalPreviewUrl]);
+
+  // Al cambiar de negocio o darlo de baja (slug -> null), limpia el estado local para no mostrar fotos residuales.
+  useEffect(() => {
+    if (previousSlugRef.current === slug) return;
+    previousSlugRef.current = slug;
+
+    revokeLocalPreviewUrl();
+    setSelectedFile(null);
+    setLocalPreviewUrl(null);
+    setUploadedPhotoUrl(null);
+    setIsCleared(false);
+    setValidationError(null);
+    setUploadError(null);
+    setUploadSuccess(null);
+  }, [slug, revokeLocalPreviewUrl]);
 
   const selectFile = useCallback(
     (file: File | null) => {

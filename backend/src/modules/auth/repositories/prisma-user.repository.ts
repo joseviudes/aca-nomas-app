@@ -10,7 +10,7 @@ import { EmailTakenError } from '../domain/auth.errors.js';
 // Código de Prisma para "violación de restricción única".
 const UNIQUE_VIOLATION = 'P2002';
 
-const PUBLIC_FIELDS = { id: true, email: true, role: true } as const;
+const PUBLIC_FIELDS = { id: true, email: true, name: true, role: true } as const;
 
 function isUniqueViolation(error: unknown): boolean {
   return (

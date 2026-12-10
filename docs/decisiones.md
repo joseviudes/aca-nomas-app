@@ -56,6 +56,11 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.48    | 03/12/2026 | José            | Agrega y acepta D-68: subida de la foto del negocio (`PUT /api/businesses/:slug/photo`), puerto `StorageService` con adaptador local y de Supabase Storage, y validación por el contenido del archivo, de US-19 BE. Completa D-14 |
 | 0.49    | 03/12/2026 | José            | Agrega y acepta D-69: ubicación del negocio (`lat` y `lng` en el listado, en la ficha del dueño y al editar), de US-07·18 BE. Completa D-13 y D-67 |
 | 0.50    | 05/12/2026 | Equipo AcáNomás | Agrega y acepta D-70: múltiples localidades (`GET /api/localities`, filtro `locality` en `GET /api/businesses` y seed ampliado) |
+| 0.51    | 09/12/2026 | José            | Agrega y acepta D-71: hosting del primer despliegue (Vercel para la web y el panel, Render para la API) y cookie entre dominios. Cierra esos dos temas en D-20 |
+| 0.52    | 09/12/2026 | José            | Agrega y acepta D-72: RLS en todas las tablas con una migración de Prisma y una prueba que exige RLS en las tablas nuevas. Cumple la tarea asociada de D-04 |
+| 0.53    | 09/12/2026 | José            | Agrega y acepta D-73: correos del despliegue con el remitente de prueba de Resend y su alcance para la demo. Completa D-71 |
+| 0.54    | 09/12/2026 | José            | Agrega y acepta D-74: la extensión `unaccent` pasa al esquema `extensions` en Supabase con una migración de Prisma. Corrige la nota de D-55 sobre el esquema |
+| 0.55    | 09/12/2026 | José            | Agrega y acepta D-75: imagen de producción de la API (`backend/Dockerfile.prod`) que construye Render. Completa D-71 y D-26 |
 
 ## Índice
 
@@ -131,6 +136,11 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-68 | Subida de la foto del negocio: `StorageService`, validación por contenido y Supabase Storage | Aceptada                                                  |
 | D-69 | Ubicación del negocio: `lat` y `lng` en el listado, en la ficha del dueño y al editar | Aceptada                                                  |
 | D-70 | Múltiples localidades: `GET /api/localities`, filtro `locality` en `GET /api/businesses` y seed ampliado | Aceptada |
+| D-71 | Hosting del primer despliegue: Vercel (web y panel), Render (API) y cookie entre dominios | Aceptada |
+| D-72 | Seguridad a nivel de fila (RLS) en todas las tablas, con una migración de Prisma | Aceptada |
+| D-73 | Correos del despliegue con el remitente de prueba de Resend | Aceptada |
+| D-74 | La extensión `unaccent` pasa al esquema `extensions` en Supabase, con una migración de Prisma | Aceptada |
+| D-75 | Imagen de producción de la API: `backend/Dockerfile.prod` en dos etapas, que construye Render | Aceptada |
 
 ---
 
@@ -162,7 +172,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Tareas asociadas:**
   - Mismo major de PostgreSQL que Supabase.
   - Dos URLs de conexión en Supabase (pooler para la app, directa para migraciones).
-  - Activar RLS en todas las tablas antes del primer despliegue.
+  - Activar RLS en todas las tablas antes del primer despliegue (resuelta en D-72).
   - Seed con datos de prueba y `migrate reset` para volver al estado inicial.
 
 ## D-05 Prisma como ORM
@@ -318,13 +328,13 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | Un dueño con varios negocios   | El modelo lo permite; la interfaz del MVP muestra uno                                              | Resuelta para el MVP en D-65          |
 | Rubros                         | Lista fija chica por seed; administración en otra fase                                             | A definir                             |
 | Frontend de la web pública     | Next.js o renderizado en el servidor para vistas previas al compartir; panel como SPA con Vite     | Resuelta en D-27                      |
-| Hosting del primer despliegue  | Sin definir                                                                                        | Pendiente                             |
+| Hosting del primer despliegue  | Vercel para la web y el panel, Render para la API (planes gratuitos)                               | Resuelta en D-71                      |
 | Modelo de datos                | Definido en D-22                                                                                   | Resuelta                              |
 | Diseño de la API               | Definido en D-25 (`docs/api.md`)                                                                   | Resuelta                              |
 | Rama `develop`                 | `develop` para el sprint y `main` para lo entregado                                                | Resuelta en D-39                      |
 | Respuesta paginada             | `{ data, page, limit, total }`, con `limit` máximo de 100                                          | Resuelta en D-25                      |
 | Librería de logs               | Logger propio mínimo con `console` (una línea por request)                                         | Se evalúa antes del primer despliegue |
-| Cookie de sesión en producción | Un dominio propio con subdominios (`api.`, `panel.`), para que la cookie no sea de terceros (D-28) | Se confirma con el hosting            |
+| Cookie de sesión en producción | Dominios del hosting y `COOKIE_SAME_SITE=none`. Antes se pensó en un dominio propio (D-28)         | Resuelta en D-71                      |
 | Estado de servidor en el panel | Hooks propios sobre el `http-client` (D-30). Se evalúa TanStack Query                              | Con las primeras pantallas con datos  |
 
 ## D-21 Sin atribución a IA en commits y PR
@@ -410,7 +420,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Una request sin encabezado `Origin` (Postman, curl, otro servidor) pasa igual: CORS lo aplica el navegador.
 - **Motivo:** la API, la web y el panel corren como servidores separados. Un origen es protocolo + dominio + puerto, así que el navegador trata a cada uno como otro sitio y bloquea la respuesta si la API no lo permite. Las llamadas que hace Next desde el servidor no pasan por CORS.
 - **Descartado:** `origin: '*'`, porque el navegador lo rechaza cuando viaja una cookie; un proxy de Vite solo en desarrollo, porque en producción las apps también van separadas y el problema volvería; escribir los orígenes en el código, porque cambian en cada entorno.
-- **Nota:** en producción, si la API y los frontends quedan en dominios distintos, la cookie pasa a ser de terceros y los navegadores la bloquean cada vez más. La idea es usar un dominio propio con subdominios; queda en D-20 hasta definir el hosting.
+- **Nota:** en producción, si la API y los frontends quedan en dominios distintos, la cookie pasa a ser de terceros y los navegadores la bloquean cada vez más. La idea era usar un dominio propio con subdominios; para el primer despliegue se resolvió de otra forma en D-71.
 
 ## D-29 URLs del frontend en español
 
@@ -727,7 +737,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:**
   - `unaccent` también iguala la `ñ` con la `n`: "nino" encuentra "Niño".
   - Como `unaccent` no es inmutable, la búsqueda no usa índices y recorre todos los negocios. Alcanza para los de una localidad (D-22). Si el catálogo crece mucho, se revisa esta decisión.
-  - En Supabase, la extensión se crea en el esquema `extensions`. Antes del primer despliegue hay que comprobar que la API la encuentra (tarea de EP-06 sobre Supabase). Si no, se llama como `extensions.unaccent`.
+  - ~~En Supabase, la extensión se crea en el esquema `extensions`.~~ **Corregido en D-74:** sin indicar esquema, `CREATE EXTENSION` la deja en `public`, y D-74 la mueve a `extensions`. La API la encuentra en los dos, porque la llamada va sin calificar y el `search_path` de Supabase incluye ambos.
   - Surgió en US-02.
 
 ## D-56 Pruebas de punta a punta de la web con Playwright
@@ -1028,6 +1038,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Surgió en US-19 (`[BE] Subida de foto`). No hay `DELETE` de la foto: la tarjeta no lo pide. Si el panel lo necesita, se agrega con el mismo puerto.
   - **A confirmar con el equipo antes del despliegue:** el nombre del bucket de staging y que sea público. Hay que crearlo en Supabase a mano.
   - Con la API en Docker (`--profile api`), las fotos quedan dentro del contenedor y se pierden al recrearlo. Para conservarlas, correr la API con `npm run dev`.
+  - **Claves `sb_secret_...` (09/12/2026):** Supabase ahora entrega claves secretas nuevas que no son un JWT. Storage responde `400` si una de ellas viaja en `Authorization: Bearer`. `SupabaseStorageService` manda siempre `apikey` y agrega `Authorization: Bearer` solo si la clave no empieza con `sb_`, así que la `service_role` clásica sigue funcionando. La variable sigue llamándose `SUPABASE_SERVICE_ROLE_KEY` y admite los dos formatos.
 
 ## D-69 Ubicación del negocio: `lat` y `lng` en el listado, en la ficha del dueño y al editar
 
@@ -1072,3 +1083,99 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 - **Nota:**
   - Surgió en `🟪 [BE] Múltiples localidades y seed ampliado` (`feat/be-multiple-localities-and-seed`).
   - `POST /api/businesses` mantiene la asignación automática a la localidad más antigua (Mantilla, D-65) mientras el panel no incorpore selector de localidad.
+
+## D-71 Hosting del primer despliegue: Vercel (web y panel), Render (API) y cookie entre dominios
+
+- **Decisión:**
+  - **Web (Next.js) y panel (Vite):** se despliegan en Vercel, en su plan gratuito (Hobby). El panel ya trae `panel/vercel.json` con el rewrite a `index.html` para las rutas de la SPA.
+  - **API (Express):** se despliega en Render, como servicio web en su plan gratuito.
+  - **Base de datos y fotos:** Supabase (D-68). **Correos:** Resend. Los dos con su plan gratuito.
+  - **Dominios:** cada pieza usa el dominio que da el hosting (`*.vercel.app` y `*.onrender.com`). No se compra un dominio propio.
+  - **Cookie de sesión:** como la API y el panel quedan en sitios distintos, la API arranca con `COOKIE_SAME_SITE=none` (la cookie sale con `Secure`) y `CORS_ORIGINS` lista los dos dominios de Vercel (D-28). Además lleva `TRUST_PROXY=1`, porque Render pone un proxy delante de la API (D-64).
+  - **Duración:** el despliegue es solo para la entrega y la demo: queda en línea una o dos semanas.
+- **Motivo:** el equipo pidió que todo fuera gratuito y por poco tiempo. Vercel corre Next.js sin configuración extra y el panel ya estaba preparado para él. Render permite correr una API Node con base externa sin pagar. Con dominios del hosting no hay compra ni configuración de DNS, y `COOKIE_SAME_SITE=none` hace que la cookie viaje entre sitios.
+- **Descartado:**
+  - **Todo en Render o la API en Railway.** Eran alternativas válidas, pero Vercel ya cubre la web y el panel sin trabajo extra.
+  - **Dominio propio con subdominios (`api.`, `panel.`), la idea de D-28.** Deja la cookie en el mismo sitio y es más robusta, pero cuesta dinero y no se justifica para una demo de una o dos semanas.
+- **Nota:**
+  - **Riesgo de la cookie:** con `SameSite=none` la cookie es de terceros. Safari y los navegadores con bloqueo de cookies de terceros pueden no guardarla, y entonces el login del panel no se mantiene. Se prueba en el navegador de la demo antes de presentar. Si falla, la salida es un dominio propio con subdominios.
+  - **Arranque en frío de la API:** el plan gratuito de Render apaga el servicio tras un rato sin tráfico, y la primera request tarda en responder. Conviene abrirla unos minutos antes de la demo.
+  - **Pausa de Supabase:** el plan gratuito pausa los proyectos que pasan una semana sin actividad. Se revisa antes de la demo.
+  - **Límites de los planes gratuitos:** se confirman al crear cada cuenta, porque pueden cambiar. Si alguno deja de ser gratuito, se reabre esta decisión.
+  - La imagen de producción de la API (el `Dockerfile` actual es solo de desarrollo, D-26) se definió en D-75.
+
+## D-72 Seguridad a nivel de fila (RLS) en todas las tablas, con una migración de Prisma
+
+- **Decisión:**
+  - **RLS activo en las 9 tablas del esquema `public`:** `localities`, `categories`, `users`, `businesses`, `opening_hours`, `contact_channels`, `favorites`, `business_reviews` y `_prisma_migrations`. No se crea ninguna política: sin políticas, los roles `anon` y `authenticated` de Supabase no ven ni cambian ninguna fila.
+  - **Segunda capa:** la misma migración quita todos los permisos de tabla y de secuencia a `anon` y `authenticated`, y los permisos por defecto de las tablas que se creen después. No toca `service_role`, que usa la API para Supabase Storage.
+  - **Va en una migración de Prisma** (`20261209120000_enable_row_level_security`), no a mano en el SQL Editor de Supabase. Así queda versionada y se repite igual en producción y en cualquier otro proyecto de Supabase.
+  - **Funciona también en Docker y en la CI**, donde no existen `anon` ni `authenticated`: activar RLS no necesita esos roles, y la revocación de permisos corre solo si existen.
+  - **Una prueba unitaria estática** (`backend/tests/unit/prisma/migrations-rls.test.ts`) lee los `migration.sql` y falla si una migración crea una tabla sin su línea `ENABLE ROW LEVEL SECURITY`. Cada tabla nueva suma su propia línea.
+- **Motivo:** Supabase publica el esquema `public` por una API REST (Data API) que cualquiera puede llamar con la clave `anon`, que es pública por diseño. AcáNomás no usa esa API: la API propia entra con Prisma como `postgres`, el dueño de las tablas, que se salta RLS. Entonces RLS no cambia nada para la aplicación y cierra por completo la puerta que no se usa. El repositorio es público y la base guarda datos de los dueños, así que no se deja a la configuración por defecto.
+- **Descartado:**
+  - **Ejecutar el SQL a mano en Supabase.** No queda en el repositorio y hay que acordarse en cada proyecto nuevo.
+  - **Solo activar RLS, sin quitar permisos.** Es una sola capa: una política agregada por error abriría la tabla.
+  - **`FORCE ROW LEVEL SECURITY`.** Haría que RLS también valga para el dueño de la tabla y rompería a Prisma.
+  - **Una prueba de integración contra Postgres.** Las pruebas de `backend/` no usan base (usan repositorios en memoria): obligaría a todos a tener Docker levantado para correr `npm test`.
+  - **Desactivar la Data API del proyecto.** No alcanza como única defensa: depende de un interruptor del panel y no del repositorio.
+- **Nota:**
+  - La opción **Enable RLS on new tables automatically** de Supabase activa RLS en las tablas nuevas, pero solo en ese proyecto. La migración y la prueba cubren el resto.
+  - Cualquier tabla nueva (en una migración posterior) sigue necesitando su línea `ENABLE ROW LEVEL SECURITY`. La prueba lo exige.
+  - La API sigue entrando con el usuario `postgres`. Si algún día se usa otro rol con la API, hay que revisar este cambio (un rol sin `BYPASSRLS` que no sea dueño de las tablas dejaría de ver filas).
+  - Esta decisión cumple la tarea asociada de D-04 («Activar RLS en todas las tablas antes del primer despliegue»).
+
+## D-73 Correos del despliegue con el remitente de prueba de Resend
+
+- **Decisión:**
+  - **Remitente:** el despliegue envía con `EMAIL_FROM="AcáNomás <onboarding@resend.dev>"`, el remitente de prueba de Resend. No se verifica un dominio.
+  - **Alcance:** con ese remitente, Resend solo entrega al email de la cuenta de Resend. La demo se arma para eso: `ADMIN_NOTIFICATION_EMAIL` y el email del dueño de la demo son el de esa cuenta. La cuenta administradora usa otro email, porque no recibe correos.
+  - **Clave:** se crea con permiso **Sending access**, que solo permite enviar.
+  - **Sin cambios de código:** `ResendEmailService` ya manda `Authorization: Bearer` con la clave `re_...`. Con un dominio propio verificado solo cambiaría `EMAIL_FROM`.
+- **Motivo:** D-71 descartó comprar un dominio y los dominios de Vercel y Render no se pueden verificar en Resend. El remitente de prueba es la única opción gratuita sin DNS, y alcanza para mostrar los dos tipos de correo en la demo.
+- **Descartado:**
+  - **Comprar un dominio solo para los correos.** Cuesta dinero y no se justifica para una demo de una o dos semanas (D-71).
+  - **Dejar `EMAIL_DRIVER=console` en el despliegue.** La demo no mostraría los correos reales, y el log de Render no es algo que se presente.
+- **Nota:**
+  - **Un vecino real no recibe correos.** Resend responde `403` a cualquier otro destinatario. Como el envío es *best-effort* (la decisión de moderación ya se guardó), la API no falla: solo registra el error en el log.
+  - **`example.com` no sirve** como destinatario (Resend responde `422`), así que `ADMIN_NOTIFICATION_EMAIL` no puede quedar con el valor de desarrollo.
+  - Los correos desde `resend.dev` suelen caer en spam: se revisa esa carpeta antes de la demo.
+  - La prueba manual y los pasos de la cuenta están en `docs/guia-de-despliegue.md`.
+
+## D-74 La extensión `unaccent` pasa al esquema `extensions` en Supabase, con una migración de Prisma
+
+- **Decisión:**
+  - **Migración nueva** (`20261209140000_move_unaccent_to_extensions`) que ejecuta `ALTER EXTENSION unaccent SET SCHEMA extensions`, y solo si el esquema `extensions` existe y la extensión está en `public`. En Supabase la mueve; en el PostgreSQL local de Docker y en la CI no hace nada.
+  - **Sin cambios de código.** `PrismaBusinessRepository.findIdsMatching` sigue llamando a `unaccent(...)` sin calificar. `PrismaPg` no fija un `search_path` propio y el de Supabase es `"$user", public, extensions`, así que la función se encuentra en cualquiera de los dos esquemas.
+  - **La migración de D-55 no se toca** (D-39): sigue creando la extensión sin indicar esquema.
+- **Motivo:** al verificar el despliegue en Supabase se vio que `unaccent` quedó en `public`, no en `extensions` como decía D-55. El Security Advisor lo marca como «Extension in Public», porque lo que vive en `public` queda expuesto por la Data API (D-72). `unaccent` solo transforma texto y no da acceso a datos, pero conviene que `public` quede solo con las tablas del modelo. Con la migración, el cambio queda versionado y se repite igual en cualquier proyecto de Supabase.
+- **Descartado:**
+  - **Aceptar el aviso.** Es inocuo, pero deja una advertencia permanente en el panel que hay que explicar cada vez.
+  - **Moverla a mano desde el SQL Editor.** No queda en el repositorio y un proyecto nuevo repetiría el problema (el mismo motivo de D-72).
+  - **Llamar a `extensions.unaccent` en el código.** Rompería el PostgreSQL local de Docker y la CI, donde ese esquema no existe.
+  - **Editar la migración de D-55.** Ya está en `develop` y en Supabase (D-39).
+- **Nota:**
+  - Se revierte con `ALTER EXTENSION unaccent SET SCHEMA public;`.
+  - Si algún día la API usa un rol o una conexión con otro `search_path` que no incluya `extensions`, la búsqueda de texto falla. Hay que revisar esta decisión.
+  - Completa D-55.
+
+## D-75 Imagen de producción de la API: `backend/Dockerfile.prod` en dos etapas, que construye Render
+
+- **Decisión:**
+  - **Archivo nuevo `backend/Dockerfile.prod`.** Render lo construye con su runtime de Docker (Dockerfile Path `backend/Dockerfile.prod`, contexto `backend`). El `Dockerfile` de desarrollo (D-26) no cambia: `docker-compose.yml` sigue usándolo.
+  - **Dos etapas.** La primera instala todo y compila (`npm ci`, `npm run build`). La final parte de `node:24-bookworm-slim` (la misma base que desarrollo, por el binario de `bcrypt`), instala solo las dependencias de producción (`npm ci --omit=dev --ignore-scripts`) y copia `dist/`. Sin `tsx`, `eslint` ni `vitest`.
+  - **Arranque:** `node dist/server.js`, con `NODE_ENV=production` y el usuario `node` (sin root). El puerto lo define Render con `PORT`.
+  - **Sin migraciones al arrancar.** A diferencia de la imagen de desarrollo, esta no corre `prisma migrate deploy`: el pooler de Supabase (puerto 6543) no sirve para migrar. Las migraciones se siguen aplicando a mano desde una computadora con la URL directa (`docs/guia-de-despliegue.md`).
+  - **Render:** health check `/api/health`; auto-deploy en cada commit de `develop`, solo cuando cambia `backend/**`.
+- **Motivo:** el equipo pidió una imagen para el despliegue. Fija la versión de Node dentro de la imagen y no depende de cómo el hosting instale las dependencias o interprete `NODE_VERSION`. Es portable: cambiar de hosting no obliga a rehacer el build. La imagen final no lleva las herramientas de desarrollo. Se construyó y se probó en local antes de desplegar: valida las variables al arrancar, responde `/api/health`, la búsqueda `?q=` con `unaccent`, la preflight de CORS, y cierra con `SIGTERM`.
+- **Descartado:**
+  - **Runtime nativo de Node de Render** (`npm ci --include=dev && npm run build` y `npm start`). Funcionaba y es lo que ya prueba la CI, pero depende del Node y de las devDependencies que ponga el hosting. Se descartó a pedido del equipo, y no es un error: se puede volver a él sin tocar código.
+  - **Una sola imagen para desarrollo y producción, con un `target`.** Obligaba a cambiar el `Dockerfile` de desarrollo, que hoy funciona, para sumarle una responsabilidad.
+  - **Aplicar las migraciones en el `CMD`.** Falla con el pooler y, si falla, la API no arranca.
+  - **Alpine.** `bcrypt` trae binarios para glibc (D-26).
+- **Nota:**
+  - **`tsconfig.json` se copia antes de `npm ci`.** Prisma lo lee para elegir la extensión de los imports del cliente que genera. Sin él escribe `./enums.ts` en lugar de `./enums.js` y el JavaScript compilado no arranca.
+  - **`--ignore-scripts` en la etapa final:** sin él falla el `postinstall` (`prisma generate`), porque `prisma` es una devDependency. El cliente ya viene compilado dentro de `dist/`.
+  - **Swagger queda apagado** en esta imagen (D-34): `/api/docs` responde 404 con `NODE_ENV=production`.
+  - Los builds de Render con Docker son más lentos que con el runtime nativo. El arranque en frío del plan gratuito sigue como dice D-71.
+  - Completa D-71 y D-26.

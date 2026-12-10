@@ -1,8 +1,9 @@
 import jwt from 'jsonwebtoken';
+import { USER_ROLES } from '../../shared/contract/constants.js';
 import type { AuthenticatedUser, TokenService } from '../../shared/ports/token.service.js';
 
 const ALGORITHM = 'HS256';
-const ROLES: readonly string[] = ['owner', 'admin'];
+const ROLES: readonly string[] = USER_ROLES;
 
 // JWT firmado con HS256 (D-10). El id va en `sub` y el rol en `role`; nada más, y nunca datos sensibles.
 export class JwtTokenService implements TokenService {

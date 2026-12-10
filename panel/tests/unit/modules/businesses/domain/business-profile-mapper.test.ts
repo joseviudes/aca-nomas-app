@@ -14,6 +14,7 @@ const BASE_PROFILE: OwnerBusiness = {
   slug: 'panaderia-la-espiga',
   name: 'Panadería La Espiga',
   category: { slug: 'panaderia', name: 'Panadería' },
+  locality: { slug: 'mantilla', name: 'Mantilla', province: 'Corrientes' },
   description: 'Pan casero y facturas.',
   photoUrl: null,
   channels: {
@@ -23,24 +24,27 @@ const BASE_PROFILE: OwnerBusiness = {
   paymentMethods: ['cash', 'card'],
   offersDelivery: true,
   isPaused: false,
+  approvalStatus: 'approved',
+  rejectionReason: null,
   lat: -28.7506,
   lng: -58.6537,
+  ratingAverage: 4.5,
+  ratingCount: 2,
 };
 
 describe('business-profile-mapper', () => {
-  it('exposes Spanish labels for every supported payment method', () => {
+  it('exposes Spanish labels for the three simplified payment methods', () => {
     expect(PAYMENT_METHOD_OPTIONS).toEqual([
       { value: 'cash', label: 'Efectivo' },
       { value: 'transfer', label: 'Transferencia' },
-      { value: 'mercado_pago', label: 'Mercado Pago' },
       { value: 'card', label: 'Tarjeta' },
     ]);
   });
 
-  it('returns an independent copy of EMPTY_BUSINESS_FORM when profile is null', () => {
-    const formValues = profileToFormValues(null);
+  it('returns an independent copy of EMPTY_BUSINESS_FORM when profile is null and applies defaultLocalitySlug', () => {
+    const formValues = profileToFormValues(null, 'bella-vista');
 
-    expect(formValues).toEqual(EMPTY_BUSINESS_FORM);
+    expect(formValues).toEqual({ ...EMPTY_BUSINESS_FORM, localitySlug: 'bella-vista' });
     expect(formValues).not.toBe(EMPTY_BUSINESS_FORM);
     expect(formValues.paymentMethods).not.toBe(EMPTY_BUSINESS_FORM.paymentMethods);
   });
@@ -58,6 +62,7 @@ describe('business-profile-mapper', () => {
     expect(profileToFormValues(profile)).toEqual({
       name: 'Panadería La Espiga',
       categorySlug: 'panaderia',
+      localitySlug: 'mantilla',
       description: '',
       whatsapp: '+5493794123456',
       whatsappPublic: false,
@@ -70,6 +75,20 @@ describe('business-profile-mapper', () => {
     });
   });
 
+  it('normalizes legacy mercado_pago into transfer and deduplicates in profileToFormValues', () => {
+    const legacyOnly = profileToFormValues({
+      ...BASE_PROFILE,
+      paymentMethods: ['cash', 'mercado_pago'],
+    });
+    expect(legacyOnly.paymentMethods).toEqual(['cash', 'transfer']);
+
+    const bothPresent = profileToFormValues({
+      ...BASE_PROFILE,
+      paymentMethods: ['transfer', 'mercado_pago', 'card'],
+    });
+    expect(bothPresent.paymentMethods).toEqual(['transfer', 'card']);
+  });
+
   it('preserves (0, 0) coordinates in profileToFormValues without falsy coercion (D-69)', () => {
     const formValues = profileToFormValues({ ...BASE_PROFILE, lat: 0, lng: 0 });
 
@@ -77,10 +96,11 @@ describe('business-profile-mapper', () => {
     expect(formValues.lng).toBe(0);
   });
 
-  it('builds CreateBusinessBody omitting empty channels and normalizing description and whatsapp', () => {
+  it('builds CreateBusinessBody with lat/lng when provided, omitting empty channels and normalizing description and whatsapp', () => {
     const body = formValuesToCreateBody({
       name: '  Kiosco Sur  ',
       categorySlug: ' kiosco ',
+      localitySlug: ' bella-vista ',
       description: '   ',
       whatsapp: ' +54 9 (379) 412-3456 ',
       whatsappPublic: false,
@@ -95,21 +115,37 @@ describe('business-profile-mapper', () => {
     expect(body).toEqual({
       name: 'Kiosco Sur',
       categorySlug: 'kiosco',
+      localitySlug: 'bella-vista',
       description: null,
       channels: {
         whatsapp: { value: '+5493794123456', isPublic: false },
       },
       paymentMethods: ['cash', 'transfer'],
       offersDelivery: false,
+      lat: -28.7506,
+      lng: -58.6537,
     });
-    expect('lat' in body).toBe(false);
-    expect('lng' in body).toBe(false);
+  });
+
+  it('preserves (0, 0) coordinates in CreateBusinessBody without falsy coercion', () => {
+    const body = formValuesToCreateBody({
+      ...EMPTY_BUSINESS_FORM,
+      name: 'Kiosco Cero',
+      categorySlug: 'kiosco',
+      localitySlug: 'mantilla',
+      lat: 0,
+      lng: 0,
+    });
+
+    expect(body.lat).toBe(0);
+    expect(body.lng).toBe(0);
   });
 
   it('omits channels key in CreateBusinessBody when both channels are empty', () => {
     const body = formValuesToCreateBody({
       name: 'Kiosco Sur',
       categorySlug: 'kiosco',
+      localitySlug: 'mantilla',
       description: 'Abierto todos los días',
       whatsapp: '',
       whatsappPublic: true,
@@ -124,6 +160,7 @@ describe('business-profile-mapper', () => {
     expect(body).toEqual({
       name: 'Kiosco Sur',
       categorySlug: 'kiosco',
+      localitySlug: 'mantilla',
       description: 'Abierto todos los días',
       paymentMethods: [],
       offersDelivery: false,
@@ -137,6 +174,7 @@ describe('business-profile-mapper', () => {
     const body = formValuesToCreateBody({
       name: 'Café Centro',
       categorySlug: 'cafeteria',
+      localitySlug: 'mantilla',
       description: 'Café de especialidad',
       whatsapp: '+5493794000111',
       whatsappPublic: true,
@@ -160,6 +198,7 @@ describe('business-profile-mapper', () => {
       {
         name: 'Panadería La Espiga',
         categorySlug: 'panaderia',
+        localitySlug: 'bella-vista',
         description: '',
         whatsapp: '+5493794123456',
         whatsappPublic: true,
@@ -174,6 +213,7 @@ describe('business-profile-mapper', () => {
     );
 
     expect(patch).toEqual({
+      localitySlug: 'bella-vista',
       description: null,
       channels: {
         instagram: null,
@@ -238,6 +278,7 @@ describe('business-profile-mapper', () => {
     ).toBe(false);
 
     expect(isProfileDirty(initial, { ...initial, name: 'Otro nombre' })).toBe(true);
+    expect(isProfileDirty(initial, { ...initial, localitySlug: 'bella-vista' })).toBe(true);
     expect(isProfileDirty(initial, { ...initial, offersDelivery: false })).toBe(true);
     expect(isProfileDirty(initial, { ...initial, paymentMethods: ['cash'] })).toBe(true);
     expect(isProfileDirty(initial, { ...initial, lat: 0, lng: 0 })).toBe(true);
