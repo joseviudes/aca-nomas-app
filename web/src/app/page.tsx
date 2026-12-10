@@ -32,16 +32,21 @@ export default function Home({ searchParams }: PageProps<'/'>) {
     <BusinessListUiProvider>
       <main className="flex w-full flex-col">
         {/* Portada editorial compacta con trama de mapa de barrio y barra doble "Qué buscás | Dónde". */}
-        <section className="relative bg-brand px-4 py-7 text-on-brand sm:px-6 sm:py-10 md:px-8 dark:bg-hero-dark">
+        <section className="relative bg-brand px-4 pt-5 pb-6 text-on-brand sm:px-6 sm:py-10 md:px-8 dark:bg-hero-dark">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden select-none"
           >
+            {/* Resplandor ambiental sutil solo en celular; en pantallas amplias se muestra la trama. */}
+            <div className="sm:hidden">
+              <div className="absolute -top-20 left-1/2 h-44 w-72 -translate-x-1/2 rounded-full bg-accent/10 blur-3xl" />
+              <div className="absolute inset-x-0 bottom-0 h-px bg-on-brand/10" />
+            </div>
             <svg
               viewBox="0 0 1440 320"
               fill="none"
               preserveAspectRatio="xMidYMid slice"
-              className="size-full"
+              className="hidden size-full sm:block"
             >
               {/* Cuadrícula sutil de manzanas */}
               <g stroke="currentColor" strokeWidth="1" className="text-on-brand/10">
@@ -70,13 +75,13 @@ export default function Home({ searchParams }: PageProps<'/'>) {
             </svg>
           </div>
 
-          <div className="relative z-10 mx-auto flex w-full max-w-page flex-col gap-5">
-            <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 text-center">
-              <p className="inline-flex items-center gap-2 rounded-full border border-on-brand/15 bg-on-brand/10 px-3.5 py-1 text-xs font-semibold text-on-brand/90">
+          <div className="relative z-10 mx-auto flex w-full max-w-page flex-col gap-3.5 sm:gap-5">
+            <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-2 text-center sm:gap-3">
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-on-brand/15 bg-on-brand/10 px-3 py-1 text-[11px] font-semibold text-on-brand/90 sm:gap-2 sm:px-3.5 sm:text-xs">
                 <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
                 <span>Horarios en vivo · Contacto directo por WhatsApp</span>
               </p>
-              <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl md:text-4xl">
+              <h1 className="font-display text-xl leading-snug font-bold tracking-tight text-balance sm:text-3xl sm:leading-tight md:text-4xl">
                 Encontrá comercios abiertos cerca tuyo
               </h1>
             </div>

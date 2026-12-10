@@ -98,6 +98,10 @@ export const CATEGORIES = [
   { name: 'Peluquería', slug: 'peluqueria' },
   { name: 'Cafetería', slug: 'cafeteria' },
   { name: 'Bicicletería', slug: 'bicicleteria' },
+  { name: 'Comidas', slug: 'comidas' },
+  { name: 'Heladería', slug: 'heladeria' },
+  { name: 'Supermercado', slug: 'supermercado' },
+  { name: 'Carnicería', slug: 'carniceria' },
 ] as const;
 
 export type CategorySlug = (typeof CATEGORIES)[number]['slug'];
