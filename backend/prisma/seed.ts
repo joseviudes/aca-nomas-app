@@ -136,7 +136,7 @@ const BUSINESSES: SeedBusiness[] = [
     name: 'Rotisería El Fogón',
     slug: 'rotiseria-el-fogon',
     category: 'rotiseria',
-    description: 'Empanadas, pizzas y minutas para llevar.',
+    description: 'Empanadas, pizzas, hamburguesas y minutas para llevar.',
     coordinates: near('mantilla', -0.0022, -0.0004),
     paymentMethods: ['cash', 'mercado_pago'],
     offersDelivery: true,

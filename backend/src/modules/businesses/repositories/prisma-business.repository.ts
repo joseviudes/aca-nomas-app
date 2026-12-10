@@ -67,17 +67,19 @@ function toListEntry(row: ListRow, rating: RatingSummary): BusinessListEntry {
 export class PrismaBusinessRepository implements BusinessRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  // US-02: ids de los negocios que tienen el texto en el nombre o en la descripción, sin importar
-  // mayúsculas ni tildes (D-55). Prisma no tiene unaccent, por eso va en SQL. strpos busca el texto
-  // tal cual: con ILIKE, un q con % o _ funcionaría como comodín. unaccent no es inmutable, así que
-  // no usa índices: alcanza para los negocios de una localidad.
+  // US-02: ids de los negocios que tienen el texto en el nombre, en la descripción o en el nombre
+  // del rubro, sin importar mayúsculas ni tildes (D-55). Prisma no tiene unaccent, por eso va en
+  // SQL. strpos busca el texto tal cual: con ILIKE, un q con % o _ funcionaría como comodín.
+  // unaccent no es inmutable, así que no usa índices: alcanza para los negocios de una localidad.
   private async findIdsMatching(text: string): Promise<string[]> {
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
-      SELECT id FROM businesses
-      WHERE deleted_at IS NULL
+      SELECT b.id FROM businesses b
+      JOIN categories c ON c.id = b.category_id
+      WHERE b.deleted_at IS NULL
         AND (
-          strpos(lower(unaccent(name)), lower(unaccent(${text}::text))) > 0
-          OR strpos(lower(unaccent(coalesce(description, ''))), lower(unaccent(${text}::text))) > 0
+          strpos(lower(unaccent(b.name)), lower(unaccent(${text}::text))) > 0
+          OR strpos(lower(unaccent(coalesce(b.description, ''))), lower(unaccent(${text}::text))) > 0
+          OR strpos(lower(unaccent(c.name)), lower(unaccent(${text}::text))) > 0
         )`;
     return rows.map((row) => row.id);
   }

@@ -121,6 +121,22 @@ function iconPaths(slug?: string): ReactNode {
           <path d="m11.5 9.5 6.8-6.8a1.5 1.5 0 0 1 2.12 0l.88.88a1.5 1.5 0 0 1 0 2.12L14.5 12.5" />
         </>
       );
+    case 'heladeria':
+      return (
+        <>
+          <path d="m7 11 4.08 10.35a1 1 0 0 0 1.84 0L17 11" />
+          <path d="M17 7A5 5 0 0 0 7 7" />
+          <path d="M17 7a2 2 0 0 1 0 4H7a2 2 0 0 1 0-4" />
+        </>
+      );
+    case 'supermercado':
+      return (
+        <>
+          <circle cx="8" cy="21" r="1" />
+          <circle cx="19" cy="21" r="1" />
+          <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+        </>
+      );
     case 'peluqueria':
       return (
         <>

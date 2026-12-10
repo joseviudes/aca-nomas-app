@@ -34,6 +34,13 @@ import type {
 
 export const TIMEZONE = 'America/Argentina/Buenos_Aires';
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 interface StoredBusiness extends NewBusiness {
   isPaused: boolean;
   approvalStatus: BusinessApprovalStatus;
@@ -176,9 +183,24 @@ export class InMemoryBusinessStore
   // --- BusinessRepository (lectura pública: solo aprobados) ---
 
   findAll(filters: BusinessListFilters = {}): Promise<BusinessListEntry[]> {
+    const query = filters.q ? normalizeSearchText(filters.q) : null;
     return Promise.resolve(
       this.businesses
-        .filter((business) => business.approvalStatus === 'approved' && business.deletedAt === null)
+        .filter((business) => {
+          if (business.approvalStatus !== 'approved' || business.deletedAt !== null) return false;
+          const category = this.categoryOf(business.categoryId);
+          const locality = this.localityOf(business.localityId);
+          if (filters.category && category.slug !== filters.category) return false;
+          if (filters.locality && locality.slug !== filters.locality) return false;
+          if (query) {
+            const matches =
+              normalizeSearchText(business.name).includes(query) ||
+              normalizeSearchText(business.description ?? '').includes(query) ||
+              normalizeSearchText(category.name).includes(query);
+            if (!matches) return false;
+          }
+          return true;
+        })
         .map((business) => ({
           slug: business.slug,
           name: business.name,
@@ -192,13 +214,7 @@ export class InMemoryBusinessStore
           offersDelivery: business.offersDelivery,
           ratingAverage: null,
           ratingCount: 0,
-        }))
-        .filter(
-          (entry) =>
-            (!filters.category || entry.category.slug === filters.category) &&
-            (!filters.locality || entry.locality.slug === filters.locality) &&
-            (!filters.q || entry.name.toLowerCase().includes(filters.q.toLowerCase())),
-        ),
+        })),
     );
   }
 

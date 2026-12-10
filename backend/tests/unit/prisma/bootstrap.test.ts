@@ -13,9 +13,9 @@ describe('bootstrap catalog', () => {
     expect(new Set(LOCALITIES.map((locality) => locality.slug)).size).toBe(10);
   });
 
-  it('defines 10 categories with unique slugs', () => {
-    expect(CATEGORIES).toHaveLength(10);
-    expect(new Set(CATEGORIES.map((category) => category.slug)).size).toBe(10);
+  it('defines 14 categories with unique slugs', () => {
+    expect(CATEGORIES).toHaveLength(14);
+    expect(new Set(CATEGORIES.map((category) => category.slug)).size).toBe(14);
   });
 });
 

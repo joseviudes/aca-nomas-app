@@ -15,6 +15,7 @@ import type {
   BusinessListFilters,
   BusinessRepository,
 } from '../../../src/shared/ports/business.repository.js';
+import { InMemoryBusinessStore } from '../../support/in-memory-business.store.js';
 import { InMemoryStorageService } from '../../support/in-memory-storage.service.js';
 
 const storage = new InMemoryStorageService();
@@ -393,6 +394,30 @@ describe('BusinessService.list', () => {
       const result = await service.list({ page: 1, limit: 20, q: 'astrologia' });
 
       expect(result).toEqual({ data: [], page: 1, limit: 20, total: 0 });
+    });
+
+    it('coincide por nombre del rubro sin distinguir tildes ni mayúsculas aunque no figure en nombre ni descripción', async () => {
+      const store = new InMemoryBusinessStore();
+      store.seed({
+        ownerId: 'owner-1',
+        slug: 'la-espiga',
+        name: 'La Espiga',
+        description: 'Facturas y bizcochos recién horneados.',
+        categoryId: 'cat-panaderia',
+      });
+      store.seed({
+        ownerId: 'owner-2',
+        slug: 'el-paso',
+        name: 'El Paso',
+        description: 'Golosinas y bebidas frías.',
+        categoryId: 'cat-kiosco',
+      });
+      const service = new BusinessService(store, new OpeningHoursService(() => TUESDAY_10_AM), storage);
+
+      const result = await service.list({ page: 1, limit: 20, q: 'PANADERIA' });
+
+      expect(result.data.map((business) => business.slug)).toEqual(['la-espiga']);
+      expect(result.total).toBe(1);
     });
   });
 
