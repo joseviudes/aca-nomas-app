@@ -653,7 +653,9 @@ async function main(): Promise<void> {
         }
       }
     },
-    { timeout: 30_000 },
+    // Contra una base remota (Supabase) cada consulta tarda cientos de ms y el seed hace cientos:
+    // con 30 s la transacción se cortaba a mitad y fallaba con errores engañosos (P2025, P2003).
+    { timeout: 120_000 },
   );
 
   const totalUsers = BUSINESSES.length + SEED_CUSTOMERS.length + 1;
