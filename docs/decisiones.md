@@ -60,6 +60,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.52    | 09/12/2026 | José            | Agrega y acepta D-72: RLS en todas las tablas con una migración de Prisma y una prueba que exige RLS en las tablas nuevas. Cumple la tarea asociada de D-04 |
 | 0.53    | 09/12/2026 | José            | Agrega y acepta D-73: correos del despliegue con el remitente de prueba de Resend y su alcance para la demo. Completa D-71 |
 | 0.54    | 09/12/2026 | José            | Agrega y acepta D-74: la extensión `unaccent` pasa al esquema `extensions` en Supabase con una migración de Prisma. Corrige la nota de D-55 sobre el esquema |
+| 0.55    | 09/12/2026 | José            | Agrega y acepta D-75: imagen de producción de la API (`backend/Dockerfile.prod`) que construye Render. Completa D-71 y D-26 |
 
 ## Índice
 
@@ -139,6 +140,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-72 | Seguridad a nivel de fila (RLS) en todas las tablas, con una migración de Prisma | Aceptada |
 | D-73 | Correos del despliegue con el remitente de prueba de Resend | Aceptada |
 | D-74 | La extensión `unaccent` pasa al esquema `extensions` en Supabase, con una migración de Prisma | Aceptada |
+| D-75 | Imagen de producción de la API: `backend/Dockerfile.prod` en dos etapas, que construye Render | Aceptada |
 
 ---
 
@@ -1100,7 +1102,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Arranque en frío de la API:** el plan gratuito de Render apaga el servicio tras un rato sin tráfico, y la primera request tarda en responder. Conviene abrirla unos minutos antes de la demo.
   - **Pausa de Supabase:** el plan gratuito pausa los proyectos que pasan una semana sin actividad. Se revisa antes de la demo.
   - **Límites de los planes gratuitos:** se confirman al crear cada cuenta, porque pueden cambiar. Si alguno deja de ser gratuito, se reabre esta decisión.
-  - La imagen de producción de la API (el `Dockerfile` actual es solo de desarrollo, D-26) se define en la tarea de despliegue.
+  - La imagen de producción de la API (el `Dockerfile` actual es solo de desarrollo, D-26) se definió en D-75.
 
 ## D-72 Seguridad a nivel de fila (RLS) en todas las tablas, con una migración de Prisma
 
@@ -1156,3 +1158,24 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - Se revierte con `ALTER EXTENSION unaccent SET SCHEMA public;`.
   - Si algún día la API usa un rol o una conexión con otro `search_path` que no incluya `extensions`, la búsqueda de texto falla. Hay que revisar esta decisión.
   - Completa D-55.
+
+## D-75 Imagen de producción de la API: `backend/Dockerfile.prod` en dos etapas, que construye Render
+
+- **Decisión:**
+  - **Archivo nuevo `backend/Dockerfile.prod`.** Render lo construye con su runtime de Docker (Dockerfile Path `backend/Dockerfile.prod`, contexto `backend`). El `Dockerfile` de desarrollo (D-26) no cambia: `docker-compose.yml` sigue usándolo.
+  - **Dos etapas.** La primera instala todo y compila (`npm ci`, `npm run build`). La final parte de `node:24-bookworm-slim` (la misma base que desarrollo, por el binario de `bcrypt`), instala solo las dependencias de producción (`npm ci --omit=dev --ignore-scripts`) y copia `dist/`. Sin `tsx`, `eslint` ni `vitest`.
+  - **Arranque:** `node dist/server.js`, con `NODE_ENV=production` y el usuario `node` (sin root). El puerto lo define Render con `PORT`.
+  - **Sin migraciones al arrancar.** A diferencia de la imagen de desarrollo, esta no corre `prisma migrate deploy`: el pooler de Supabase (puerto 6543) no sirve para migrar. Las migraciones se siguen aplicando a mano desde una computadora con la URL directa (`docs/guia-de-despliegue.md`).
+  - **Render:** health check `/api/health`; auto-deploy en cada commit de `develop`, solo cuando cambia `backend/**`.
+- **Motivo:** el equipo pidió una imagen para el despliegue. Fija la versión de Node dentro de la imagen y no depende de cómo el hosting instale las dependencias o interprete `NODE_VERSION`. Es portable: cambiar de hosting no obliga a rehacer el build. La imagen final no lleva las herramientas de desarrollo. Se construyó y se probó en local antes de desplegar: valida las variables al arrancar, responde `/api/health`, la búsqueda `?q=` con `unaccent`, la preflight de CORS, y cierra con `SIGTERM`.
+- **Descartado:**
+  - **Runtime nativo de Node de Render** (`npm ci --include=dev && npm run build` y `npm start`). Funcionaba y es lo que ya prueba la CI, pero depende del Node y de las devDependencies que ponga el hosting. Se descartó a pedido del equipo, y no es un error: se puede volver a él sin tocar código.
+  - **Una sola imagen para desarrollo y producción, con un `target`.** Obligaba a cambiar el `Dockerfile` de desarrollo, que hoy funciona, para sumarle una responsabilidad.
+  - **Aplicar las migraciones en el `CMD`.** Falla con el pooler y, si falla, la API no arranca.
+  - **Alpine.** `bcrypt` trae binarios para glibc (D-26).
+- **Nota:**
+  - **`tsconfig.json` se copia antes de `npm ci`.** Prisma lo lee para elegir la extensión de los imports del cliente que genera. Sin él escribe `./enums.ts` en lugar de `./enums.js` y el JavaScript compilado no arranca.
+  - **`--ignore-scripts` en la etapa final:** sin él falla el `postinstall` (`prisma generate`), porque `prisma` es una devDependency. El cliente ya viene compilado dentro de `dist/`.
+  - **Swagger queda apagado** en esta imagen (D-34): `/api/docs` responde 404 con `NODE_ENV=production`.
+  - Los builds de Render con Docker son más lentos que con el runtime nativo. El arranque en frío del plan gratuito sigue como dice D-71.
+  - Completa D-71 y D-26.

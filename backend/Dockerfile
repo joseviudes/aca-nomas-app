@@ -1,6 +1,6 @@
 # Imagen de DESARROLLO de la API (D-26): sirve para trabajar en el proyecto sin instalar Node.
 # Corre `npm run dev`, que reinicia el servidor al guardar. No es una imagen de producción:
-# esa se define cuando se elija el hosting.
+# esa es `Dockerfile.prod` (D-75).
 
 # Debian slim y no Alpine: bcrypt trae binarios ya compilados para glibc.
 FROM node:24-bookworm-slim

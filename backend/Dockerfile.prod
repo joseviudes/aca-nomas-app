@@ -1,0 +1,44 @@
+# Imagen de PRODUCCIÓN de la API (D-75). Es la que usa Render. La de desarrollo, con `tsx watch` y
+# las migraciones al arrancar, es `Dockerfile` (D-26): no se toca para esta.
+#
+# Dos etapas: la primera instala todo y compila; la final se queda solo con las dependencias de
+# producción y el JavaScript compilado, sin `tsx`, `eslint`, `vitest` ni el código TypeScript.
+#
+#   docker build -f Dockerfile.prod -t aca-nomas-api .
+
+# Debian slim y no Alpine: bcrypt trae binarios ya compilados para glibc (igual que en desarrollo).
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+
+# Primero solo lo que define las dependencias: si no cambian, Docker reusa esta capa.
+# tsconfig.json tiene que estar acá: Prisma lo lee para elegir la extensión de los imports del cliente
+# que genera. Sin él escribe `./enums.ts` en vez de `./enums.js` y el JavaScript compilado no arranca.
+COPY package.json package-lock.json prisma.config.ts tsconfig.json ./
+COPY prisma ./prisma
+# El postinstall genera el cliente de Prisma en src/generated (el .dockerignore lo deja afuera).
+RUN npm ci
+
+COPY . .
+# Compila a dist/, incluido el cliente de Prisma generado.
+RUN npm run build
+
+FROM node:24-bookworm-slim
+WORKDIR /app
+ENV NODE_ENV=production
+
+COPY package.json package-lock.json ./
+# Sin --ignore-scripts, el postinstall (`prisma generate`) fallaría: `prisma` es una devDependency.
+# El cliente ya viene compilado dentro de dist/.
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+
+COPY --from=build /app/dist ./dist
+
+# Sin root: si alguien vulnera la API, no tiene permisos sobre el contenedor.
+USER node
+
+# Render define PORT y la API lo lee (backend/src/config/env.ts). 3000 es solo el valor por defecto.
+EXPOSE 3000
+
+# Las migraciones NO corren acá: el pooler de Supabase no sirve para migrar. Se aplican a mano
+# con `npm run db:migrate:deploy` (docs/guia-de-despliegue.md).
+CMD ["node", "dist/server.js"]
