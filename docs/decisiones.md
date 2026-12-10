@@ -61,6 +61,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.53    | 09/12/2026 | José            | Agrega y acepta D-73: correos del despliegue con el remitente de prueba de Resend y su alcance para la demo. Completa D-71 |
 | 0.54    | 09/12/2026 | José            | Agrega y acepta D-74: la extensión `unaccent` pasa al esquema `extensions` en Supabase con una migración de Prisma. Corrige la nota de D-55 sobre el esquema |
 | 0.55    | 09/12/2026 | José            | Agrega y acepta D-75: imagen de producción de la API (`backend/Dockerfile.prod`) que construye Render. Completa D-71 y D-26 |
+| 0.56    | 10/12/2026 | José            | Agrega y acepta D-76: `main` es la rama de producción y de ahí despliegan Render y Vercel. Reemplaza parcialmente D-75 (auto-deploy desde `develop`) y completa D-39 |
 
 ## Índice
 
@@ -140,7 +141,8 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-72 | Seguridad a nivel de fila (RLS) en todas las tablas, con una migración de Prisma | Aceptada |
 | D-73 | Correos del despliegue con el remitente de prueba de Resend | Aceptada |
 | D-74 | La extensión `unaccent` pasa al esquema `extensions` en Supabase, con una migración de Prisma | Aceptada |
-| D-75 | Imagen de producción de la API: `backend/Dockerfile.prod` en dos etapas, que construye Render | Aceptada |
+| D-75 | Imagen de producción de la API: `backend/Dockerfile.prod` en dos etapas, que construye Render | Reemplazada parcialmente por D-76 |
+| D-76 | `main` es la rama de producción: Render y Vercel despliegan desde `main`, no desde `develop` | Aceptada |
 
 ---
 
@@ -1166,7 +1168,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Dos etapas.** La primera instala todo y compila (`npm ci`, `npm run build`). La final parte de `node:24-bookworm-slim` (la misma base que desarrollo, por el binario de `bcrypt`), instala solo las dependencias de producción (`npm ci --omit=dev --ignore-scripts`) y copia `dist/`. Sin `tsx`, `eslint` ni `vitest`.
   - **Arranque:** `node dist/server.js`, con `NODE_ENV=production` y el usuario `node` (sin root). El puerto lo define Render con `PORT`.
   - **Sin migraciones al arrancar.** A diferencia de la imagen de desarrollo, esta no corre `prisma migrate deploy`: el pooler de Supabase (puerto 6543) no sirve para migrar. Las migraciones se siguen aplicando a mano desde una computadora con la URL directa (`docs/guia-de-despliegue.md`).
-  - **Render:** health check `/api/health`; auto-deploy en cada commit de `develop`, solo cuando cambia `backend/**`.
+  - **Render:** health check `/api/health`; auto-deploy en cada commit de `develop`, solo cuando cambia `backend/**`. _(La rama de despliegue pasó a `main` en D-76; el health check y el filtro `backend/**` siguen igual.)_
 - **Motivo:** el equipo pidió una imagen para el despliegue. Fija la versión de Node dentro de la imagen y no depende de cómo el hosting instale las dependencias o interprete `NODE_VERSION`. Es portable: cambiar de hosting no obliga a rehacer el build. La imagen final no lleva las herramientas de desarrollo. Se construyó y se probó en local antes de desplegar: valida las variables al arrancar, responde `/api/health`, la búsqueda `?q=` con `unaccent`, la preflight de CORS, y cierra con `SIGTERM`.
 - **Descartado:**
   - **Runtime nativo de Node de Render** (`npm ci --include=dev && npm run build` y `npm start`). Funcionaba y es lo que ya prueba la CI, pero depende del Node y de las devDependencies que ponga el hosting. Se descartó a pedido del equipo, y no es un error: se puede volver a él sin tocar código.
@@ -1179,3 +1181,22 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Swagger queda apagado** en esta imagen (D-34): `/api/docs` responde 404 con `NODE_ENV=production`.
   - Los builds de Render con Docker son más lentos que con el runtime nativo. El arranque en frío del plan gratuito sigue como dice D-71.
   - Completa D-71 y D-26.
+
+## D-76 `main` es la rama de producción: Render y Vercel despliegan desde `main`
+
+- **Decisión:**
+  - **`main` es la rama de producción.** Render (API) y Vercel (web y panel) despliegan desde `main`.
+  - **Render:** la rama del servicio es `main`. Se mantienen el auto-deploy y el filtro de D-75: solo se redespliega cuando cambia `backend/**`. Health check `/api/health`, sin cambios.
+  - **Vercel:** la _Production Branch_ de los dos proyectos (web y panel) es `main`. Las demás ramas, incluida `develop`, generan solo despliegues de _preview_, que no son producción.
+  - **Cuándo se publica:** un despliegue ocurre al mergear a `main`. Eso pasa al cerrar el sprint, con el PR de `develop` a `main` y _merge commit_ (D-39), o con un `hotfix/` (D-39). Mergear a `develop` ya no despliega.
+  - **Migraciones:** se siguen aplicando a mano en Supabase (D-75). Se aplican **antes** de mergear a `main` la versión del código que las necesita. Así la API nueva no arranca contra una base sin la migración.
+- **Motivo:** D-39 definió `main` como lo entregado y `develop` como el trabajo del sprint, y lo hizo para que `main` fuera siempre una versión que pasó por la demo. D-75 dejó el auto-deploy en `develop` para poder probar el despliegue mientras se armaba, y eso hace que cada merge de una tarjeta llegue a la URL pública sin revisión de cierre. Con `main` como producción, lo que ve el público es lo entregado, y el despliegue es una decisión del equipo.
+- **Descartado:**
+  - **Seguir desplegando desde `develop`.** Es lo más cómodo mientras se trabaja, pero publica trabajo a medias y contradice D-39. Si se necesita ver algo de `develop` en línea, sirven los despliegues de _preview_ de Vercel.
+  - **Una rama `production` aparte de `main`.** Suma una rama y un PR más sin ganar nada, siendo un equipo de cinco.
+  - **Un servicio de staging en Render para `develop`.** El plan gratuito y la demo de una o dos semanas (D-71) no lo justifican.
+- **Nota:**
+  - **Cambio fuera del repo:** la rama de despliegue se configura en los paneles de Render y de Vercel, no en un archivo versionado. Hasta que alguien del equipo lo cambie ahí, el despliegue sigue saliendo de `develop`.
+  - **Las migraciones adelantadas son seguras si son aditivas.** Una migración ya aplicada en Supabase mientras `main` todavía no tiene el código nuevo debe poder convivir con el código anterior (agregar columnas o tablas, no quitarlas ni renombrarlas). Si una migración rompe el código de `main`, se mergea a `main` justo después de aplicarla.
+  - **Los despliegues de preview de Vercel** no están en `CORS_ORIGINS` (`docs/guia-de-despliegue.md`): solo los dominios de producción pueden hablar con la API.
+  - Reemplaza parcialmente a D-75 (rama del auto-deploy) y completa D-39 (staging y producción).
