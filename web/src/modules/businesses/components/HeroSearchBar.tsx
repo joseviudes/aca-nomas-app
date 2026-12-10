@@ -49,7 +49,7 @@ export function HeroSearchBar({
         aria-busy={isPending}
         className="grid grid-cols-1 divide-y divide-line/25 rounded-card bg-surface text-ink shadow-card-hover sm:grid-cols-12 sm:divide-x sm:divide-y-0"
       >
-        <div className="flex items-center gap-2 px-4 py-3 sm:col-span-6">
+        <div className="flex items-center gap-2 px-3.5 py-2.5 sm:col-span-6 sm:px-4 sm:py-3">
           <div className="min-w-0 flex-1">
             <label
               htmlFor={searchInputId}
@@ -69,7 +69,7 @@ export function HeroSearchBar({
               enterKeyHint="search"
               autoComplete="off"
               placeholder="Panadería, kiosco, farmacia…"
-              className="mt-1 min-h-11 w-full bg-transparent text-base font-medium text-ink placeholder:text-muted focus:outline-none sm:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden [&::-webkit-search-results-button]:hidden [&::-webkit-search-results-decoration]:hidden"
+              className="mt-0.5 min-h-11 w-full bg-transparent text-base font-medium text-ink placeholder:text-muted focus:outline-none sm:mt-1 sm:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden [&::-webkit-search-results-button]:hidden [&::-webkit-search-results-decoration]:hidden"
             />
           </div>
           {value.length > 0 && (

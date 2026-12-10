@@ -272,7 +272,10 @@ export function LocalitySelector({
     isOpen && safeHighlightedIndex >= 0 ? `${listboxId}-option-${safeHighlightedIndex}` : undefined;
 
   return (
-    <div ref={containerRef} className="relative flex items-center justify-between gap-2 px-4 py-3">
+    <div
+      ref={containerRef}
+      className="relative flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3"
+    >
       <div className="min-w-0 flex-1">
         <label
           htmlFor={inputId}
@@ -280,7 +283,7 @@ export function LocalitySelector({
         >
           Dónde
         </label>
-        <div className="mt-1 flex items-center gap-1.5">
+        <div className="mt-0.5 flex items-center gap-1.5 sm:mt-1">
           <svg
             aria-hidden="true"
             focusable="false"
