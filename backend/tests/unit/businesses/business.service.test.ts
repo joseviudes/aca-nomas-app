@@ -412,7 +412,11 @@ describe('BusinessService.list', () => {
         description: 'Golosinas y bebidas frías.',
         categoryId: 'cat-kiosco',
       });
-      const service = new BusinessService(store, new OpeningHoursService(() => TUESDAY_10_AM), storage);
+      const service = new BusinessService(
+        store,
+        new OpeningHoursService(() => TUESDAY_10_AM),
+        storage,
+      );
 
       const result = await service.list({ page: 1, limit: 20, q: 'PANADERIA' });
 
