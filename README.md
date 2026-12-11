@@ -30,7 +30,7 @@ El repositorio reúne tres aplicaciones independientes:
 backend/   API REST (código en src/, pruebas en tests/, base de datos en prisma/)
 web/       Web pública con Next.js (D-27)
 panel/     Panel del dueño y moderación admin, SPA con Vite y React
-docs/      ERS, decisiones, épicas e historias, modelo de datos, diseño de la API, diseño visual, despliegue, guion de la demo y escenarios de Postman (D-35)
+docs/      ERS, decisiones, épicas e historias, modelo de datos, diseño de la API, diseño visual, despliegue y escenarios de Postman (D-35)
 ```
 
 ## Cómo se usa
@@ -42,23 +42,7 @@ docs/      ERS, decisiones, épicas e historias, modelo de datos, diseño de la 
 | **Dueño** | Crea su ficha con foto y ubicación, carga el horario semanal y marca "hoy no abro" o pausa. La ficha se publica cuando un administrador la aprueba | Panel |
 | **Administrador** | Aprueba o rechaza las fichas en `/admin/solicitudes` | Panel |
 
-Para probarlo sin crear cuentas, usar las del [seed](#cuentas-del-seed). El guion de la demostración está en [docs/demo.md](docs/demo.md).
-
-## Capturas
-
-Capturas del diseño de referencia (el mockup, [D-38](docs/decisiones.md)); las pantallas de la app lo siguen. Las demás pantallas están en [docs/mockup/README.md](docs/mockup/README.md).
-
-| Listado de negocios | Ficha de un negocio |
-|---|---|
-| ![Listado de negocios con filtros](docs/mockup/capturas/inicio-y-listado.jpg) | ![Ficha de un negocio con horario y contacto](docs/mockup/capturas/ficha.jpg) |
-
-| Panel del dueño | Horarios del dueño |
-|---|---|
-| ![Panel del dueño con el estado del negocio](docs/mockup/capturas/panel.jpg) | ![Editor del horario semanal](docs/mockup/capturas/panel-horarios.jpg) |
-
-| Listado en celular | Administración |
-|---|---|
-| ![Listado de negocios en celular](docs/mockup/capturas/inicio-y-listado-movil.jpg) | ![Pantalla de administración](docs/mockup/capturas/admin.jpg) |
+Para probarlo sin crear cuentas, usar las del [seed](#cuentas-del-seed).
 
 ## Requisitos
 
@@ -212,7 +196,6 @@ En desarrollo, las dos apps llaman a la API en `http://localhost:3000/api` sin c
 - [Modelo de datos](docs/diagramas/modelo-de-datos.md)
 - [Diseño de la API](docs/api.md)
 - [Guía de despliegue](docs/guia-de-despliegue.md)
-- [Presentación final y guion de la demo](docs/demo.md)
 - [Diseño visual: mockup y tokens](docs/diseno.md)
 - [Referencia del mockup: capturas de cada pantalla](docs/mockup/README.md)
 - [Entorno local: el día a día](docs/entorno-local.md)
