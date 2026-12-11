@@ -62,6 +62,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | 0.54    | 09/12/2026 | José            | Agrega y acepta D-74: la extensión `unaccent` pasa al esquema `extensions` en Supabase con una migración de Prisma. Corrige la nota de D-55 sobre el esquema |
 | 0.55    | 09/12/2026 | José            | Agrega y acepta D-75: imagen de producción de la API (`backend/Dockerfile.prod`) que construye Render. Completa D-71 y D-26 |
 | 0.56    | 10/12/2026 | José            | Agrega y acepta D-76: `main` es la rama de producción y de ahí despliegan Render y Vercel. Reemplaza parcialmente D-75 (auto-deploy desde `develop`) y completa D-39 |
+| 0.57    | 11/12/2026 | Equipo AcáNomás | Agrega y acepta D-77 (roles, moderación de fichas y baja lógica) y D-78 (favoritos, reseñas y orden por puntaje ponderado), que se habían implementado en el Sprint 5 sin quedar registradas. Revisión para la versión 1.0 del ERS: cierra en D-20 la aprobación de fichas y los rubros, y suma una nota a D-18 |
 
 ## Índice
 
@@ -143,6 +144,8 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | D-74 | La extensión `unaccent` pasa al esquema `extensions` en Supabase, con una migración de Prisma | Aceptada |
 | D-75 | Imagen de producción de la API: `backend/Dockerfile.prod` en dos etapas, que construye Render | Reemplazada parcialmente por D-76 |
 | D-76 | `main` es la rama de producción: Render y Vercel despliegan desde `main`, no desde `develop` | Aceptada |
+| D-77 | Roles `owner`, `customer` y `admin`, moderación de fichas y baja lógica | Aceptada |
+| D-78 | Favoritos, reseñas y orden del listado por puntaje ponderado | Aceptada |
 
 ---
 
@@ -302,6 +305,7 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 
 - **Decisión:** el MVP incluye todos los requisitos del ERS, también mapa, foto y geolocalización. La prioridad indica el orden de construcción y qué se recorta último si el plazo se complica.
 - **Plazo:** mediados de diciembre de 2026.
+- **Nota (11/12/2026):** el alcance real creció más allá de la lista original del ERS: cuentas de vecinos, favoritos, reseñas, varias localidades y moderación entraron en el Sprint 5. El ERS 1.0 lo refleja (RF-27 a RF-36) y D-77 y D-78 registran las decisiones técnicas.
 
 ## D-19 Patrones de diseño
 
@@ -326,9 +330,9 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
 | Tema                           | Valor por defecto                                                                                  | Estado                                |
 | ------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | Localidad inicial              | Mantilla, Corrientes. El seed la usa con centro en la plaza                                        | Resuelta                              |
-| Aprobación de fichas nuevas    | Se publican de inmediato                                                                           | A confirmar                           |
+| Aprobación de fichas nuevas    | Nacen `pending` y las aprueba un administrador. Antes: se publicaban de inmediato                  | Resuelta en D-77                      |
 | Un dueño con varios negocios   | El modelo lo permite; la interfaz del MVP muestra uno                                              | Resuelta para el MVP en D-65          |
-| Rubros                         | Lista fija chica por seed; administración en otra fase                                             | A definir                             |
+| Rubros                         | Lista fija chica por seed y `db:bootstrap`; la administración de rubros queda fuera de la versión 1.0 | Resuelta para la versión 1.0       |
 | Frontend de la web pública     | Next.js o renderizado en el servidor para vistas previas al compartir; panel como SPA con Vite     | Resuelta en D-27                      |
 | Hosting del primer despliegue  | Vercel para la web y el panel, Render para la API (planes gratuitos)                               | Resuelta en D-71                      |
 | Modelo de datos                | Definido en D-22                                                                                   | Resuelta                              |
@@ -1200,3 +1204,41 @@ Cada decisión técnica o de proceso queda registrada con su motivo y las altern
   - **Las migraciones adelantadas son seguras si son aditivas.** Una migración ya aplicada en Supabase mientras `main` todavía no tiene el código nuevo debe poder convivir con el código anterior (agregar columnas o tablas, no quitarlas ni renombrarlas). Si una migración rompe el código de `main`, se mergea a `main` justo después de aplicarla.
   - **Los despliegues de preview de Vercel** no están en `CORS_ORIGINS` (`docs/guia-de-despliegue.md`): solo los dominios de producción pueden hablar con la API.
   - Reemplaza parcialmente a D-75 (rama del auto-deploy) y completa D-39 (staging y producción).
+
+## D-77 Roles `owner`, `customer` y `admin`, moderación de fichas y baja lógica
+
+- **Decisión:**
+  - **Tres roles** en `users.role`: `owner` (dueño), `customer` (vecino) y `admin`. El registro público (`POST /api/auth/register`) acepta `owner` (por defecto) o `customer`; pedir `admin` responde `400`. El administrador inicial se carga con `npm run db:bootstrap` (`ADMIN_EMAIL` y `ADMIN_PASSWORD`) o, en desarrollo, con el seed (`admin@example.com`).
+  - **Acceso por rol** con el middleware `requireRole`, sobre `requireAuth` (D-64). El panel del dueño exige `owner` o `admin`; `/api/admin/*` exige `admin`; favoritos y reseñas exigen sesión.
+  - **Moderación:** cada negocio tiene `approvalStatus` (`pending`, `approved` o `rejected`) y `rejectionReason` (hasta 200 caracteres). Una ficha nueva nace `pending` y solo se ve en el directorio público cuando está `approved`. Si el dueño edita una ficha `rejected`, vuelve a `pending` y se limpia el motivo. Las fichas aprobadas se pueden editar sin volver a moderar.
+  - **Endpoints de moderación:** `GET /api/admin/businesses?status=`, `POST /api/admin/businesses/:slug/approve` y `POST /api/admin/businesses/:slug/reject` (motivo opcional). El panel los usa en la pantalla `/admin/solicitudes`.
+  - **Correos** por el puerto `EmailService` (`shared/ports/`), con un adaptador de consola para desarrollo y pruebas y otro de Resend para producción (`EMAIL_DRIVER`, D-73). Se avisa al administrador cuando entra una ficha nueva o una rechazada que se volvió a enviar (`ADMIN_NOTIFICATION_EMAIL`), y al dueño cuando se aprueba, se rechaza o se da de baja una ficha que estaba publicada. El envío es *best-effort*: si el proveedor falla, se registra el error y la operación sigue.
+  - **Baja lógica:** `DELETE /api/businesses/:slug` marca `deletedAt` y no borra la fila. Un negocio dado de baja desaparece del directorio, de la moderación y de `GET /api/me/businesses`. Un índice único parcial (`businesses_owner_id_active_key`, solo sobre los negocios sin `deletedAt`) mantiene un negocio activo por dueño (D-65) y permite crear otro tras la baja.
+- **Motivo:** el directorio es público y las fichas las escriben los dueños: sin revisión, cualquiera publica cualquier cosa. La moderación la hace una persona del equipo antes de que se vea. La baja lógica conserva las reseñas y los favoritos asociados y evita pérdidas por un clic equivocado. Los correos van detrás de un puerto por la regla 2 del proyecto, para no atar el dominio a Resend.
+- **Descartado:**
+  - **Publicar de inmediato y moderar después.** Era el MVP original (RN-08 del ERS 0.x). Deja visible contenido sin revisar.
+  - **Borrado físico de negocios.** Se perdería la ficha con sus reseñas y favoritos, y no se podría deshacer.
+  - **Permitir `admin` en el registro público.** Cualquiera se daría ese rol. El administrador se crea con el script de datos iniciales.
+- **Nota:**
+  - Decisión registrada el 11/12/2026, después de implementarse en el Sprint 5. Las alternativas descartadas son las que se pueden reconstruir del ERS y del código.
+  - Reemplaza la regla del MVP de que las fichas nuevas se publican de inmediato (RN-08) y resuelve el tema "Aprobación de fichas nuevas" de D-20.
+  - Completa D-64 (control de acceso del panel) y D-65 (un negocio por dueño).
+  - El rechazo de una ficha ya publicada se avisa al dueño con otro texto ("dado de baja"), porque deja de verse.
+
+## D-78 Favoritos, reseñas y orden del listado por puntaje ponderado
+
+- **Decisión:**
+  - **Favoritos:** tabla `favorites` con clave `(userId, businessId)`. `GET /api/favorites` (paginado, del más reciente al más antiguo), `POST /api/favorites` con `{ businessSlug }` y `DELETE /api/favorites/:slug`. Guardar y quitar son idempotentes. La web los muestra en `/guardados` (D-29).
+  - **Reseñas:** tabla `business_reviews`, una por usuario y negocio (`@@unique([businessId, userId])`). `rating` entero de 1 a 5 (con una restricción `CHECK` en la migración) y `comment` opcional de hasta 500 caracteres. Rutas: `GET` y `PUT /api/businesses/:slug/reviews` (listar y crear o reemplazar la propia) y `GET` y `DELETE /api/businesses/:slug/reviews/me`. El dueño no puede calificar su propio negocio (`403 CANNOT_REVIEW_OWN_BUSINESS`). El autor se publica en `authorLabel`: su nombre visible, nunca su email, y `Vecino` si no cargó nombre.
+  - **Promedio y cantidad:** `ratingAverage` y `ratingCount` salen en el listado, en la ficha y en `GET /api/me/businesses`.
+  - **Orden del listado:** abierto primero, luego distancia (si hay ubicación del visitante), luego **puntaje ponderado** y por último nombre. El puntaje es un promedio bayesiano: `(n · promedio + m · C) / (n + m)` con `m = 5` y `C = 3,5`, y un negocio sin reseñas vale `C`. Está en `backend/src/modules/businesses/domain/business-sorting.ts`.
+- **Motivo:** guardar y opinar son lo que hace volver a un vecino. El promedio simple pone arriba a un negocio con un solo voto de 5 estrellas; el ponderado exige varias reseñas para superar a uno consolidado, y deja a los negocios nuevos en un valor neutro en lugar de castigarlos. La reseña única por usuario evita inflar el puntaje con votos repetidos.
+- **Descartado:**
+  - **Ordenar por promedio simple.** Se manipula con un voto y favorece a lo nuevo sin respaldo.
+  - **Varias reseñas por usuario y negocio.** Un mismo usuario podría inflar el puntaje con votos repetidos.
+  - **Mostrar el email del autor.** Es un dato privado: `authorLabel` usa solo el nombre visible.
+- **Nota:**
+  - Decisión registrada el 11/12/2026, después de implementarse en el Sprint 5.
+  - Amplía el orden de D-61 (que ordenaba por estado y distancia): D-61 sigue vigente y esta decisión suma el puntaje antes del desempate por nombre.
+  - `m` y `C` están como constantes en el código. Si el equipo quiere ajustarlos, se cambian ahí.
+  - Las tablas nuevas llevan RLS como pide D-72.

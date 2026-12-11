@@ -1,6 +1,6 @@
 # AcáNomás — Diseño de la API
 
-Las reglas comunes a todos los endpoints y la lista de endpoints del MVP. El detalle de cada endpoint (campos exactos, ejemplos y errores propios) está en Swagger, en `http://localhost:3000/api/docs`, generado desde el código (D-34).
+Las reglas comunes a todos los endpoints y la lista completa de endpoints de la versión 1.0. El detalle de cada endpoint (campos exactos, ejemplos y errores propios) está en Swagger, en `http://localhost:3000/api/docs`, generado desde el código (D-34).
 
 ## Historial de versiones
 
@@ -20,6 +20,7 @@ Las reglas comunes a todos los endpoints y la lista de endpoints del MVP. El det
 | 0.12 | 03/12/2026 | José | El listado de negocios y la ficha del dueño suman `lat` y `lng` (el pin del mapa). `PATCH /api/businesses/:slug` guarda la ubicación (D-69) |
 | 0.13 | 05/12/2026 | Equipo AcáNomás | Agrega `GET /api/localities` y suma el filtro opcional `locality` más el campo `locality` en `GET /api/businesses` (D-70) |
 | 0.14 | 08/12/2026 | Equipo AcáNomás | Sincroniza roles (`owner`, `customer`, `admin`), favoritos, reseñas, moderación admin, `lat`/`lng` en el alta y baja lógica con `backend/openapi.json` |
+| 1.0 | 11/12/2026 | Equipo AcáNomás | Versión final: los 31 endpoints coinciden con `backend/openapi.json`. Suma `GET /api/businesses/:slug/opening-hours`, el error `RATE_LIMITED` del registro y el orden por puntaje ponderado del listado |
 
 ## Índice
 
@@ -137,7 +138,8 @@ Los usa cualquier endpoint. Ya existen en `backend/src/shared/errors/`.
 | 409 | `CONFLICT` | Choca con algo existente. Cada módulo usa uno más específico, por ejemplo `EMAIL_TAKEN` |
 | 413 | `FILE_TOO_LARGE` | El archivo subido pesa más que el tope (5 MB para la foto, D-68) |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | El archivo subido no es de un formato admitido (D-68) |
-| 429 | `TOO_MANY_REQUESTS` | Demasiados intentos de login (D-10, D-64) |
+| 429 | `TOO_MANY_REQUESTS` | Demasiados intentos de login: 10 fallidos por IP en 15 minutos (D-10, D-64) |
+| 429 | `RATE_LIMITED` | Demasiadas solicitudes de registro: más de 10 por IP en 15 minutos, cuenten o no como exitosas |
 | 500 | `INTERNAL_ERROR` | Error inesperado. El detalle va al log, nunca a la respuesta |
 
 Ejemplo de `VALIDATION_ERROR`:
@@ -163,9 +165,9 @@ Todos los endpoints listados abajo están implementados y documentados en `backe
 | Método y ruta | Qué hace | Historias |
 |---|---|---|
 | `GET /api/health` | Comprueba que la API responde (`200`) | — |
-| `GET /api/businesses` | Listado paginado de negocios aprobados y activos. Filtros: `q` (texto), `category` (slug del rubro), `locality` (slug de la localidad, opcional; D-70), `openNow`, `lat` y `lng` (ubicación del visitante, van juntas). Orden: abiertos primero y los más cercanos (D-61). Incluye estado, distancia, ubicación (`lat` y `lng`; D-69), `locality`, `ratingAverage` y `ratingCount` | US-01 a US-07 |
+| `GET /api/businesses` | Listado paginado de negocios aprobados y activos. Filtros: `q` (texto), `category` (slug del rubro), `locality` (slug de la localidad, opcional; D-70), `openNow`, `lat` y `lng` (ubicación del visitante, van juntas). Orden: abiertos primero, luego los más cercanos, luego el puntaje ponderado de las reseñas (promedio bayesiano con peso 5 y media 3,5) y por último el nombre (D-61). Incluye estado, distancia, ubicación (`lat` y `lng`; D-69), `locality`, `ratingAverage` y `ratingCount` | US-01 a US-07 |
 | `GET /api/businesses/:slug` | Ficha pública: datos, estado actual, hora de cierre o próxima apertura, horario semanal, canales visibles con su enlace (`url`; los ocultos no salen, RN-06), enlace de "Cómo llegar" (`directionsUrl`, `null` sin ubicación; D-67), medios de pago, entregas, foto, `ratingAverage` y `ratingCount` | US-08 a US-11, US-16, US-17 |
-| `GET /api/businesses/:slug/reviews` | Listado paginado de reseñas públicas de un negocio, ordenadas de la más reciente a la más antigua. Incluye `ratingAverage`, `ratingCount` y `authorLabel` anonimizado. `404 BUSINESS_NOT_FOUND` si el negocio no existe | — |
+| `GET /api/businesses/:slug/reviews` | Listado paginado de reseñas públicas de un negocio, ordenadas de la más reciente a la más antigua. Incluye `ratingAverage`, `ratingCount` y `authorLabel` (el nombre visible del autor, nunca su email; `Vecino` si no cargó nombre). `404 BUSINESS_NOT_FOUND` si el negocio no existe | — |
 | `GET /api/categories` | Lista paginada de rubros para el filtro | US-03 |
 | `GET /api/localities` | Listado paginado de localidades, ordenado por provincia y nombre. Incluye `slug`, `name`, `province`, coordenadas de referencia (`lat`, `lng`) y `businessCount` solo de negocios activos (D-70) | — |
 
@@ -202,6 +204,7 @@ Todos responden `401` sin sesión y `403` si la cuenta no tiene rol `owner` ni `
 | `PATCH /api/businesses/:slug` | Edita la ficha: nombre, rubro, descripción, canales y su visibilidad, medios de pago, entregas y ubicación (`lat` y `lng`, van juntas; las dos en `null` la borran; D-69). El slug no cambia (RN-05) | US-15 a US-18 |
 | `DELETE /api/businesses/:slug` | Baja lógica (*soft delete* mediante `deletedAt`) del negocio del dueño. Responde `204`. Deja de aparecer en el directorio público, en moderación y en `/api/me/businesses`, y permite al dueño crear un negocio nuevo | — |
 | `PUT /api/businesses/:slug/photo` | Sube o reemplaza la foto (`multipart/form-data`, campo `photo`, JPG, PNG o WebP de hasta 5 MB). El tipo se decide por el contenido del archivo, no por su nombre. Devuelve `{ photoUrl }`. `400 PHOTO_REQUIRED`, `413 FILE_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE` (D-68) | US-19 |
+| `GET /api/businesses/:slug/opening-hours` | Devuelve el horario semanal (los 7 días con sus turnos) para el editor del panel, con la misma forma que `schedule` de la ficha pública. Funciona con cualquier estado de moderación, para que el dueño cargue sus horarios antes de publicarse | US-21 |
 | `PUT /api/businesses/:slug/opening-hours` | Reemplaza el horario semanal completo: siempre los 7 días. Valida hasta dos turnos por día y sin superposición (los nocturnos cuentan hasta el día siguiente). Devuelve el horario, igual que `schedule` de la ficha pública (D-66) | US-21, US-22 |
 | `GET /api/businesses/:slug/status` | Cómo figura el negocio ahora, visto por el dueño: `state`, hora de cierre o próxima apertura, `reason` (el motivo), `isPaused` y `closedToday` (D-66) | US-25 |
 | `PUT /api/businesses/:slug/closed-today` | Marca "hoy no abro" con la fecha local de hoy en la localidad. Devuelve el estado nuevo (D-66) | US-23 |
@@ -221,7 +224,7 @@ Todos responden `401` sin sesión y `403 FORBIDDEN` si la cuenta no tiene rol `a
 
 **Por qué "hoy no abro" y la pausa tienen su propia ruta:** son acciones de un botón, no campos de un formulario. `PUT` los activa y `DELETE` los desactiva, y repetir la misma petición deja el mismo resultado. "Hoy no abro" además necesita que el servidor calcule la fecha local de la localidad, y eso no lo manda el frontend.
 
-**Qué no tiene endpoint:** "Copiar un horario al resto de los días" (US-22) se resuelve en el panel y se guarda con `PUT /opening-hours`. Leer el horario para el editor tampoco: el panel usa `schedule` de `GET /api/businesses/:slug` (D-66). La vista previa de la ficha (US-20) también es solo del panel.
+**Qué no tiene endpoint:** "Copiar un horario al resto de los días" (US-22) se resuelve en el panel y se guarda con `PUT /opening-hours`. La vista previa de la ficha (US-20) también es solo del panel.
 
 ---
 
