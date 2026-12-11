@@ -4,13 +4,13 @@ Directorio web de negocios locales: los vecinos encuentran comercios de su local
 
 ## Estado
 
-Post-MVP y **Sprint 5 completos**. El proyecto está listo para el despliegue (**EP-06**): cuenta con API REST, web pública, panel de dueños y moderación de administradores, pruebas unitarias y de punta a punta.
+**Versión 1.0.** El MVP, el Sprint 5 y la épica de calidad y entrega (EP-06) están completos: API REST, web pública, panel de dueños con moderación de administradores, pruebas unitarias, de integración y de punta a punta, y despliegue en Supabase, Render y Vercel. Qué hace el sistema: [ERS](docs/ers.md). Cómo se pone en línea: [guía de despliegue](docs/guia-de-despliegue.md).
 
 ## Qué incluye hoy
 
 El repositorio reúne tres aplicaciones independientes:
 
-- **API (`backend/`):** autenticación con cookie `httpOnly` y roles (`owner`, `customer`, `admin`), catálogo público con localidades, rubros, horarios y cercanía, favoritos, reseñas con puntaje ponderado, moderación de comercios, baja lógica (*soft delete*), fotos en formato WebP (en disco local o Supabase Storage) y avisos por correo (consola o Resend).
+- **API (`backend/`):** autenticación con cookie `httpOnly` y roles (`owner`, `customer`, `admin`), catálogo público con localidades, rubros, horarios y cercanía, favoritos, reseñas con puntaje ponderado, moderación de comercios, baja lógica (*soft delete*), fotos JPG, PNG o WebP de hasta 5 MB (en disco local o Supabase Storage) y avisos por correo (consola o Resend).
 - **Web pública (`web/`):** buscador de negocios por localidad, rubro, texto y filtro "abiertos ahora", mapa interactivo, ficha pública con canales de contacto y horarios, modal flotante de acceso para vecinos, favoritos en `/guardados` y reseñas con estrellas.
 - **Panel (`panel/`):** gestión del comercio para dueños (alta y edición de ficha con pin en el mapa, foto, horario semanal, "hoy no abro", pausa y baja lógica) y pantalla de moderación para administradores en `/admin/solicitudes`.
 
@@ -20,7 +20,7 @@ El repositorio reúne tres aplicaciones independientes:
 - **Web pública:** Next.js, React, Tailwind CSS, Leaflet y TypeScript (D-27)
 - **Panel:** Vite, React, React Router, Tailwind CSS, Leaflet y TypeScript (SPA)
 - **Base de datos:** PostgreSQL 17 con Prisma
-- **Almacenamiento y correos:** disco local o Supabase Storage para fotos WebP; consola o Resend para correos transaccionales
+- **Almacenamiento y correos:** disco local o Supabase Storage para las fotos; consola o Resend para correos transaccionales
 - **Desarrollo local:** Docker para PostgreSQL y, de forma opcional, para las tres aplicaciones (D-26, D-33)
 - **Pruebas:** Vitest (unitarias e integración) y Playwright (pruebas de punta a punta en `web/` y `panel/`)
 
@@ -30,8 +30,35 @@ El repositorio reúne tres aplicaciones independientes:
 backend/   API REST (código en src/, pruebas en tests/, base de datos en prisma/)
 web/       Web pública con Next.js (D-27)
 panel/     Panel del dueño y moderación admin, SPA con Vite y React
-docs/      ERS, decisiones, épicas e historias, modelo de datos, diseño de la API, diseño visual y escenarios de Postman (D-35)
+docs/      ERS, decisiones, épicas e historias, modelo de datos, diseño de la API, diseño visual, despliegue, guion de la demo y escenarios de Postman (D-35)
 ```
+
+## Cómo se usa
+
+| Quién | Qué hace | Dónde |
+|---|---|---|
+| **Visitante** | Busca por texto, rubro y localidad, filtra "abierto ahora", ordena por cercanía, mira el mapa y abre la ficha para contactar al negocio por WhatsApp o Instagram | Web pública |
+| **Vecino** | Con una cuenta guarda favoritos (`/guardados`) y deja reseñas de 1 a 5 estrellas | Web pública |
+| **Dueño** | Crea su ficha con foto y ubicación, carga el horario semanal y marca "hoy no abro" o pausa. La ficha se publica cuando un administrador la aprueba | Panel |
+| **Administrador** | Aprueba o rechaza las fichas en `/admin/solicitudes` | Panel |
+
+Para probarlo sin crear cuentas, usar las del [seed](#cuentas-del-seed). El guion de la demostración está en [docs/demo.md](docs/demo.md).
+
+## Capturas
+
+Capturas del diseño de referencia (el mockup, [D-38](docs/decisiones.md)); las pantallas de la app lo siguen. Las demás pantallas están en [docs/mockup/README.md](docs/mockup/README.md).
+
+| Listado de negocios | Ficha de un negocio |
+|---|---|
+| ![Listado de negocios con filtros](docs/mockup/capturas/inicio-y-listado.jpg) | ![Ficha de un negocio con horario y contacto](docs/mockup/capturas/ficha.jpg) |
+
+| Panel del dueño | Horarios del dueño |
+|---|---|
+| ![Panel del dueño con el estado del negocio](docs/mockup/capturas/panel.jpg) | ![Editor del horario semanal](docs/mockup/capturas/panel-horarios.jpg) |
+
+| Listado en celular | Administración |
+|---|---|
+| ![Listado de negocios en celular](docs/mockup/capturas/inicio-y-listado-movil.jpg) | ![Pantalla de administración](docs/mockup/capturas/admin.jpg) |
 
 ## Requisitos
 
@@ -166,7 +193,7 @@ El detalle completo y los valores de ejemplo están en [`backend/.env.example`](
 | `CORS_ORIGINS` | Orígenes públicos de `web` y `panel` separados por coma | Orígenes habilitados para llamar a la API con cookies (D-28) |
 | `TRUST_PROXY` | `1` (por defecto en producción) | Cantidad de proxies inversos delante de la API (Express `trust proxy`) |
 | `COOKIE_SAME_SITE` | `lax` (o `none` con HTTPS si web, panel y API usan dominios distintos) | Política `SameSite` de la cookie `session` |
-| `STORAGE_DRIVER` | `supabase` | Guarda las fotos WebP en Supabase Storage (D-14). Requiere `SUPABASE_URL`, `SUPABASE_STORAGE_BUCKET` y `SUPABASE_SERVICE_ROLE_KEY` |
+| `STORAGE_DRIVER` | `supabase` | Guarda las fotos en Supabase Storage (D-14). Requiere `SUPABASE_URL`, `SUPABASE_STORAGE_BUCKET` y `SUPABASE_SERVICE_ROLE_KEY` |
 | `EMAIL_DRIVER` | `resend` | Envía avisos por correo con Resend. Requiere `EMAIL_FROM`, `RESEND_API_KEY`, `ADMIN_NOTIFICATION_EMAIL` y `PANEL_URL` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Credenciales del admin inicial | Opcionales para `npm run db:bootstrap` (si se define una, ambas son obligatorias; `ADMIN_NAME` toma `"Administrador"` por defecto) |
 
@@ -184,6 +211,8 @@ En desarrollo, las dos apps llaman a la API en `http://localhost:3000/api` sin c
 - [Épicas e historias](docs/epicas-e-historias.md)
 - [Modelo de datos](docs/diagramas/modelo-de-datos.md)
 - [Diseño de la API](docs/api.md)
+- [Guía de despliegue](docs/guia-de-despliegue.md)
+- [Presentación final y guion de la demo](docs/demo.md)
 - [Diseño visual: mockup y tokens](docs/diseno.md)
 - [Referencia del mockup: capturas de cada pantalla](docs/mockup/README.md)
 - [Entorno local: el día a día](docs/entorno-local.md)
