@@ -6,6 +6,23 @@ Directorio web de negocios locales: los vecinos encuentran comercios de su local
 
 **Versión 1.0.** El MVP, el Sprint 5 y la épica de calidad y entrega (EP-06) están completos: API REST, web pública, panel de dueños con moderación de administradores, pruebas unitarias, de integración y de punta a punta, y despliegue en Supabase, Render y Vercel. Qué hace el sistema: [ERS](docs/ers.md). Cómo se pone en línea: [guía de despliegue](docs/guia-de-despliegue.md).
 
+## Aplicación en línea
+
+Las tres piezas están desplegadas y funcionando:
+
+| Pieza | URL | Hosting |
+|---|---|---|
+| Web pública | [acanomas-web.vercel.app](https://acanomas-web.vercel.app) | Vercel |
+| Panel del dueño | [acanomas-panel.vercel.app](https://acanomas-panel.vercel.app) | Vercel |
+| API | [acanomas-api.onrender.com/api](https://acanomas-api.onrender.com/api) | Render |
+
+La base de datos y las fotos están en Supabase (D-71).
+
+Dos cosas para tener en cuenta al probarla:
+
+- La API usa el plan gratuito de Render, que suspende el servicio cuando no se usa. El primer pedido después de un rato puede tardar unos segundos mientras se despierta. Para comprobar que está arriba, `GET /api/health` responde `{"status":"ok"}`.
+- Swagger solo se publica en desarrollo (`http://localhost:3000/api/docs`). En producción la documentación interactiva está apagada.
+
 ## Qué incluye hoy
 
 El repositorio reúne tres aplicaciones independientes:
