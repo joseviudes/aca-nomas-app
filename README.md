@@ -71,7 +71,7 @@ Los comandos funcionan en PowerShell, en Git Bash y en Linux o macOS.
    ```
    docker compose ps
    ```
-4. Crear el archivo de variables de entorno. Los valores de ejemplo ya apuntan a la base del paso 2, así que no hace falta cambiarlos en desarrollo:
+4. Crear el archivo de variables de entorno de la API. Los valores de ejemplo ya apuntan a la base del paso 2, así que no hace falta cambiarlos en desarrollo. Qué significa cada variable: [Variables de entorno](#variables-de-entorno).
    ```
    cp backend/.env.example backend/.env
    ```
@@ -93,7 +93,7 @@ Los comandos funcionan en PowerShell, en Git Bash y en Linux o macOS.
    npm run dev
    ```
    Para comprobar que anda, abrir `http://localhost:3000/api/health`. Tiene que responder `{"status":"ok"}`. Todos los endpoints, para verlos y probarlos, están en **Swagger**: `http://localhost:3000/api/docs` (D-34).
-9. Levantar la web y el panel, cada uno en otra terminal y desde la raíz del repositorio. No necesitan configuración adicional: ya apuntan a la API del paso 8.
+9. Levantar la web y el panel, cada uno en otra terminal y desde la raíz del repositorio. No necesitan configuración adicional en desarrollo: ya apuntan a la API del paso 8 (si querés cambiar algo, ver [Variables de entorno](#variables-de-entorno)).
    ```
    cd web
    npm install
@@ -165,9 +165,39 @@ Tanto la web pública como el panel tienen pruebas de punta a punta con Playwrig
 
 Requieren la base de datos y la API levantadas (y los navegadores de Playwright instalados con `npx playwright install` la primera vez). Cada PR corre en GitHub Actions `lint`, `format:check`, `typecheck`, `test` y `build` de las tres apps, además de las pruebas de punta a punta (D-56). Cómo correrlas en local: [docs/entorno-local.md](docs/entorno-local.md#pruebas-de-punta-a-punta-de-la-web).
 
-## Variables de entorno en producción
+## Variables de entorno
 
-El detalle completo y los valores de ejemplo están en [`backend/.env.example`](backend/.env.example). Nunca subir secretos ni archivos `.env` al repositorio.
+Las variables de entorno son valores de configuración (la dirección de la base, claves, URLs) que se leen de un archivo en vez de escribirse en el código. Cada app tiene el suyo, con un `.env.example` de muestra que dice para qué sirve cada variable. Nunca subir secretos ni archivos `.env` al repositorio.
+
+| App | Archivo de muestra | Se copia a | En desarrollo |
+|---|---|---|---|
+| API | [`backend/.env.example`](backend/.env.example) | `backend/.env` | **Copiarlo** antes de levantar la API (paso 4) |
+| Web pública | [`web/.env.example`](web/.env.example) | `web/.env.local` | Opcional: sin el archivo usa los mismos valores del ejemplo |
+| Panel | [`panel/.env.example`](panel/.env.example) | `panel/.env.local` | Opcional: sin el archivo usa los mismos valores del ejemplo |
+
+### En desarrollo
+
+Con copiar `backend/.env.example` alcanza: los valores de ejemplo funcionan tal cual con la base de Docker. Estas son las que importan:
+
+| Variable | App | Valor de ejemplo | Para qué |
+|---|---|---|---|
+| `DATABASE_URL` | API | `postgresql://postgres:postgres@localhost:5433/aca_nomas` | Conexión a la base de Docker (puerto `5433`) |
+| `PORT` | API | `3000` | Puerto de la API |
+| `CORS_ORIGINS` | API | `http://localhost:3001,http://localhost:3002` | Orígenes de la web y del panel que pueden llamar a la API |
+| `NEXT_PUBLIC_API_URL` | Web | `http://localhost:3000/api` | Dirección de la API, con `/api` y sin `/` final |
+| `NEXT_PUBLIC_PANEL_URL` | Web | `http://localhost:3002` | Dirección del panel (enlaces de ingreso y registro) |
+| `VITE_API_URL` | Panel | `http://localhost:3000/api` | Dirección de la API, con `/api` y sin `/` final |
+| `VITE_WEB_URL` | Panel | `http://localhost:3001` | Dirección de la web pública |
+
+El resto de las variables de `backend/.env.example` (`JWT_SECRET`, `STORAGE_DRIVER`, `EMAIL_DRIVER`, etc.) están comentadas porque en desarrollo no hacen falta: las fotos se guardan en el disco y los correos se imprimen en la consola.
+
+Todo lo que empieza con `NEXT_PUBLIC_` o `VITE_` llega al navegador: nunca poner secretos ahí.
+
+### En producción
+
+Estos son los valores recomendados para el despliegue. Cómo cargarlos en Render, Vercel y Supabase: [guía de despliegue](docs/guia-de-despliegue.md).
+
+**API (`backend/`)**
 
 | Variable | Valor recomendado en producción | Para qué |
 |---|---|---|
@@ -180,6 +210,18 @@ El detalle completo y los valores de ejemplo están en [`backend/.env.example`](
 | `STORAGE_DRIVER` | `supabase` | Guarda las fotos en Supabase Storage (D-14). Requiere `SUPABASE_URL`, `SUPABASE_STORAGE_BUCKET` y `SUPABASE_SERVICE_ROLE_KEY` |
 | `EMAIL_DRIVER` | `resend` | Envía avisos por correo con Resend. Requiere `EMAIL_FROM`, `RESEND_API_KEY`, `ADMIN_NOTIFICATION_EMAIL` y `PANEL_URL` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Credenciales del admin inicial | Opcionales para `npm run db:bootstrap` (si se define una, ambas son obligatorias; `ADMIN_NAME` toma `"Administrador"` por defecto) |
+
+**Web pública (`web/`) y panel (`panel/`)**
+
+En producción estas variables son obligatorias: sin ellas, la web no compila y el panel no arranca.
+
+| Variable | App | Valor en producción | Para qué |
+|---|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Web | URL pública de la API, con `/api` y sin `/` final | Dirección de la API que usa el navegador |
+| `NEXT_PUBLIC_PANEL_URL` | Web | URL pública del panel, sin `/` final | Enlaces de ingreso y registro |
+| `API_INTERNAL_URL` | Web | Opcional. Dirección de la API vista desde el servidor de Next | Solo si el servidor ve la API en otra dirección que el navegador (por ejemplo, dentro de Docker) |
+| `VITE_API_URL` | Panel | URL pública de la API, con `/api` y sin `/` final | Dirección de la API |
+| `VITE_WEB_URL` | Panel | URL pública de la web, sin `/` final | Enlaces a las fichas públicas |
 
 ## Web pública y panel
 
