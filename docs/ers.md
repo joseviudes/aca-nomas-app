@@ -11,6 +11,7 @@
 | 0.5 | 06/11/2026 | Tobias | El equipo pasa a ser de cinco personas |
 | 0.6 | 06/11/2026 | Tobias | RF-08: la ficha pública está en `/negocios/[slug]` y la API en `/api/businesses/:slug` (D-29) |
 | 0.7 | 05/12/2026 | Equipo AcáNomás | Sección 9: aclara que el soporte de múltiples localidades ya fue incorporado en el backend (D-70) |
+| 1.0 | 11/12/2026 | Equipo AcáNomás | Versión final con lo realmente construido. Suma al alcance las cuentas de vecinos, favoritos, reseñas, moderación por administradores, baja lógica, varias localidades y avisos por correo (RF-27 a RF-36, RN-11 a RN-14, RNF-13). Actualiza RF-05, RF-13, RF-14, RF-15, RN-07, RN-08, el glosario, los usuarios, las interfaces externas, el stack y los diagramas. Reordena la sección 9 y cierra las decisiones pendientes de la sección 10 |
 
 ---
 
@@ -22,7 +23,7 @@ Este documento describe qué es AcáNomás, para quién es y qué debe hacer el 
 ### 1.2 Alcance
 AcáNomás es un directorio web de los negocios y emprendimientos de una localidad (inicialmente Mantilla, Corrientes). Permite a los vecinos encontrar lo que necesitan cerca, saber si está **abierto ahora** y contactar al negocio por WhatsApp o Instagram. Permite a los dueños cargar y mantener su propia ficha y sus horarios.
 
-**Incluye (MVP):** exploración y búsqueda, ficha de negocio, mapa, cuentas de dueños, gestión de ficha y fotos, gestión de horarios.
+**Incluye (versión 1.0):** exploración y búsqueda por localidad, ficha de negocio, mapa, cuentas de dueños y de vecinos, gestión de ficha y fotos, gestión de horarios, favoritos, reseñas con puntaje, moderación de fichas por administradores y avisos por correo.
 **No incluye:** ver sección 9.
 
 ### 1.3 Problema que resuelve
@@ -37,29 +38,36 @@ AcáNomás es un directorio web de los negocios y emprendimientos de una localid
 |---|---|
 | Negocio (`business`) | Comercio o emprendimiento publicado en el directorio |
 | Ficha (`listing`) | Página pública con la información de un negocio |
-| Dueño (`owner`) | Usuario que administra uno o más negocios |
+| Dueño (`owner`) | Usuario que administra un negocio activo (D-65) |
+| Vecino (`customer`) | Usuario con cuenta que guarda favoritos y deja reseñas |
+| Administrador (`admin`) | Usuario que modera las fichas nuevas y las que se editan después de un rechazo |
+| Favorito (`favorite`) | Negocio que un vecino guarda para encontrarlo después |
+| Reseña (`review`) | Puntaje de 1 a 5 estrellas con un comentario opcional que un usuario deja sobre un negocio |
+| Moderación | Revisión de una ficha por un administrador antes de publicarla. Estado de aprobación (`approvalStatus`): `pending`, `approved` o `rejected` |
+| Baja lógica (*soft delete*) | Borrado que conserva el registro y lo marca con `deletedAt`, sin mostrarlo |
 | Visitante | Persona que navega el directorio sin cuenta |
 | Rubro (`category`) | Categoría del negocio (comida, indumentaria, etc.) |
 | Localidad (`locality`) | Ciudad o pueblo al que pertenece un negocio |
 | Abierto ahora (`isOpenNow`) | Estado calculado a partir de los horarios y la hora local |
 | Turno | Rango horario de atención dentro de un día |
 | Slug | Identificador legible del negocio usado en la URL |
-| MVP | Primera versión entregable del producto |
+| MVP | Primera versión entregable del producto. La versión 1.0 de este documento lo amplía con lo construido en el Sprint 5 |
 
 ---
 
 ## 2. Descripción general
 
 ### 2.1 Perspectiva del producto
-Tres componentes: una **web pública** para visitantes, un **panel** para dueños y una **API REST** que sirve a ambos y accede a la base de datos (ver diagrama de contexto, sección 8).
+Tres componentes: una **web pública** para visitantes y vecinos, un **panel** para dueños y administradores, y una **API REST** que sirve a ambos y accede a la base de datos, a las fotos y al envío de correos (ver diagrama de contexto, sección 8).
 
 ### 2.2 Usuarios
 
 | Usuario | Descripción | Necesidad principal |
 |---|---|---|
 | **Visitante** | Vecino que busca algo cerca. No necesita cuenta | Encontrar rápido y saber si puede ir ya |
-| **Dueño** | Emprendedor o comerciante con cuenta | Aparecer cuando lo buscan, sin saber de tecnología |
-| **Administrador** | Gestiona el sistema | Fuera del MVP |
+| **Vecino** | Visitante con cuenta (`customer`). Se registra en la web | Guardar sus negocios favoritos y opinar sobre ellos |
+| **Dueño** | Emprendedor o comerciante con cuenta (`owner`) | Aparecer cuando lo buscan, sin saber de tecnología |
+| **Administrador** | Cuenta de equipo (`admin`), creada con el script de datos iniciales | Revisar las fichas nuevas antes de que se publiquen |
 
 ### 2.3 Restricciones
 - Plazo: entrega a mediados de diciembre de 2026.
@@ -74,7 +82,7 @@ Tres componentes: una **web pública** para visitantes, un **panel** para dueño
 - Los enlaces a WhatsApp, Instagram y mapas dependen de servicios externos.
 
 ### 2.5 Prioridad de los requisitos
-Todos los requisitos listados pertenecen al MVP. La prioridad (Alta, Media) indica **el orden de construcción y qué se recorta último** si el plazo se complica; no divide el MVP en dos.
+Todos los requisitos listados están construidos. La prioridad (Alta, Media) indica **el orden de construcción y qué se recorta último** si el plazo se complica; no divide el MVP en dos.
 
 ---
 
@@ -88,7 +96,7 @@ Todos los requisitos listados pertenecen al MVP. La prioridad (Alta, Media) indi
 | RF-02 | El visitante podrá buscar por texto | Alta | Busca en nombre y descripción sin distinguir mayúsculas ni tildes |
 | RF-03 | El visitante podrá filtrar por rubro | Alta | Solo se listan negocios del rubro elegido |
 | RF-04 | El visitante podrá filtrar por "abierto ahora" | Alta | Solo se listan negocios cuyo estado calculado es abierto |
-| RF-05 | El listado se ordenará con los abiertos primero y luego por cercanía | Alta | Sin ubicación del visitante, el desempate es por nombre |
+| RF-05 | El listado se ordenará con los abiertos primero, luego por cercanía y luego por puntaje de las reseñas | Alta | Orden: abierto, distancia (si hay ubicación), puntaje ponderado y nombre. El puntaje ponderado usa un promedio bayesiano (peso 5, media 3,5): un negocio sin reseñas queda en el valor neutro y uno con un solo voto perfecto no supera a uno consolidado |
 | RF-06 | El sistema mostrará la distancia al visitante si este concede su ubicación | Media | Menos de 1 km se muestra en metros; si no, en km con un decimal |
 | RF-07 | El sistema mostrará los negocios en un mapa | Media | Cada negocio es un pin que indica abierto o cerrado; al tocarlo se abre su ficha |
 
@@ -106,9 +114,9 @@ Todos los requisitos listados pertenecen al MVP. La prioridad (Alta, Media) indi
 
 | ID | Requisito | Prioridad | Criterio de aceptación |
 |---|---|---|---|
-| RF-13 | El dueño podrá registrarse con email y contraseña | Alta | Email único; contraseña con al menos 8 caracteres; guardada con hash |
-| RF-14 | El dueño podrá iniciar y cerrar sesión | Alta | Credenciales inválidas devuelven error genérico; hay límite de intentos |
-| RF-15 | Las operaciones del panel requerirán sesión válida | Alta | Sin sesión: 401. Sobre una ficha ajena: 403 |
+| RF-13 | El dueño podrá registrarse con email y contraseña | Alta | Email único; contraseña de 8 a 72 caracteres, guardada con hash; el registro público admite los roles `owner` y `customer`, nunca `admin`; hay un límite de 10 registros por IP cada 15 minutos |
+| RF-14 | El dueño podrá iniciar y cerrar sesión | Alta | Credenciales inválidas devuelven error genérico; hay un límite de 10 intentos fallidos por IP cada 15 minutos |
+| RF-15 | Las operaciones del panel requerirán sesión válida | Alta | Sin sesión: 401. Con un rol que no corresponde o sobre una ficha ajena: 403 |
 
 ### EP-04 Gestión de la ficha
 
@@ -131,6 +139,21 @@ Todos los requisitos listados pertenecen al MVP. La prioridad (Alta, Media) indi
 | RF-25 | El dueño podrá pausar el negocio (vacaciones) hasta reactivarlo | Alta | Un negocio pausado aparece como pausado y nunca como abierto |
 | RF-26 | El panel mostrará el estado actual del negocio | Media | Indica abierto, cerrado, no abre hoy o pausado, con el motivo |
 
+### Ampliaciones del Sprint 5 (posteriores al MVP)
+
+| ID | Requisito | Prioridad | Criterio de aceptación |
+|---|---|---|---|
+| RF-27 | El vecino podrá registrarse e iniciar sesión desde la web | Alta | Un modal de acceso crea una cuenta con rol `customer`. El mismo inicio de sesión sirve para los tres roles |
+| RF-28 | El vecino podrá guardar y quitar negocios de sus favoritos | Media | Guardar dos veces no duplica; quitar un negocio que no estaba guardado no da error |
+| RF-29 | El vecino verá sus favoritos en una pantalla propia | Media | `/guardados` lista los negocios guardados, del más reciente al más antiguo, con paginación |
+| RF-30 | El usuario con sesión podrá dejar, cambiar y borrar su reseña de un negocio | Media | Una reseña por usuario y negocio; puntaje entero de 1 a 5; comentario opcional de hasta 500 caracteres |
+| RF-31 | La ficha mostrará el promedio y la cantidad de reseñas, y la lista de reseñas | Media | Las reseñas se ordenan de la más reciente a la más antigua; el autor se muestra con su nombre visible (`authorLabel`), nunca con su email, y como `Vecino` si no cargó nombre; el listado también trae el promedio y la cantidad |
+| RF-32 | El administrador podrá revisar las fichas de comercios | Alta | `/admin/solicitudes` lista por estado (pendientes por defecto, aprobadas o rechazadas) |
+| RF-33 | El administrador podrá aprobar o rechazar una ficha | Alta | Aprobar la publica y borra el motivo previo; rechazar guarda un motivo opcional. Solo los administradores acceden (403 para el resto) |
+| RF-34 | El sistema avisará por correo los pasos de la moderación | Media | Al administrador, cuando llega una ficha nueva o una rechazada editada de nuevo; al dueño, cuando la ficha se aprueba, se rechaza o se da de baja tras estar publicada. Si el proveedor de correo falla, la operación no se revierte |
+| RF-35 | El dueño podrá dar de baja su negocio | Media | Es una baja lógica (`deletedAt`): deja de verse en el directorio, en la moderación y en el panel, y el dueño puede crear otro negocio |
+| RF-36 | El visitante podrá elegir la localidad | Media | `GET /api/localities` lista las localidades con su cantidad de negocios activos; el listado filtra por `locality`. El seed trae 10 localidades de Corrientes (D-70) |
+
 ---
 
 ## 4. Reglas de negocio
@@ -144,9 +167,13 @@ Todos los requisitos listados pertenecen al MVP. La prioridad (Alta, Media) indi
 | **RN-05** | El slug se genera a partir del nombre, es único y no cambia aunque se edite el nombre |
 | **RN-06** | Los canales de contacto son opcionales y el dueño decide cuáles son públicos |
 | **RN-07** | Un dueño solo puede modificar sus propios negocios |
-| **RN-08** | Las fichas nuevas se publican de inmediato (sin aprobación en el MVP) |
+| **RN-08** | Las fichas nuevas nacen en estado `pending` y solo se publican cuando un administrador las aprueba. Una ficha rechazada vuelve a `pending` cuando el dueño la edita. *(Reemplaza la regla del MVP, que las publicaba de inmediato)* |
 | **RN-09** | La distancia se calcula entre la ubicación del visitante y la del negocio (fórmula de Haversine) |
 | **RN-10** | `isOpenNow` es una función pura: recibe horarios, fecha/hora actual y zona horaria, y no lee el reloj del sistema |
+| **RN-11** | Un usuario deja una sola reseña por negocio: volver a calificar la reemplaza. El dueño no puede calificar su propio negocio |
+| **RN-12** | El directorio público solo muestra negocios aprobados y no dados de baja |
+| **RN-13** | Un dueño tiene un solo negocio activo a la vez (D-65). Al darlo de baja puede crear otro |
+| **RN-14** | El registro público no crea administradores: la cuenta de administrador inicial se carga con el script de datos iniciales (`db:bootstrap`) |
 
 ---
 
@@ -157,12 +184,13 @@ Todos los requisitos listados pertenecen al MVP. La prioridad (Alta, Media) indi
 | RNF-01 | Usabilidad | Diseño responsive, pensado primero para celular, con poco texto en pantalla |
 | RNF-02 | Accesibilidad | Contraste suficiente, navegación por teclado y etiquetas en los controles (objetivo WCAG AA básico) |
 | RNF-03 | Rendimiento | El listado responde en menos de 500 ms con 500 negocios (valor a validar) |
-| RNF-04 | Seguridad | Contraseñas con bcrypt; JWT en cookie `httpOnly`; límite de intentos de login; `helmet`; CORS restringido; validación de toda entrada con Zod |
+| RNF-04 | Seguridad | Contraseñas con bcrypt; JWT en cookie `httpOnly`; límite de intentos de login y de registro; `helmet`; CORS restringido; validación de toda entrada con Zod; seguridad a nivel de fila (RLS) en todas las tablas (D-72) |
 | RNF-05 | Seguridad | Sin secretos en el repositorio; `.env` ignorado y `.env.example` de muestra |
 | RNF-06 | Datos | Solo datos ficticios en el repositorio y el seed |
 | RNF-07 | Mantenibilidad | Arquitectura por capas, organizada en módulos, con puertos y adaptadores en los bordes |
 | RNF-08 | Mantenibilidad | ESLint, Prettier, commits convencionales y revisión de PR obligatoria |
-| RNF-09 | Calidad | Pruebas unitarias de las reglas de negocio (Vitest), pruebas de integración de la API (Supertest), escenarios de la API en Postman y flujos principales end-to-end (Playwright) |
+| RNF-09 | Calidad | Pruebas unitarias de las reglas de negocio (Vitest), pruebas de integración de la API (Supertest), escenarios de la API en Postman y flujos principales end-to-end (Playwright) en la web y en el panel. La CI las corre en cada PR (D-56) |
+| RNF-13 | Despliegue | Staging y producción en Supabase (base y fotos), Render (API) y Vercel (web y panel), desplegados desde `main` (D-71, D-76). Guía en `docs/guia-de-despliegue.md` |
 | RNF-10 | Portabilidad | Entorno de desarrollo reproducible con Docker |
 | RNF-11 | Interoperabilidad | Errores con formato `{ error: { code, message, details } }`; paginación con `page` y `limit`; fechas en ISO 8601 UTC |
 | RNF-12 | Idioma | Interfaz solo en español |
@@ -179,14 +207,18 @@ Todos los requisitos listados pertenecen al MVP. La prioridad (Alta, Media) indi
 | OpenStreetMap + Leaflet | Mapa público y selector de ubicación del dueño |
 | API de geolocalización del navegador | Ubicación del visitante, con su permiso |
 | Supabase (PostgreSQL y Storage) | Base de datos y fotos en staging y producción |
+| Resend | Correos de moderación en producción; en desarrollo se imprimen en la consola (D-73) |
+| Render y Vercel | Hosting de la API y de las dos apps web (D-71) |
 
 ---
 
 ## 7. Stack y arquitectura (resumen)
 
 - **Backend:** Node.js, Express 5, TypeScript, Zod, Prisma.
-- **Base de datos:** PostgreSQL. Local con Docker en desarrollo y pruebas; Supabase en staging y producción, usado solo como base de datos.
+- **Frontend:** web pública con Next.js (D-27) y panel con Vite, React y React Router (D-32), con Tailwind CSS y Leaflet.
+- **Base de datos:** PostgreSQL. Local con Docker en desarrollo y pruebas; Supabase en staging y producción, como base de datos y para las fotos (D-04, D-68).
 - **Calidad:** Vitest, Supertest, Postman, Playwright, ESLint, Prettier, GitHub Actions.
+- **Contrato:** la API se documenta con OpenAPI y Swagger generados desde los esquemas Zod (`backend/openapi.json`, D-34 y D-57). El detalle de los endpoints está en `docs/api.md`.
 - **Arquitectura:** monolito modular con arquitectura en capas (controllers → services → repositories), con inversión de dependencias en los bordes mediante puertos (`shared/ports`) y adaptadores (`infrastructure`).
 - Detalle y motivos: ver `docs/decisiones.md`.
 
@@ -199,11 +231,14 @@ Todos los requisitos listados pertenecen al MVP. La prioridad (Alta, Media) indi
 ```mermaid
 flowchart LR
   V([Visitante]) --> W[Web pública]
+  C([Vecino]) --> W
   O([Dueño]) --> P[Panel del dueño]
+  AD([Administrador]) --> P
   W --> A[API REST]
   P --> A
   A --> DB[(PostgreSQL)]
   A --> S[Almacenamiento de fotos]
+  A -.-> E[Correo con Resend]
   W -.-> G[Geolocalización del navegador]
   W -.-> M[Mapa OpenStreetMap]
   W -.-> L[Enlaces a WhatsApp, Instagram y mapas]
@@ -214,7 +249,9 @@ flowchart LR
 ```mermaid
 flowchart LR
   V([Visitante])
+  C([Vecino])
   O([Dueño])
+  AD([Administrador])
   subgraph sistema["AcáNomás"]
     UC1("Buscar y filtrar negocios")
     UC2("Ver mapa")
@@ -227,8 +264,13 @@ flowchart LR
     UC9("Ubicar negocio en el mapa")
     UC10("Gestionar horarios")
     UC11("Marcar hoy no abro o pausar")
+    UC12("Guardar favoritos")
+    UC13("Dejar una reseña")
+    UC14("Aprobar o rechazar fichas")
   end
   V --> UC1 & UC2 & UC3
+  C --> UC1 & UC3 & UC12 & UC13
+  AD --> UC14
   UC3 -. incluye .-> UC4
   O --> UC5 & UC6 & UC7 & UC10 & UC11
   UC7 -. incluye .-> UC8 & UC9
@@ -251,11 +293,11 @@ flowchart TD
 
 ---
 
-## 9. Fuera del MVP
+## 9. Fuera de la versión 1.0
 
-Cartel con QR para compartir, métricas para el dueño, ferias y eventos, cuentas de vecinos y favoritos, enlace mágico por email, varias localidades, panel de administración, aprobación de fichas, administración de rubros, días especiales y feriados en los horarios, changas y oficios, bot de WhatsApp y búsqueda con IA.
+Cartel con QR para compartir, métricas para el dueño, ferias y eventos, enlace mágico por email, administración de rubros desde un panel (los rubros se cargan por seed y por el script de datos iniciales), días especiales y feriados en los horarios, changas y oficios, varios negocios por dueño, bot de WhatsApp y búsqueda con IA.
 
-> **Nota:** el soporte de múltiples localidades (`GET /api/localities`, filtro `locality` en `GET /api/businesses` y metadatos geográficos en `localities`) ya fue incorporado en el backend (D-70).
+Quedaron dentro de la versión 1.0, aunque el MVP las dejaba afuera: cuentas de vecinos, favoritos, reseñas, varias localidades (D-70), administración con aprobación de fichas y avisos por correo (secciones 3 y 4).
 
 ---
 
@@ -263,12 +305,12 @@ Cartel con QR para compartir, métricas para el dueño, ferias y eventos, cuenta
 
 La lista al día, con el valor por defecto y el estado de cada tema, está en **D-20** de [`docs/decisiones.md`](decisiones.md#d-20-decisiones-diferidas). Se mantiene en un solo lugar para que no haya dos versiones distintas.
 
-Las que afectan a los requisitos de este documento:
+Estado de los temas que afectaban a este documento:
 
-| Tema | Valor por defecto | Estado |
+| Tema | Resultado | Estado |
 |---|---|---|
-| Aprobación de fichas nuevas | Se publican de inmediato | A confirmar |
-| Un dueño con varios negocios | El modelo lo permite; la interfaz del MVP muestra uno | A confirmar |
-| Rubros disponibles | Lista fija chica cargada por seed | A definir |
+| Aprobación de fichas nuevas | Las fichas nacen `pending` y las aprueba un administrador (RN-08, RF-32 y RF-33) | Resuelta |
+| Un dueño con varios negocios | Un negocio activo por dueño (D-65, RN-13) | Resuelta |
+| Rubros disponibles | Lista fija cargada por seed y por `db:bootstrap`, sin pantalla de administración | Resuelta para la versión 1.0 |
 
-Ya resueltas: la localidad inicial (Mantilla, Corrientes) y el modelo de datos (D-22).
+Ya resueltas: la localidad inicial (Mantilla, Corrientes) y el modelo de datos (D-22). El resto de los temas diferidos, como el logger y TanStack Query, no cambian los requisitos.

@@ -177,4 +177,27 @@ describe('useLocatedBusinessList', () => {
     expect(result.current.hasLocatedResult).toBe(true);
     expect(result.current.isUpdating).toBe(false);
   });
+
+  // Es lo que pasaba en producción: el minificador copió listBusinesses dentro del valor por
+  // defecto y cada render recibía una función nueva. Cada respuesta provocaba otro pedido.
+  it('pide una sola vez aunque el fetcher llegue con una referencia nueva en cada render', async () => {
+    const calls = vi.fn();
+
+    const { result } = renderHook(() =>
+      useLocatedBusinessList({
+        initialResult,
+        page: 1,
+        coords: { lat: -27.4671, lng: -58.8334 },
+        fetcher: (params) => {
+          calls(params);
+          return Promise.resolve(locatedResult);
+        },
+      }),
+    );
+
+    await waitFor(() => expect(result.current.hasLocatedResult).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(calls).toHaveBeenCalledTimes(1);
+  });
 });
